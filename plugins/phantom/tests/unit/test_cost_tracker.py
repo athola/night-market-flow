@@ -195,10 +195,10 @@ class TestPricingTracksTheModelCard:
         Then each has an explicit entry rather than falling to default
         """
         for model in (
-            "claude-opus-5",
-            "claude-sonnet-5",
-            "claude-fable-5",
-            "claude-haiku-4-5-20251001",
+            "claude-fable-5-2",
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
         ):
             assert model in PRICING, f"{model} falls through to default pricing"
 
@@ -209,10 +209,41 @@ class TestPricingTracksTheModelCard:
         When the pricing table is read
         Then the entries match the model card
         """
+        assert PRICING["claude-fable-5-2"] == {"input": 8.0, "output": 40.0}
+        assert PRICING["claude-opus-5-5"] == {"input": 4.0, "output": 20.0}
+        assert PRICING["claude-sonnet-5-5"] == {"input": 2.0, "output": 10.0}
+
+    def test_previous_generation_keeps_its_own_rates(self):
+        """
+        Scenario: A run bills a model from the generation before
+        Given Fable 5 and 5.1, Opus 5, Sonnet 5 and Haiku 4.5 stay active
+        When their entries are read
+        Then each carries its own published rate
+
+        Sonnet 5 launched with a $2/$10 introductory price that was due to
+        rise to $3/$15 on 2026-09-01. The rise was cancelled and $2/$10 is
+        now its standard price, so the $3/$15 this entry carried overstated
+        it by half.
+        """
+        assert PRICING["claude-fable-5-1"] == {"input": 10.0, "output": 50.0}
         assert PRICING["claude-fable-5"] == {"input": 10.0, "output": 50.0}
         assert PRICING["claude-opus-5"] == {"input": 5.0, "output": 25.0}
-        assert PRICING["claude-sonnet-5"] == {"input": 3.0, "output": 15.0}
+        assert PRICING["claude-sonnet-5"] == {"input": 2.0, "output": 10.0}
         assert PRICING["claude-haiku-4-5-20251001"] == {"input": 1.0, "output": 5.0}
+
+    def test_haiku_55_is_priced_at_its_long_prompt_tier(self):
+        """
+        Scenario: Haiku 5.5 is billed from a flat table
+        Given Haiku 5.5 costs $0.10/$0.50 up to 100k prompt tokens
+        And $0.50/$2.50 above that
+        When its single entry is read
+        Then it carries the higher tier
+
+        The table holds one rate per model, so one tier has to stand for
+        both. The higher one keeps the budget guard failing toward
+        stopping early, the same rule the default rate follows.
+        """
+        assert PRICING["claude-haiku-5-5"] == {"input": 0.5, "output": 2.5}
 
     def test_legacy_opus_46_rate_is_not_opus_41_rate(self):
         """
@@ -227,18 +258,18 @@ class TestPricingTracksTheModelCard:
 
     def test_frontier_model_is_priced_from_its_own_entry(self):
         """
-        Scenario: Fable 5 runs against a budget
-        Given Fable 5 is published at $10 per MTok input
+        Scenario: Fable 5.2 runs against a budget
+        Given Fable 5.2 is published at $8 per MTok input
         When a million input tokens are billed
-        Then the estimate is exactly $10
+        Then the estimate is exactly $8
         """
         cost = IterationCost(
             iteration=1,
-            model="claude-fable-5",
+            model="claude-fable-5-2",
             input_tokens=1_000_000,
             output_tokens=0,
         )
-        assert cost.estimated_cost_usd() == 10.0
+        assert cost.estimated_cost_usd() == 8.0
 
     def test_default_rate_is_never_cheaper_than_a_current_model(self):
         """
@@ -263,14 +294,21 @@ class TestPricingTracksTheModelCard:
 
     def test_deprecated_models_are_still_priced_accurately(self):
         """
-        Scenario: A run bills a deprecated model before its retirement
-        Given Opus 4.1 remains callable until 2026-08-05
-        When its cost is estimated
-        Then it uses its own published rate, not the fallback
+        Scenario: A past run is priced after its model retired
+        Given Opus 4.1 and Sonnet 4.5 are retired on the Claude API
+        And Opus 4.5 retires on 2027-01-22
+        When their cost is estimated
+        Then each uses its own published rate, not the fallback
 
-        Excluding it from the fallback calculation must not remove it
-        from the table. It is still billable until it is retired.
+        Excluding them from the fallback calculation must not remove them
+        from the table. Pricing a run that already happened still needs
+        the rate it was billed at.
         """
+        assert {
+            "claude-opus-4-1-20250805",
+            "claude-sonnet-4-5-20250929",
+            "claude-opus-4-5-20251101",
+        } <= DEPRECATED_MODELS
         for model in DEPRECATED_MODELS:
             assert model in PRICING
         assert PRICING["claude-opus-4-1-20250805"] == {"input": 15.0, "output": 75.0}

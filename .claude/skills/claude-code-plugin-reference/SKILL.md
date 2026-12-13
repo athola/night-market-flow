@@ -233,6 +233,9 @@ Survey of every `plugins/*/hooks/hooks.json` (2026-07-02):
 | Event | Shipped | Fires when |
 |-------|---------|------------|
 | `DirectoryAdded` | 2.1.220 | `/add-dir` or an SDK `register_repo_root` registers a working directory mid-session |
+| `PreModelSwitch`, `PostModelSwitch` | 2.1.251 | A model switch is about to happen or has happened. Pre can block, confirm, or annotate it |
+| `PreSkillShellCommand` | 2.1.332 | A skill or command's inline shell commands are about to run as it loads. Can refuse them |
+| `Interrupt` | 2.1.335 | A turn is interrupted. Reports whether a person, another session, or the system stopped it |
 
 `Notification` (2.1.218) fires when a background agent needs input or
 completes. `conserve` records each event to `.claude/logs/`. Anthropic

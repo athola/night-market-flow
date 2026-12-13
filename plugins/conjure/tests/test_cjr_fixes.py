@@ -49,14 +49,14 @@ class TestModelIdConstants:
         THEN each constant equals its canonical model ID string
         AND all eight expected models are present
         """
-        assert CLAUDE_OPUS == "claude-opus-5"
-        assert CLAUDE_SONNET == "claude-sonnet-5"
+        assert CLAUDE_OPUS == "claude-opus-5-5"
+        assert CLAUDE_SONNET == "claude-sonnet-5-5"
         assert GEMINI_3_PRO == "gemini-3-pro"
         assert GLM_52 == "glm-5.2"
         assert QWEN_TURBO == "qwen-turbo"
         assert GEMINI_3_FLASH == "gemini-3-flash"
         assert QWEN_MAX == "qwen-max"
-        assert CLAUDE_HAIKU == "claude-haiku-4-5"
+        assert CLAUDE_HAIKU == "claude-haiku-5-5"
 
     def test_validate_model_ids_rejects_empty_string(self) -> None:
         """Reject an empty model ID with a ValueError.
@@ -77,7 +77,7 @@ class TestModelIdConstants:
         THEN no exception is raised
         AND the validator returns None on the success path
         """
-        outcome = validate_model_ids({"CLAUDE_OPUS": "claude-opus-5", "GLM": "glm-5.2"})
+        outcome = validate_model_ids({"CLAUDE_OPUS": CLAUDE_OPUS, "GLM": GLM_52})
         assert outcome is None
 
     def test_experts_uses_constants_not_inline_strings(self) -> None:
@@ -101,15 +101,19 @@ class TestModelIdConstants:
             if isinstance(node, ast.Constant) and isinstance(node.value, str)
         ]
 
+        # Built from the constants rather than listed, so a model release
+        # that moves a constant moves the ban with it. The literal list this
+        # replaced still banned the 4.x IDs after the constants had moved
+        # on, which let an inline copy of the current ID pass.
         banned_model_ids = {
-            "claude-opus-4-8",
-            "claude-sonnet-4-6",
-            "gemini-3-pro",
-            "glm-5.2",
-            "qwen-turbo",
-            "gemini-3-flash",
-            "qwen-max",
-            "claude-haiku-4-5",
+            CLAUDE_OPUS,
+            CLAUDE_SONNET,
+            GEMINI_3_PRO,
+            GLM_52,
+            QWEN_TURBO,
+            GEMINI_3_FLASH,
+            QWEN_MAX,
+            CLAUDE_HAIKU,
         }
         found = banned_model_ids & set(string_literals)
         assert not found, (

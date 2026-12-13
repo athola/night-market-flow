@@ -15,8 +15,8 @@ from __future__ import annotations
 # left a constant whose name contradicted its value.
 #
 # Refreshed by Skill(night-market-model-and-harness-updates).
-CLAUDE_OPUS = "claude-opus-5"
-CLAUDE_SONNET = "claude-sonnet-5"
+CLAUDE_OPUS = "claude-opus-5-5"
+CLAUDE_SONNET = "claude-sonnet-5-5"
 
 # Gemini models (served via gemini CLI)
 GEMINI_3_PRO = "gemini-3-pro"
@@ -26,11 +26,15 @@ GEMINI_3_FLASH = "gemini-3-flash"
 QWEN_TURBO = "qwen-turbo"
 QWEN_MAX = "qwen-max"
 
-# MiniMax models (served via the official mmx CLI)
-MINIMAX_M3 = "MiniMax-M3"
-MINIMAX_M2_7 = "MiniMax-M2.7"
+# MiniMax models (served via the official mmx CLI), named by tier like the
+# Claude constants above. MiniMax retired the M2.7 family on 2026-11-18 and
+# moved M3 to legacy: https://platform.minimax.io/docs/faq/models.md
+MINIMAX_FLAGSHIP = "MiniMax-M4"
+MINIMAX_FAST = "MiniMax-M3.1-Flash"
 
-# Meta Muse models. muse-spark-1.2 is served by the muse CLI; the Glimmer
+# Meta Muse models. muse-spark-1.2 is Muse Code's default, and `muse exec`
+# takes no --model flag, so this records what it runs rather than choosing.
+# muse-spark-1.3 is newer; move this when Muse Code's default moves. The Glimmer
 # weights are Apache 2.0 and run locally, served here through ollama.
 MUSE_SPARK = "muse-spark-1.2"
 MUSE_GLIMMER = "muse-glimmer:30b"
@@ -43,7 +47,7 @@ GLM_52 = "glm-5.2"
 GLM_53 = "glm-5.3"
 
 # Haiku fallback (used when external LLMs are unavailable)
-CLAUDE_HAIKU = "claude-haiku-4-5"
+CLAUDE_HAIKU = "claude-haiku-5-5"
 
 
 def validate_model_ids(model_ids: dict[str, str]) -> None:
@@ -74,8 +78,8 @@ validate_model_ids(
         "GEMINI_3_FLASH": GEMINI_3_FLASH,
         "QWEN_TURBO": QWEN_TURBO,
         "QWEN_MAX": QWEN_MAX,
-        "MINIMAX_M3": MINIMAX_M3,
-        "MINIMAX_M2_7": MINIMAX_M2_7,
+        "MINIMAX_FLAGSHIP": MINIMAX_FLAGSHIP,
+        "MINIMAX_FAST": MINIMAX_FAST,
         "MUSE_SPARK": MUSE_SPARK,
         "MUSE_GLIMMER": MUSE_GLIMMER,
         "GLM_52": GLM_52,

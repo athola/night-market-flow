@@ -19,7 +19,7 @@ from gauntlet.problem_bank import bank_problem_to_challenge
 
 _log = logging.getLogger(__name__)
 
-_VARIATION_MODEL = "claude-haiku-4-5-20251001"
+_VARIATION_MODEL = "claude-haiku-5-5"
 _VARIATION_MIN_LENGTH = 20
 
 _VARIATION_PROMPT = (
@@ -286,6 +286,10 @@ def anthropic_variation_provider(
     message = client.messages.create(
         model=_VARIATION_MODEL,
         max_tokens=1024,
+        # Haiku 5.5 thinks by default and thinking counts toward max_tokens.
+        # A rewrite gains nothing from it. "disabled" is accepted at the
+        # default effort; models with always-on thinking reject it.
+        thinking={"type": "disabled"},
         messages=[
             {
                 "role": "user",
@@ -293,10 +297,10 @@ def anthropic_variation_provider(
             }
         ],
     )
-    first_block = message.content[0]
-    if not isinstance(first_block, TextBlock):
-        return None
-    return first_block.text
+    return next(
+        (block.text for block in message.content if isinstance(block, TextBlock)),
+        None,
+    )
 
 
 # Default to the Anthropic SDK provider so existing call sites keep working

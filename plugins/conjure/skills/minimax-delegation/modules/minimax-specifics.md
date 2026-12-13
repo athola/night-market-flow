@@ -2,24 +2,39 @@
 
 ## Model Reference
 
-`MiniMax-M3` is the default model.
+`MiniMax-M4` is the default model, and `MiniMax-M3.1-Flash` is the fast
+tier. MiniMax retired the M2.5 and M2.7 families on 2026-11-18 and lists
+`MiniMax-M3` as legacy. Plan users calling a retired name are routed to
+M3.1-Flash, while pay-as-you-go requests to one fail ([models][models]).
 
-| Model | Use Case | Context | Input | Thinking |
-|-------|----------|---------|-------|----------|
-| `MiniMax-M3` | Complex analysis, large context | 1,000,000 tokens | Text, image, video | Adaptive or disabled |
-| `MiniMax-M2.7` | Fast, simple tasks | 204,800 tokens | Text | Always on |
+| Model | Use Case | Context | Thinking |
+|-------|----------|---------|----------|
+| `MiniMax-M4` | Complex analysis, large context | 1,000,000 tokens | On, depth set by `effort` |
+| `MiniMax-M3.1-Flash` | Fast, simple tasks | 1,000,000 tokens | On, depth set by `effort` |
+| `MiniMax-M3` | Legacy, still served | 1,000,000 tokens | On, depth not tunable |
+
+All three are multimodal. `effort` takes `low` through `max` on M4 and
+M3.1-Flash and defaults to `max` when omitted, the setting that spends
+the most output tokens ([text generation][textgen]).
 
 ## Cost Reference (USD per 1M tokens)
 
-List prices for the standard tier. MiniMax bills requests above 512K
-input tokens at a higher long-context rate, so verify current pricing at
-`https://platform.minimax.io` before relying on these numbers for
-budgeting.
+Standard-tier list prices, read from the [pricing page][pricing] on
+2026-12-13. Verify there before budgeting on these numbers.
 
 | Model | Input | Output |
 |-------|-------|--------|
-| `MiniMax-M3` | $0.60 | $2.40 |
-| `MiniMax-M2.7` | $0.30 | $1.20 |
+| `MiniMax-M4` | $0.80 | $3.10 |
+| `MiniMax-M3.1-Flash` | $0.15 | $0.60 |
+| `MiniMax-M3`, up to 512K input tokens | $0.30 | $1.20 |
+| `MiniMax-M3`, above 512K input tokens | $0.60 | $2.40 |
+
+The M3 rows carry a permanent 50% discount. The current models list one
+price at any prompt length.
+
+[models]: https://platform.minimax.io/docs/faq/models.md
+[textgen]: https://platform.minimax.io/docs/guides/text-generation.md
+[pricing]: https://platform.minimax.io/docs/pricing/overview.md
 
 ## CLI Options
 
@@ -89,7 +104,7 @@ terminal, set `MMX_CONFIG_DIR` to the directory holding the credentials.
 
 ### Rate Limit (HTTP 429)
 
-- Consider `MiniMax-M2.7` to reduce request volume.
+- Consider `MiniMax-M3.1-Flash`, which costs less per call than M4.
 - Check remaining quota with `mmx quota`.
 
 ### Wrong Region

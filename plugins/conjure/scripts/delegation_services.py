@@ -404,9 +404,11 @@ SERVICES: dict[str, ServiceConfig] = {
         install_hint="npm install -g mmx-cli",
         login_hint="mmx auth login",
         priority=30,
-        default_model="MiniMax-M3",
-        large_context_model="MiniMax-M3",
-        fast_response_model="MiniMax-M2.7",
+        # M2.7 retired 2026-11-18 and M3 is legacy. Ids and prices from
+        # https://platform.minimax.io/docs/faq/models.md
+        default_model="MiniMax-M4",
+        large_context_model="MiniMax-M4",
+        fast_response_model="MiniMax-M3.1-Flash",
         strengths=("code_execution",),
     ),
     # GLM has no CLI of its own. Z.ai serves an Anthropic-compatible

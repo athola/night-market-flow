@@ -554,6 +554,9 @@ class TestKnownEvents:
             "PostModelSwitch",
             "Elicitation",
             "ElicitationResult",
+            # Claude Code 2.1.332 and 2.1.335
+            "PreSkillShellCommand",
+            "Interrupt",
         }
         assert KNOWN_EVENTS == expected
 

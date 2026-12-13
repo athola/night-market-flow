@@ -77,7 +77,8 @@ def check_mecw_compliance(
 
     Args:
         current_tokens: Current token count in context
-        max_tokens: Maximum available tokens (default: 1000000 for Opus 1M)
+        max_tokens: Maximum available tokens (default: 1000000, the window
+            of every current Claude model, Haiku 5.5 included)
 
     Returns:
         Dictionary containing:

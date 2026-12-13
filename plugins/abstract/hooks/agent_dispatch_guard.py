@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
 """PreToolUse hook: block subagent dispatch that names no agent.
 
-Claude Code resolves a subagent's model in this order, first match wins:
+Claude Code resolves a subagent's model in this order, first match wins
+(2.1.251 onward):
 
-1. the ``CLAUDE_CODE_SUBAGENT_MODEL`` environment variable,
-2. the per-invocation ``model`` parameter,
-3. the agent's ``model:`` frontmatter,
+1. the per-invocation ``model`` parameter,
+2. the agent's ``model:`` frontmatter,
+3. the ``CLAUDE_CODE_SUBAGENT_MODEL`` environment variable,
 4. the main conversation's model.
 
-An Agent call that omits ``subagent_type`` reaches rung 4 and inherits
-the session model. Subagents used to default to Haiku; since v2.1.198
-Explore, Plan, and general-purpose all inherit instead. A throwaway
-search dispatched from an Opus session is an Opus agent.
+``CLAUDE_CODE_SUBAGENT_MODEL_FORCE`` (2.1.257) skips rungs 1 and 2 and
+applies rung 3, or the main model, to every subagent. Before 2.1.251 the
+environment variable sat above everything and could not be overridden.
+
+An Agent call that omits ``subagent_type`` and sets no ``model`` falls
+past rungs 1 and 2. With the environment variable unset it reaches rung
+4 and inherits the session model. Subagents used to default to Haiku.
+Since v2.1.198, Explore, Plan, and general-purpose all inherit instead.
+A throwaway search dispatched from an Opus session is an Opus agent.
 
 This hook denies any dispatch that does not name an agent, and the
 denial states which tier fits which task shape. Rationale and the full
-per-agent roster live in ``docs/agent-model-matrix.md``.
+per-agent roster are documented in ``docs/agent-model-matrix.md``.
 
 Zero external dependencies: standard library only.
 """

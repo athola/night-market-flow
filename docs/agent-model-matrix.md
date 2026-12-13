@@ -7,10 +7,13 @@ its frontmatter. This document records why each one sits where it does.
 
 Claude Code resolves a subagent's model in this order, first match wins:
 
-1. the `CLAUDE_CODE_SUBAGENT_MODEL` environment variable
-2. the per-invocation `model` parameter
-3. the agent's `model:` frontmatter
+1. the per-invocation `model` parameter
+2. the agent's `model:` frontmatter
+3. the `CLAUDE_CODE_SUBAGENT_MODEL` environment variable
 4. the main conversation's model
+
+The environment variable sat above all of these until Claude Code
+2.1.251, which made it a default rather than an override.
 
 Rung 4 is the trap. The `model` field defaults to `inherit`, so an agent
 that omits it runs on whatever the parent session runs on. Explore used
@@ -32,17 +35,21 @@ pipeline steps by the same tiers.
 
 | Tier | Alias | Effort | Task shape | Relative cost |
 |------|-------|--------|------------|---------------|
-| Lightweight | `haiku` | `low` | Mechanical, single-turn, deterministic output | 1x |
-| Standard | `sonnet` | `medium` | Judgment inside established patterns | 3x |
-| Deep | `opus` | `high` | Architecture, adversarial reasoning, orchestration | 5x |
-| Frontier | `fable` | `high` | Long-running agents where a miss is expensive | 10x |
+| Lightweight | `haiku` | `low` | Mechanical, single-turn, deterministic output | 0.05-0.25x |
+| Standard | `sonnet` | `medium` | Judgment inside established patterns | 1x |
+| Deep | `opus` | `high` | Architecture, adversarial reasoning, orchestration | 2x |
+| Frontier | `fable` | `high` | Long-running agents where a miss is expensive | 4x |
+
+Each alias resolves to the newest model of its line on the Anthropic
+API: `haiku` to Haiku 5.5, `sonnet` to Sonnet 5.5, `opus` to Opus 5.5,
+and `fable` to Fable 5.2 (Claude Code 2.1.293, 2.1.284, 2.1.280 and
+2.1.321).
 
 Relative cost is input price per MTok from the model card, normalized to
-Haiku: `haiku` $1, `sonnet` $3, `opus` $5, `fable` $10. Output prices
-scale the same way ($5 / $15 / $25 / $50). The multipliers above are
-list prices, so this table needs no change on the day a promotion ends.
-Sonnet 5 has an introductory price of $2 / $10 running to 2026-08-31,
-which puts its real multiplier nearer 2x until that date.
+Sonnet: `sonnet` $2, `opus` $4, `fable` $8. Output prices scale the same
+way ($10 / $20 / $40). Haiku 5.5 is priced by prompt length, $0.10 up to
+100k prompt tokens and $0.50 above, which is why its multiplier is a
+range and why the table is no longer normalized to it.
 
 `inherit` is not an accepted value. It is the default this matrix exists
 to eliminate, so accepting it explicitly would defeat the gate.
@@ -51,20 +58,31 @@ Accepted effort levels are `low`, `medium`, `high`, `xhigh`, and `max`.
 The last two are reserved for work where a missed finding costs more
 than the extra tokens: adversarial audits and multi-agent orchestration.
 No agent pins them today, and adding one needs a line in its roster
-entry saying why. On Opus 5 and Sonnet 5 the harness already defaults
-`effort` to `high`, so pinning `high` matches the default rather than
-raising it.
+entry saying why.
+
+The pins no longer sit on each model's default. Claude Code starts a
+model at its own default (2.1.280), and the model cards give the API
+defaults as `medium` for Haiku 5.5 and Opus 5.5 and `high` for Sonnet
+5.5 and Fable 5.2. So `low` sits one level under Haiku's default, `medium` one
+under Sonnet's, and `high` one above Opus's. Each row still pins the
+level its task shape calls for, which is the point of pinning. Whether
+the Deep tier should follow Opus 5.5 down to `medium` is a retune with
+its own evidence, not a side effect of the release.
 
 `fable` is the Frontier tier, not a creative-writing tier. The model
-card describes Claude Fable 5 as Anthropic's most capable widely
-released model, built for long-running agents, at twice the input price
-of Opus 5 and with slower latency. It earns its place on work where an
-agent runs long enough that a wrong turn compounds. Reach for it when
-`opus` has already proven insufficient on the same task, not by default.
+card describes Claude Fable 5.2 as built for demanding reasoning and
+long-horizon agentic work, at twice the input price of Opus 5.5. It
+earns its place on work where an agent runs long enough that a wrong
+turn compounds. Reach for it when `opus` has already proven
+insufficient on the same task, not by default. The models overview
+says the same: use Fable 5.2 when evals on Opus 5.5 at higher effort
+still fall short.
 
-Claude Mythos 5 shares Fable 5's specs but is invitation-only under
-Project Glasswing and is not exposed as a Claude Code tier, so it is
-deliberately absent from this table and from `VALID_MODELS`.
+Claude Mythos 5.2 shares Fable 5.2's specs and pricing but is offered
+only to organizations verified through Anthropic's verification
+programs, such as the Cyber Verification Program. Claude Code exposes no
+alias for it, so it is deliberately absent from this table and from
+`VALID_MODELS`.
 
 The vocabulary here is not the source of truth for what upstream ships.
 `.claude/upstream-baseline.json` records that, and
@@ -262,9 +280,14 @@ they are overriding.
 
 Two escape hatches exist outside the matrix:
 
-- `CLAUDE_CODE_SUBAGENT_MODEL=haiku` forces every subagent down for a
-  session, overriding all frontmatter. Useful when quota matters more
-  than quality.
+- `CLAUDE_CODE_SUBAGENT_MODEL=haiku` sets the model for subagents
+  that name none. Since 2.1.251 it no longer overrides frontmatter. To
+  force every subagent down for a session, set
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` as well (2.1.257). Useful when
+  quota matters more than quality.
+- `CLAUDE_CODE_SUBAGENT_EFFORT` (2.1.316) sets the effort for subagents
+  that name none. Every agent here pins `effort`, so it reaches only
+  ad hoc dispatches.
 - The per-invocation `model` parameter on a single `Agent` call
   overrides that agent's frontmatter for that call only.
 

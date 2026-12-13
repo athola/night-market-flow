@@ -8,45 +8,62 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Anthropic list pricing (per million tokens, USD), verified 2026-08-02
-# against https://platform.claude.com/docs/en/about-claude/models/overview
+# Anthropic list pricing (per million tokens, USD), verified 2026-12-13
+# against https://platform.claude.com/docs/en/about-claude/pricing
 #
 # Refresh via Skill(night-market-model-and-harness-updates), which reads
-# the model card as a mandatory source. Two entries here were wrong
-# before that sweep: Opus 4.6 carried Opus 4.1's $15/$75 rate, and
-# Haiku 4.5 was priced at $0.80/$4.00 rather than $1/$5.
+# the model card as a mandatory source. Three entries here were wrong
+# before a sweep: Opus 4.6 carried Opus 4.1's $15/$75 rate, Haiku 4.5 was
+# priced at $0.80/$4.00 rather than $1/$5, and Sonnet 5 kept $3/$15 after
+# its $2/$10 launch price became the standard one.
 #
-# Sonnet 5 carries introductory pricing of $2/$10 through 2026-08-31.
-# List price is used deliberately: a budget guard that assumes the
-# promotional rate under-charges the moment it lapses.
+# Haiku 5.5 is priced by prompt length: $0.10/$0.50 up to 100k prompt
+# tokens and $0.50/$2.50 above. This table holds one rate per model, so
+# Haiku 5.5 carries the higher tier, for the same reason the default
+# carries the highest rate: a budget guard must fail toward stopping early.
 PRICING = {
     # Current
+    "claude-fable-5-2": {"input": 8.0, "output": 40.0},
+    "claude-opus-5-5": {"input": 4.0, "output": 20.0},
+    "claude-sonnet-5-5": {"input": 2.0, "output": 10.0},
+    "claude-haiku-5-5": {"input": 0.5, "output": 2.5},
+    # Previous generation, still active
+    "claude-fable-5-1": {"input": 10.0, "output": 50.0},
     "claude-fable-5": {"input": 10.0, "output": 50.0},
     "claude-opus-5": {"input": 5.0, "output": 25.0},
-    "claude-sonnet-5": {"input": 3.0, "output": 15.0},
+    "claude-sonnet-5": {"input": 2.0, "output": 10.0},
     "claude-haiku-4-5-20251001": {"input": 1.0, "output": 5.0},
     # Legacy, still callable
     "claude-opus-4-8": {"input": 5.0, "output": 25.0},
     "claude-opus-4-7": {"input": 5.0, "output": 25.0},
     "claude-opus-4-6": {"input": 5.0, "output": 25.0},
     "claude-sonnet-4-6": {"input": 3.0, "output": 15.0},
-    "claude-sonnet-4-5-20250929": {"input": 3.0, "output": 15.0},
+    # Deprecated or retired, see DEPRECATED_MODELS
     "claude-opus-4-5-20251101": {"input": 5.0, "output": 25.0},
-    # Deprecated, see DEPRECATED_MODELS
+    "claude-sonnet-4-5-20250929": {"input": 3.0, "output": 15.0},
     "claude-opus-4-1-20250805": {"input": 15.0, "output": 75.0},
     # An unknown model is priced at the highest current published rate
     # on purpose. This table feeds CostTracker.budget_exceeded, and a
     # budget guard must fail toward stopping early. The previous
     # default was Sonnet's $3/$15, so an unrecognized frontier model
-    # burned 3.3x its budget before the guard noticed.
+    # burned 3.3x its budget before the guard noticed. Fable 5 and 5.1
+    # still sell at $10/$50, so the default stays there.
     "default": {"input": 10.0, "output": 50.0},
 }
 
-# Priced above every current model but on its way out, so it is excluded
-# when deriving the fallback rate. Opus 4.1 costs 1.5x Fable 5 and
-# retires 2026-08-05; letting it set the floor would overcharge every
-# unrecognized model for a rate nobody can be billed.
-DEPRECATED_MODELS = frozenset({"claude-opus-4-1-20250805"})
+# Models past their deprecation notice, excluded when deriving the
+# fallback rate. They stay in PRICING because pricing a run that already
+# happened still needs the rate it was billed at. Opus 4.1 costs 1.5x
+# Fable 5; letting it set the floor would overcharge every unrecognized
+# model at a rate nobody can be billed any longer. Sonnet 4.5 retired on
+# the Claude API on 2026-11-30, and Opus 4.5 retires there on 2027-01-22.
+DEPRECATED_MODELS = frozenset(
+    {
+        "claude-opus-4-1-20250805",
+        "claude-sonnet-4-5-20250929",
+        "claude-opus-4-5-20251101",
+    }
+)
 
 
 def estimate_screenshot_tokens(width: int, height: int) -> int:

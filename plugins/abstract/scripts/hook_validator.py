@@ -72,6 +72,12 @@ KNOWN_EVENTS = {
     "PostModelSwitch",
     "Elicitation",
     "ElicitationResult",
+    # Claude Code 2.1.332: refuses a skill or command's inline shell
+    # commands as it loads. A settings file naming it on 2.1.331 or older
+    # opens a dialog at startup.
+    "PreSkillShellCommand",
+    # Claude Code 2.1.335: fires when a turn is interrupted.
+    "Interrupt",
 }
 
 # Required fields for JSON hooks
