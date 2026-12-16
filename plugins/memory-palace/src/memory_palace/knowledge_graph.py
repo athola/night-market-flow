@@ -467,32 +467,6 @@ class KnowledgeGraph(SqliteGraphBase):
         return [dict(r) for r in rows]
 
     # ------------------------------------------------------------------
-    # Tier Assignments
-    # ------------------------------------------------------------------
-
-    def assign_tier(
-        self,
-        entity_id: str,
-        tier: int,
-        score: float = 0.0,
-        reason: str = "",
-    ) -> None:
-        """Assign or update an entity's tier."""
-        now = self._now()
-        self._conn.execute(
-            """INSERT INTO tier_assignments
-               (entity_id, tier, score, assigned_at, reason)
-               VALUES (?, ?, ?, ?, ?)
-               ON CONFLICT(entity_id) DO UPDATE SET
-                 tier=excluded.tier,
-                 score=excluded.score,
-                 assigned_at=excluded.assigned_at,
-                 reason=excluded.reason""",
-            (entity_id, tier, score, now, reason),
-        )
-        self._conn.commit()
-
-    # ------------------------------------------------------------------
     # FTS5 Search
     # ------------------------------------------------------------------
 
