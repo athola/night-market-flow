@@ -8,10 +8,9 @@ from __future__ import annotations
 import json
 import os
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any
 
 import yaml
 
@@ -312,47 +311,6 @@ class AbstractConfig:
 
         return config
 
-    def to_file(self, config_path: str | Path, fmt: str = "yaml") -> None:
-        """Save configuration to file."""
-        config_path = Path(config_path)
-
-        # Convert to dictionary
-        config_dict = asdict(self)
-
-        # Convert enum to string
-        if "environment" in config_dict:
-            config_dict["environment"] = config_dict["environment"].value
-
-        # Create directory if needed
-        config_path.parent.mkdir(parents=True, exist_ok=True)
-
-        # Save based on format
-        if fmt.lower() in ["yaml", "yml"]:
-            with open(config_path, "w") as f:
-                yaml.dump(config_dict, f, default_flow_style=False, indent=2)
-        elif fmt.lower() == "json":
-            with open(config_path, "w") as f:
-                json.dump(config_dict, f, indent=2, default=str)
-        else:
-            msg = f"Unsupported format: {fmt}"
-            raise ValueError(msg)
-
-    def get_path(self, path_key: str) -> str:
-        """Get a resolved path."""
-        if self.project_root is None:
-            msg = "project_root is not set"
-            raise ValueError(msg)
-        base_path = Path(self.project_root)
-
-        if path_key == "config_dir":
-            return str(base_path / self.config_dir)
-        if path_key == "scripts_dir":
-            return str(base_path / self.scripts_dir)
-        if path_key == "project_root":
-            return self.project_root
-        msg = f"Unknown path key: {path_key}"
-        raise ValueError(msg)
-
     def validate(self) -> list[str]:
         """Validate configuration and return list of issues."""
         issues = []
@@ -392,48 +350,6 @@ class AbstractConfig:
 
         return issues
 
-    def get_summary(self) -> str:
-        """Get configuration summary."""
-        # __post_init__ guarantees these are never None; assert for mypy
-        assert self.skill_validation is not None
-        assert self.skill_analyzer is not None
-        assert self.skills_eval is not None
-        assert self.context_optimizer is not None
-
-        # Get exception count safely
-        exception_count = (
-            len(self.skill_validation.META_SKILL_EXCEPTIONS)
-            if self.skill_validation.META_SKILL_EXCEPTIONS
-            else 0
-        )
-
-        lines = [
-            "Abstract Configuration Summary",
-            "=" * 30,
-            f"Environment: {self.environment.value}",
-            f"Debug: {self.debug}",
-            f"Verbose: {self.verbose}",
-            f"Project Root: {self.project_root}",
-            "",
-            "Skill Validation:",
-            f"  Max File Size: {self.skill_validation.MAX_SKILL_FILE_SIZE:,} bytes",
-            f"  Exceptions: {exception_count} skills",
-            "",
-            "Skill Analyzer:",
-            f"  Default Threshold: {self.skill_analyzer.DEFAULT_THRESHOLD} lines",
-            f"  Token Ratio: 1:{self.skill_analyzer.TOKEN_RATIO}",
-            "",
-            "Skills Evaluation:",
-            f"  Quality Threshold: {self.skills_eval.MINIMUM_QUALITY_THRESHOLD}",
-            f"  Optimal Token Range: {self.skills_eval.OPTIMAL_TOKEN_RANGE}",
-            "",
-            "Context Optimizer:",
-            f"  Small Files: <{self.context_optimizer.SMALL_SIZE_LIMIT:,} bytes",
-            f"  Medium Files: <{self.context_optimizer.MEDIUM_SIZE_LIMIT:,} bytes",
-        ]
-
-        return "\n".join(lines)
-
 
 class ConfigFactory:
     """Factory for creating and managing configuration instances."""
@@ -464,11 +380,6 @@ class ConfigFactory:
         """Reset configuration instance by name."""
         if name in cls._instances:
             del cls._instances[name]
-
-    @classmethod
-    def create_config(cls, **kwargs: Any) -> AbstractConfig:
-        """Create a new configuration with custom parameters."""
-        return AbstractConfig(**kwargs)
 
     @classmethod
     def load_config(

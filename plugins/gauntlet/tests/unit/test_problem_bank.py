@@ -11,7 +11,6 @@ from gauntlet.challenges import generate_bank_challenge
 from gauntlet.models import BankProblem, ChallengeType, Difficulty
 from gauntlet.problem_bank import (
     bank_problem_to_challenge,
-    filter_problems,
     load_bank,
     load_manifest,
 )
@@ -301,129 +300,6 @@ class TestLoadBank:
         """
         problems = load_bank(tmp_path)
         assert problems == []
-
-
-# ---------------------------------------------------------------------------
-# Feature: filter_problems
-# ---------------------------------------------------------------------------
-
-
-class TestFilterProblems:
-    """
-    Feature: Filtering problems by category, difficulty, and tags
-
-    As a gauntlet engine
-    I want to filter the problem bank by various criteria
-    So that sessions can target specific skill areas
-    """
-
-    @pytest.fixture()
-    def bank(self):
-        """Return a small bank of three problems across categories."""
-        return [
-            BankProblem(
-                id="p1",
-                title="Two Sum",
-                category="arrays-and-hashing",
-                difficulty=Difficulty.EASY,
-                prompt="...",
-                tags=["hash-map", "array"],
-            ),
-            BankProblem(
-                id="p2",
-                title="Valid Parentheses",
-                category="stack",
-                difficulty=Difficulty.EASY,
-                prompt="...",
-                tags=["stack"],
-            ),
-            BankProblem(
-                id="p3",
-                title="Merge K Lists",
-                category="heap-priority-queue",
-                difficulty=Difficulty.HARD,
-                prompt="...",
-                tags=["heap", "linked-list"],
-            ),
-        ]
-
-    @pytest.mark.unit
-    def test_filter_by_category(self, bank):
-        """
-        Scenario: Filtering by category returns matching problems
-        Given a bank with problems in different categories
-        When filtered by 'stack'
-        Then only the stack problem is returned
-        """
-        result = filter_problems(bank, category="stack")
-
-        assert len(result) == 1
-        assert result[0].id == "p2"
-
-    @pytest.mark.unit
-    def test_filter_by_difficulty(self, bank):
-        """
-        Scenario: Filtering by difficulty returns matching problems
-        Given a bank with easy and hard problems
-        When filtered by EASY
-        Then two easy problems are returned
-        """
-        result = filter_problems(bank, difficulty=Difficulty.EASY)
-
-        assert len(result) == 2
-        assert all(p.difficulty == Difficulty.EASY for p in result)
-
-    @pytest.mark.unit
-    def test_filter_by_tags(self, bank):
-        """
-        Scenario: Filtering by tags returns problems with any matching tag
-        Given a bank with tagged problems
-        When filtered by ['heap']
-        Then only the heap problem is returned
-        """
-        result = filter_problems(bank, tags=["heap"])
-
-        assert len(result) == 1
-        assert result[0].id == "p3"
-
-    @pytest.mark.unit
-    def test_filter_combined(self, bank):
-        """
-        Scenario: Multiple filters are combined with AND logic
-        Given a bank with various problems
-        When filtered by category='arrays-and-hashing' AND difficulty=EASY
-        Then only the matching problem is returned
-        """
-        result = filter_problems(
-            bank, category="arrays-and-hashing", difficulty=Difficulty.EASY
-        )
-
-        assert len(result) == 1
-        assert result[0].id == "p1"
-
-    @pytest.mark.unit
-    def test_filter_no_match(self, bank):
-        """
-        Scenario: Filters that match nothing return empty list
-        Given a bank with problems
-        When filtered by a non-existent category
-        Then an empty list is returned
-        """
-        result = filter_problems(bank, category="nonexistent")
-
-        assert result == []
-
-    @pytest.mark.unit
-    def test_filter_none_returns_all(self, bank):
-        """
-        Scenario: No filters returns all problems
-        Given a bank with three problems
-        When filter_problems is called with no criteria
-        Then all three problems are returned
-        """
-        result = filter_problems(bank)
-
-        assert len(result) == 3
 
 
 # ---------------------------------------------------------------------------

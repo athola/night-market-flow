@@ -105,4 +105,5 @@ handling more edge cases widens the stability gap temporarily).
 - Implementation branch: `skill-atrophy-1.4.3`
 - Homeostatic monitor: `plugins/abstract/hooks/homeostatic_monitor.py`
 - Improvement queue: `plugins/abstract/src/abstract/improvement_queue.py`
-- Skill versioning: `plugins/abstract/src/abstract/skill_versioning.py`
+- Skill versioning: `skill_versioning.py`, deleted in December 2026
+  because no hook, agent, or skill ever called it

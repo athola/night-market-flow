@@ -310,7 +310,6 @@ class TestAutoPromoteChaining:
         )
         mock_promote = MagicMock()
         monkeypatch.setattr(hook_module, "run_auto_promote", mock_promote)
-        monkeypatch.setattr(hook_module, "run_post_learnings", MagicMock())
         monkeypatch.setattr(
             hook_module, "should_aggregate", MagicMock(return_value=True)
         )
@@ -320,29 +319,6 @@ class TestAutoPromoteChaining:
 
         hook_module.run_daily_pipeline()
         mock_promote.assert_not_called()
-
-    def test_does_not_call_post_learnings(
-        self, hook_module, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Given: Aggregation completed successfully
-        When: run_daily_pipeline() is called
-        Then: post_learnings is NOT triggered (moved to Stop hook)
-        """
-        monkeypatch.setattr(
-            hook_module, "run_aggregation", MagicMock(return_value=True)
-        )
-        monkeypatch.setattr(hook_module, "run_auto_promote", MagicMock())
-        mock_post = MagicMock()
-        monkeypatch.setattr(hook_module, "run_post_learnings", mock_post)
-        monkeypatch.setattr(
-            hook_module, "should_aggregate", MagicMock(return_value=True)
-        )
-        monkeypatch.setattr(
-            hook_module, "has_logs_to_aggregate", MagicMock(return_value=True)
-        )
-
-        hook_module.run_daily_pipeline()
-        mock_post.assert_not_called()
 
     def test_skips_everything_when_not_due(
         self, hook_module, monkeypatch: pytest.MonkeyPatch
@@ -402,7 +378,6 @@ class TestAutoPromoteChaining:
             hook_module, "run_aggregation", MagicMock(return_value=True)
         )
         monkeypatch.setattr(hook_module, "run_auto_promote", MagicMock())
-        monkeypatch.setattr(hook_module, "run_post_learnings", MagicMock())
 
         hook_module.run_daily_pipeline()
         assert timestamp_path.exists()
@@ -454,23 +429,6 @@ class TestAutoPromoteErrorIsolation:
 
         # Should not raise
         hook_module.run_auto_promote()
-
-    def test_post_learnings_exception_is_swallowed(
-        self, hook_module, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Given: _post_learnings raises an exception
-        When: run_post_learnings() is called
-        Then: Exception is silently caught (hook must not crash)
-        """
-        monkeypatch.setattr(hook_module, "_HAS_SCRIPTS", True)
-
-        def boom():
-            raise RuntimeError("post boom")
-
-        monkeypatch.setattr(hook_module, "_post_learnings", boom)
-
-        # Should not raise
-        hook_module.run_post_learnings()
 
 
 # ---------------------------------------------------------------------------

@@ -113,7 +113,7 @@ test-gauntlet-curate: ## Run tests covering problem-bank curation
 
 test-gauntlet-graph: ## Run tests covering the code knowledge graph
 	$(PYTEST) tests/unit/test_graph.py tests/unit/test_graph_auto_update.py \
-		tests/unit/test_graph_challenges.py tests/unit/test_communities.py \
+		tests/unit/test_communities.py \
 		tests/unit/test_incremental.py -v --tb=short --no-cov
 
 test-gauntlet-progress: ## Run tests covering progress tracking

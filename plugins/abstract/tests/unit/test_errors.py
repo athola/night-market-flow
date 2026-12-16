@@ -137,13 +137,6 @@ class TestErrorHandler:
         assert "field is required" in err.message
 
     @pytest.mark.unit
-    def test_handle_argument_error(self, handler: ErrorHandler) -> None:
-        """Scenario: Argument error produces ARGUMENT_ERROR with exit_code 2."""
-        err = handler.handle_argument_error("--flag is required")
-        assert err.error_code == "ARGUMENT_ERROR"
-        assert err.exit_code == 2
-
-    @pytest.mark.unit
     def test_log_error_stores_error(self, handler: ErrorHandler) -> None:
         """Scenario: log_error stores the error in the errors list."""
         err = ToolError(
@@ -230,26 +223,6 @@ class TestErrorHandler:
         handler.print_error_summary()
         captured = capsys.readouterr()
         assert "Error summary" in captured.err
-
-    @pytest.mark.unit
-    def test_exit_if_errors_no_qualifying_errors_does_not_exit(
-        self, handler: ErrorHandler
-    ) -> None:
-        """Scenario: Low severity errors don't trigger exit when min is MEDIUM."""
-        handler.log_error(
-            ToolError(severity=ErrorSeverity.LOW, error_code="L", message="low")
-        )
-        # Should NOT raise SystemExit
-        handler.exit_if_errors(min_severity=ErrorSeverity.MEDIUM)
-
-    @pytest.mark.unit
-    def test_exit_if_errors_qualifying_error_exits(self, handler: ErrorHandler) -> None:
-        """Scenario: MEDIUM error triggers exit when min_severity is MEDIUM."""
-        handler.log_error(
-            ToolError(severity=ErrorSeverity.MEDIUM, error_code="M", message="med")
-        )
-        with pytest.raises(SystemExit):
-            handler.exit_if_errors(min_severity=ErrorSeverity.MEDIUM)
 
     @pytest.mark.unit
     def test_safe_execute_returns_value_on_success(self, handler: ErrorHandler) -> None:

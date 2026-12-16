@@ -462,56 +462,6 @@ class SkillsAuditor:
             "recommendations": base_result.get("recommendations", []),
         }
 
-    def audit_skill(self, skill_name: str) -> dict[str, Any]:
-        """Audit a single skill by name."""
-        skill_path = self.skills_dir / skill_name / "SKILL.md"
-        if not skill_path.exists():
-            return {
-                "name": skill_name,
-                "error": f"Skill not found: {skill_name}",
-                "completeness_score": 0,
-                "structure_score": 0,
-                "overall_score": 0,
-                "issues": [],
-                "recommendations": [],
-            }
-
-        metrics = self._analyze_skill_file(skill_path)
-
-        # Convert issues to typed dicts
-        typed_issues = []
-        for issue in metrics.issues:
-            issue_lower = issue.lower()
-            if "missing" in issue_lower and "description" in issue_lower:
-                issue_type = "missing_description"
-            elif "high token" in issue_lower or "token usage" in issue_lower:
-                issue_type = "size_large"
-            elif "missing" in issue_lower:
-                issue_type = "missing_" + issue_lower.split(":")[-1].strip().replace(
-                    " ",
-                    "_",
-                )
-            else:
-                issue_type = issue_lower.replace(" ", "_")[:20]
-            typed_issues.append({"type": issue_type, "description": issue})
-
-        # Convert strengths to recommendations
-        recommendations = [
-            {"action": s, "priority": "medium"} for s in metrics.strengths
-        ]
-
-        return {
-            "name": metrics.name,
-            "path": metrics.path,
-            "completeness_score": metrics.completeness_score,
-            "structure_score": metrics.structure_score,
-            "documentation_score": metrics.documentation_score,
-            "overall_score": metrics.score,
-            "token_count": metrics.token_count,
-            "issues": typed_issues,
-            "recommendations": recommendations,
-        }
-
     def generate_report(self, audit_results: dict[str, Any]) -> str:
         """Generate a formatted audit report."""
         lines = [
@@ -558,30 +508,6 @@ class SkillsAuditor:
         }
         with open(export_path, "w") as f:
             json.dump(export_data, f, indent=2)
-
-    def filter_skills(
-        self,
-        audit_results: dict[str, Any],
-        min_overall_score: float | None = None,
-        has_high_priority_issues: bool | None = None,
-    ) -> dict[str, Any]:
-        """Filter skills by criteria."""
-        skills = audit_results.get("skills", [])
-        filtered = []
-
-        for skill in skills:
-            if min_overall_score is not None:
-                if skill["overall_score"] < min_overall_score:
-                    continue
-            if has_high_priority_issues is not None:
-                has_issues = len(skill.get("issues", [])) > 0
-                if has_high_priority_issues and not has_issues:
-                    continue
-                if not has_high_priority_issues and has_issues:
-                    continue
-            filtered.append(skill)
-
-        return {"skills": filtered, "total_skills": len(filtered)}
 
     def discover_skills(self) -> list[str]:
         """Discover skill names in directory."""

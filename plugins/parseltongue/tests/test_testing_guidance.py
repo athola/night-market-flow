@@ -29,34 +29,6 @@ class TestTestingGuideSkill:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_analyzes_test_structure(self, sample_test_patterns) -> None:
-        """Given test code, when skill analyzes, then evaluates test structure."""
-        # Arrange
-        test_code = sample_test_patterns["pytest_fixture"]
-
-        # Act
-        result = self.skill.analyze_test_structure(test_code)
-
-        # Assert
-        structure = result["test_structure"]
-
-        # Should detect test class
-        assert "test_classes" in structure
-        assert "TestUserService" in structure["test_classes"]
-
-        # Should detect test methods
-        assert "test_methods" in structure
-        assert len(structure["test_methods"]) >= 1
-        assert "test_create_user" in [
-            method["name"] for method in structure["test_methods"]
-        ]
-
-        # Should detect fixtures
-        assert "fixtures" in structure
-        assert "sample_data" in structure["fixtures"]
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_identifies_anti_patterns(self, testing_issues) -> None:
         """Given problematic test code, when skill analyzes, then identifies testing anti-patterns."""
         # Arrange
@@ -74,62 +46,6 @@ class TestTestingGuideSkill:
 
         # Should provide recommendations
         assert len(anti_patterns["recommendations"]) >= 1
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_analyzes_coverage_gaps(self) -> None:
-        """Given test code and source code, when skill analyzes, then identifies coverage gaps."""
-        # Arrange
-        source_code = """
-class UserService:
-    def __init__(self):
-        self.users = []
-
-    def create_user(self, name, email):
-        self.users.append({"name": name, "email": email})
-        return self.users[-1]
-
-    def get_user(self, index):
-        if 0 <= index < len(self.users):
-            return self.users[index]
-        raise IndexError("User not found")
-
-    def delete_user(self, index):
-        if 0 <= index < len(self.users):
-            return self.users.pop(index)
-        raise IndexError("User not found")
-        """
-
-        test_code = """
-def test_create_user():
-    service = UserService()
-    user = service.create_user("Alice", "alice@example.com")
-    assert user["name"] == "Alice"
-
-def test_get_user():
-    service = UserService()
-    service.create_user("Alice", "alice@example.com")
-    user = service.get_user(0)
-    assert user["name"] == "Alice"
-        """
-
-        # Act
-        result = self.skill.analyze_coverage_gaps(source_code, test_code)
-
-        # Assert
-        coverage = result["coverage_analysis"]
-
-        # Should identify uncovered methods
-        assert "uncovered_methods" in coverage
-        assert "delete_user" in coverage["uncovered_methods"]
-
-        # Should identify uncovered branches
-        assert "uncovered_branches" in coverage
-        assert "index_error_branch" in coverage["uncovered_branches"]
-
-        # Should calculate coverage percentage
-        assert coverage["estimated_coverage"] < 100
-        assert coverage["estimated_coverage"] > 0
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -260,51 +176,6 @@ class Order:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_analyzes_mock_usage(self) -> None:
-        """Given test code, when skill analyzes, then evaluates mock usage patterns."""
-        # Arrange
-        test_with_mocks = """
-import pytest
-from unittest.mock import Mock, patch
-
-def test_api_call():
-    with patch('requests.get') as mock_get:
-        mock_get.return_value.json.return_value = {"data": "test"}
-        result = fetch_data()
-        assert result["data"] == "test"
-        mock_get.assert_called_once_with("https://api.example.com")
-
-def test_database_interaction():
-    mock_db = Mock()
-    mock_db.query.return_value = [{"id": 1, "name": "Test"}]
-
-    service = DataService(mock_db)
-    users = service.get_users()
-
-    assert len(users) == 1
-    mock_db.query.assert_called_once()
-        """
-
-        # Act
-        result = self.skill.analyze_mock_usage(test_with_mocks)
-
-        # Assert
-        mock_analysis = result["mock_analysis"]
-
-        # Should detect patch usage
-        assert "patch_usage" in mock_analysis
-        assert len(mock_analysis["patch_usage"]) >= 1
-
-        # Should detect mock object creation
-        assert "mock_objects" in mock_analysis
-        assert len(mock_analysis["mock_objects"]) >= 1
-
-        # Should evaluate assertion quality
-        assert "assertions" in mock_analysis
-        assert mock_analysis["assertions"]["uses_assert_called"] is True
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_recommends_test_types(self) -> None:
         """Given code structure, when skill analyzes, then recommends types of tests needed."""
         # Arrange
@@ -387,50 +258,6 @@ async def test_with_async_mock():
         # Should detect AsyncMock usage
         assert "uses_asyncmock" in validation
         assert validation["uses_asyncmock"] is True
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_analyzes_test_performance(self) -> None:
-        """Given test suite, when skill analyzes, then evaluates test performance."""
-        # Arrange
-        slow_tests = """
-import time
-import pytest
-
-def test_slow_operation():
-    time.sleep(2)  # Slow test
-    assert True
-
-def test_inefficient_setup():
-    # Expensive setup for each test
-    large_dataset = create_large_dataset()  # Takes time
-    result = process_dataset(large_dataset)
-    assert result is not None
-
-@pytest.mark.parametrize("item", range(1000))  # Many test cases
-def test_parameterized_heavy(item):
-    result = expensive_calculation(item)
-    assert result > 0
-        """
-
-        # Act
-        result = self.skill.analyze_test_performance(slow_tests)
-
-        # Assert
-        performance = result["performance_analysis"]
-
-        # Should identify slow tests
-        assert "slow_tests" in performance
-        assert len(performance["slow_tests"]) >= 2
-
-        # Should identify performance issues
-        assert "issues" in performance
-        assert "time_sleep" in performance["issues"]
-        assert "expensive_setup" in performance["issues"]
-
-        # Should provide optimization suggestions
-        assert "optimizations" in performance
-        assert len(performance["optimizations"]) >= 2
 
     @pytest.mark.bdd
     @pytest.mark.unit

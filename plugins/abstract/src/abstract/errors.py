@@ -179,16 +179,6 @@ class ErrorHandler:
             context=context or {},
         )
 
-    def handle_argument_error(self, arg_error: str) -> ToolError:
-        """Handle command-line argument errors."""
-        return ToolError(
-            severity=ErrorSeverity.MEDIUM,
-            error_code="ARGUMENT_ERROR",
-            message=f"Argument error: {arg_error}",
-            suggestion="Check command-line arguments and help documentation",
-            exit_code=2,
-        )
-
     def log_error(self, error: ToolError) -> None:
         """Log error and store for reporting."""
         self.errors.append(error)
@@ -251,20 +241,6 @@ class ErrorHandler:
         self.print_error(error)
         self.print_error_summary()
         sys.exit(error.exit_code)
-
-    def exit_if_errors(
-        self,
-        min_severity: ErrorSeverity = ErrorSeverity.MEDIUM,
-    ) -> None:
-        """Exit if errors of specified severity or higher exist."""
-        severity_order = ["critical", "high", "medium", "low", "info"]
-        min_idx = severity_order.index(min_severity.value)
-        qualifying = [
-            e for e in self.errors if e.severity.value in severity_order[: min_idx + 1]
-        ]
-        if qualifying:
-            self.print_error_summary()
-            sys.exit(1)
 
     def safe_execute(
         self,

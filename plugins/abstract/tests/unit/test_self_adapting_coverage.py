@@ -2,7 +2,7 @@
 
 Feature: Self-adapting system edge cases
     As a developer
-    I want corrupt data, unknown skills, and missing frontmatter handled
+    I want corrupt data and unknown skills handled
     So that the homeostatic loop is resilient to bad state
 """
 
@@ -16,7 +16,6 @@ from pathlib import Path
 import pytest
 
 from abstract.improvement_queue import ImprovementQueue
-from abstract.skill_versioning import SkillVersionManager
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -296,85 +295,3 @@ class TestHomeostaticMonitorSkipPath:
         # Reload queue and verify flagged_count did NOT increase
         reloaded = ImprovementQueue(queue_file)
         assert reloaded.skills["test-plugin:my-skill"]["flagged_count"] == 0
-
-
-# ---------------------------------------------------------------------------
-# Tests: SkillVersionManager._parse() no-frontmatter branch
-# ---------------------------------------------------------------------------
-
-
-class TestSkillVersionManagerNoFrontmatter:
-    """Feature: Files without frontmatter delimiters hit the else branch."""
-
-    @pytest.mark.unit
-    def test_no_delimiters_sets_empty_frontmatter(self, tmp_path: Path) -> None:
-        """Scenario: File without --- delimiters produces empty frontmatter.
-        Given a skill file with no --- delimiters
-        When SkillVersionManager parses it
-        Then the regex match fails and frontmatter starts empty
-        And the entire content becomes the body
-        """
-        skill_file = tmp_path / "SKILL.md"
-        skill_file.write_text("# My Skill\n\nJust content, no frontmatter.\n")
-
-        mgr = SkillVersionManager(skill_file)
-
-        # The else branch sets frontmatter = {} and body = content
-        # Then the adaptation block is auto-created
-        assert mgr.body == "# My Skill\n\nJust content, no frontmatter.\n"
-        assert "adaptation" in mgr.frontmatter
-        assert mgr.current_version == "1.0.0"
-
-    @pytest.mark.unit
-    def test_no_delimiters_body_is_full_content(self, tmp_path: Path) -> None:
-        """Scenario: Without frontmatter the full file is treated as body.
-        Given a file with no --- delimiters
-        When parsed
-        Then body equals the original file content
-        """
-        content = "No frontmatter here.\n\nJust markdown.\n"
-        skill_file = tmp_path / "SKILL.md"
-        skill_file.write_text(content)
-
-        mgr = SkillVersionManager(skill_file)
-
-        assert mgr.body == content
-
-    @pytest.mark.unit
-    def test_no_delimiters_still_supports_bump(self, tmp_path: Path) -> None:
-        """Scenario: A file without frontmatter can still bump versions.
-        Given a file with no frontmatter
-        When bump_version is called
-        Then it succeeds and writes frontmatter to the file
-        """
-        skill_file = tmp_path / "SKILL.md"
-        skill_file.write_text("# Bare Skill\n\nNo metadata.\n")
-
-        mgr = SkillVersionManager(skill_file)
-        new_ver = mgr.bump_version(
-            "Initial adaptation", {"success_rate": 0.9, "stability_gap": 0.1}
-        )
-
-        assert new_ver == "1.1.0"
-
-        # Re-read: file now has frontmatter
-        mgr2 = SkillVersionManager(skill_file)
-        assert mgr2.current_version == "1.1.0"
-
-    @pytest.mark.unit
-    def test_single_dash_line_not_treated_as_frontmatter(self, tmp_path: Path) -> None:
-        """Scenario: Single --- without closing is not frontmatter.
-        Given a file that starts with --- but has no closing ---
-        When parsed
-        Then the regex does not match and body is the full content
-        """
-        content = "---\nThis is not frontmatter because there is no closing.\n"
-        skill_file = tmp_path / "SKILL.md"
-        skill_file.write_text(content)
-
-        mgr = SkillVersionManager(skill_file)
-
-        # The regex requires ^---\n(.*?)\n---\n? so a single --- won't match
-        # unless there's a closing ---. Either way, adaptation is auto-created.
-        assert "adaptation" in mgr.frontmatter
-        assert mgr.current_version == "1.0.0"

@@ -7,7 +7,6 @@ from pathlib import Path
 
 from ._frontmatter import parse_frontmatter
 from ._results import CommandValidationResult
-from ._shared import _extract_skill_refs_from_content  # AR-F3
 
 
 class CommandValidator:
@@ -117,43 +116,3 @@ class CommandValidator:
             result.command_name = path.stem
 
         return result
-
-    @staticmethod
-    def extract_skill_references(content: str) -> list[str]:
-        """Extract skill references from command content."""
-        return _extract_skill_refs_from_content(content)
-
-    @staticmethod
-    def validate_skill_references(
-        content: str,
-        plugin_path: Path,
-    ) -> CommandValidationResult:
-        """Validate that referenced skills exist in the plugin."""
-        errors: list[str] = []
-        warnings: list[str] = []
-
-        refs = CommandValidator.extract_skill_references(content)
-        skills_dir = plugin_path / "skills"
-
-        for ref in refs:
-            skill_dir = skills_dir / ref
-            if not skill_dir.exists():
-                # It might be a different plugin reference
-                if ":" not in ref:
-                    warnings.append(f"Referenced skill '{ref}' not found locally")
-
-        # Parse for command name
-        frontmatter = parse_frontmatter(content)
-        description = frontmatter.get("description") if frontmatter else None
-
-        heading_match = re.search(r"^#\s+(.+)$", content, re.MULTILINE)
-        command_name = heading_match.group(1).strip() if heading_match else None
-
-        return CommandValidationResult(
-            is_valid=len(errors) == 0,
-            errors=errors,
-            warnings=warnings,
-            command_name=command_name,
-            has_description=description is not None,
-            description=description,
-        )

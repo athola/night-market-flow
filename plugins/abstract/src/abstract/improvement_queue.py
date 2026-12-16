@@ -86,15 +86,6 @@ class ImprovementQueue:
             return False
         return bool(entry["flagged_count"] >= self.TRIGGER_THRESHOLD)
 
-    def get_improvable_skills(self) -> list[str]:
-        """Return skill refs that are ready for improvement."""
-        return [
-            ref
-            for ref, entry in self.skills.items()
-            if entry.get("status") not in ("evaluating", "pending_rollback_review")
-            and entry.get("flagged_count", 0) >= self.TRIGGER_THRESHOLD
-        ]
-
     def start_evaluation(self, skill_ref: str, baseline_gap: float) -> bool:
         """Mark a skill as under evaluation after improvement.
 
@@ -147,13 +138,6 @@ class ImprovementQueue:
         eval_gaps.append(stability_gap)
         self._save()
         return True
-
-    def is_eval_complete(self, skill_ref: str) -> bool:
-        """Check if evaluation window is complete."""
-        entry = self.skills.get(skill_ref)
-        if not entry or entry.get("status") != "evaluating":
-            return False
-        return bool(entry.get("eval_executions", 0) >= entry.get("eval_target", 10))
 
     def evaluate(self, skill_ref: str) -> str:
         """Make promotion/rollback decision after evaluation completes.

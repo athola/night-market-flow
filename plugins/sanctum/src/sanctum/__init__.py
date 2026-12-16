@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .pr_prep import BreakingChanges, FileCategories, MergeStrategy, PRPrepAnalyzer
+from .pr_prep import BreakingChanges, PRPrepAnalyzer
 from .validators import (
     AgentValidationResult,
     AgentValidator,
@@ -24,8 +24,6 @@ __all__ = [
     "BreakingChanges",
     "CommandValidationResult",
     "CommandValidator",
-    "FileCategories",
-    "MergeStrategy",
     "PRPrepAnalyzer",
     "PluginValidationResult",
     "PluginValidator",

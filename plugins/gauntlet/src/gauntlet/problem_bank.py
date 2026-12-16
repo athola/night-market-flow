@@ -18,7 +18,7 @@ except ImportError:  # pragma: no cover - exercised only on hosts without PyYAML
     _yaml = None  # type: ignore[assignment]  # sentinel; guarded by _HAS_YAML at call sites
     _HAS_YAML = False
 
-from gauntlet.models import BankProblem, Challenge, ChallengeType, Difficulty
+from gauntlet.models import BankProblem, Challenge, ChallengeType
 
 _DEFAULT_DATA_DIR = Path(__file__).parent.parent.parent / "data" / "problems"
 _log = logging.getLogger(__name__)
@@ -55,25 +55,6 @@ def load_bank(data_dir: Path | None = None) -> list[BankProblem]:
             except (KeyError, ValueError):
                 _log.warning("Skipping invalid problem in %s", yaml_file.name)
     return problems
-
-
-def filter_problems(
-    problems: list[BankProblem],
-    *,
-    category: str | None = None,
-    difficulty: Difficulty | None = None,
-    tags: list[str] | None = None,
-) -> list[BankProblem]:
-    """Filter problems by category, difficulty, and/or tags."""
-    result = problems
-    if category is not None:
-        result = [p for p in result if p.category == category]
-    if difficulty is not None:
-        result = [p for p in result if p.difficulty == difficulty]
-    if tags is not None:
-        tag_set = set(tags)
-        result = [p for p in result if tag_set & set(p.tags)]
-    return result
 
 
 def bank_problem_to_challenge(problem: BankProblem) -> Challenge:

@@ -109,10 +109,8 @@ ignore_missing_imports = true
 module = [
     "abstract.hooks.homeostatic_monitor",
     "abstract.src.abstract.cli_framework",
-    "abstract.src.abstract.wrapper_base",
     "abstract.src.abstract.errors",
     "abstract.tests.conftest",
-    "abstract.tests.unit.test_wrapper_base",
 ]
 disable_error_code = ["return-value", "no-any-return", "arg-type", "assignment", "misc"]
 

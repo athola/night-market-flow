@@ -343,87 +343,6 @@ class TestAbstractConfigFromEnv:
 
 
 # ---------------------------------------------------------------------------
-# AbstractConfig.to_file
-# ---------------------------------------------------------------------------
-
-
-class TestAbstractConfigToFile:
-    """to_file saves config to YAML or JSON."""
-
-    @pytest.mark.unit
-    def test_saves_yaml_file(self, tmp_path):
-        """Saves config as YAML when fmt='yaml'."""
-        config = AbstractConfig()
-        out_path = tmp_path / "output.yaml"
-        config.to_file(out_path, fmt="yaml")
-        assert out_path.exists()
-        # File exists and is non-empty
-        assert out_path.stat().st_size > 0
-
-    @pytest.mark.unit
-    def test_saves_json_file(self, tmp_path):
-        """Saves config as JSON when fmt='json'."""
-        config = AbstractConfig()
-        out_path = tmp_path / "output.json"
-        config.to_file(out_path, fmt="json")
-        assert out_path.exists()
-        loaded = json.loads(out_path.read_text())
-        assert "environment" in loaded
-
-    @pytest.mark.unit
-    def test_raises_for_unsupported_format(self, tmp_path):
-        """ValueError raised for unsupported format."""
-        config = AbstractConfig()
-        with pytest.raises(ValueError, match="Unsupported format"):
-            config.to_file(tmp_path / "config.csv", fmt="csv")
-
-    @pytest.mark.unit
-    def test_creates_parent_directory(self, tmp_path):
-        """Creates parent directories when they don't exist."""
-        config = AbstractConfig()
-        nested = tmp_path / "deep" / "nested" / "config.yaml"
-        config.to_file(nested, fmt="yaml")
-        assert nested.exists()
-
-
-# ---------------------------------------------------------------------------
-# AbstractConfig.get_path
-# ---------------------------------------------------------------------------
-
-
-class TestAbstractConfigGetPath:
-    """get_path resolves paths relative to project_root."""
-
-    @pytest.mark.unit
-    def test_config_dir_path(self, tmp_path):
-        """Returns project_root/config for 'config_dir' key."""
-        config = AbstractConfig(project_root=str(tmp_path))
-        result = config.get_path("config_dir")
-        assert result == str(tmp_path / "config")
-
-    @pytest.mark.unit
-    def test_scripts_dir_path(self, tmp_path):
-        """Returns project_root/scripts for 'scripts_dir' key."""
-        config = AbstractConfig(project_root=str(tmp_path))
-        result = config.get_path("scripts_dir")
-        assert result == str(tmp_path / "scripts")
-
-    @pytest.mark.unit
-    def test_project_root_path(self, tmp_path):
-        """Returns project_root for 'project_root' key."""
-        config = AbstractConfig(project_root=str(tmp_path))
-        result = config.get_path("project_root")
-        assert result == str(tmp_path)
-
-    @pytest.mark.unit
-    def test_unknown_key_raises(self, tmp_path):
-        """Unknown key raises ValueError."""
-        config = AbstractConfig(project_root=str(tmp_path))
-        with pytest.raises(ValueError, match="Unknown path key"):
-            config.get_path("unknown_key")
-
-
-# ---------------------------------------------------------------------------
 # AbstractConfig.validate
 # ---------------------------------------------------------------------------
 
@@ -462,36 +381,6 @@ class TestAbstractConfigValidate:
         config.skills_eval.STRUCTURE_WEIGHT = 0.5  # Throws off the sum
         issues = config.validate()
         assert any("weight" in i.lower() for i in issues)
-
-
-# ---------------------------------------------------------------------------
-# AbstractConfig.get_summary
-# ---------------------------------------------------------------------------
-
-
-class TestAbstractConfigGetSummary:
-    """get_summary produces a human-readable string."""
-
-    @pytest.mark.unit
-    def test_summary_contains_environment(self):
-        """Summary includes environment value."""
-        config = AbstractConfig()
-        summary = config.get_summary()
-        assert "production" in summary.lower()
-
-    @pytest.mark.unit
-    def test_summary_contains_skill_validation_info(self):
-        """Summary includes Skill Validation section."""
-        config = AbstractConfig()
-        summary = config.get_summary()
-        assert "Skill Validation" in summary
-
-    @pytest.mark.unit
-    def test_summary_contains_threshold(self):
-        """Summary includes threshold value from SkillAnalyzerConfig."""
-        config = AbstractConfig()
-        summary = config.get_summary()
-        assert "150" in summary  # Default threshold
 
 
 # ---------------------------------------------------------------------------
@@ -539,13 +428,6 @@ class TestConfigFactory:
         # After reset, a new instance is created
         result = ConfigFactory.get_config("default")
         assert isinstance(result, AbstractConfig)
-
-    @pytest.mark.unit
-    def test_create_config_with_kwargs(self):
-        """create_config returns a new config with custom parameters."""
-        config = ConfigFactory.create_config(debug=True, verbose=True)
-        assert config.debug is True
-        assert config.verbose is True
 
     @pytest.mark.unit
     def test_load_config_from_yaml(self, tmp_path):

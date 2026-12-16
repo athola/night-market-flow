@@ -98,68 +98,6 @@ category: detailed
         assert audit_results["total_skills"] == EXPECTED_TOTAL_SKILLS
         assert len(audit_results["skill_metrics"]) == EXPECTED_TOTAL_SKILLS
 
-    def test_audit_single_skill(self, sample_skills_dir) -> None:
-        auditor = SkillsAuditor(sample_skills_dir)
-        skill_audit = auditor.audit_skill("well-structured-skill")
-
-        assert "name" in skill_audit
-        assert "completeness_score" in skill_audit
-        assert "structure_score" in skill_audit
-        assert "overall_score" in skill_audit
-        assert "issues" in skill_audit
-        assert "recommendations" in skill_audit
-        assert skill_audit["name"] == "well-structured-skill"
-
-    def test_calculate_completeness_scores(self, sample_skills_dir) -> None:
-        """Test completeness scoring."""
-        auditor = SkillsAuditor(sample_skills_dir)
-
-        # Well structured skill should have high completeness
-        well_structured = auditor.audit_skill("well-structured-skill")
-        assert well_structured["completeness_score"] >= WELL_STRUCTURED_MIN_SCORE
-
-        # Needs improvement skill should have lower completeness
-        needs_improvement = auditor.audit_skill("needs-improvement-skill")
-        assert needs_improvement["completeness_score"] < NEEDS_IMPROVEMENT_MAX_SCORE
-
-    def test_calculate_structure_scores(self, sample_skills_dir) -> None:
-        """Test structure scoring."""
-        auditor = SkillsAuditor(sample_skills_dir)
-
-        well_structured = auditor.audit_skill("well-structured-skill")
-        needs_improvement = auditor.audit_skill("needs-improvement-skill")
-
-        # Well structured should score higher on structure
-        assert well_structured["structure_score"] > needs_improvement["structure_score"]
-
-    def test_detect_common_issues(self, sample_skills_dir) -> None:
-        """Test detection of common skill issues."""
-        auditor = SkillsAuditor(sample_skills_dir)
-
-        # Check for missing description in needs-improvement skill
-        needs_improvement = auditor.audit_skill("needs-improvement-skill")
-        issue_descriptions = [issue["type"] for issue in needs_improvement["issues"]]
-        assert "missing_description" in issue_descriptions
-
-        # Check for large size in large-skill
-        large_skill = auditor.audit_skill("large-skill")
-        issue_descriptions = [issue["type"] for issue in large_skill["issues"]]
-        assert "size_large" in issue_descriptions
-
-    def test_generate_recommendations(self, sample_skills_dir) -> None:
-        """Test recommendation generation."""
-        auditor = SkillsAuditor(sample_skills_dir)
-
-        # Skill with issues should get recommendations
-        needs_improvement = auditor.audit_skill("needs-improvement-skill")
-        assert len(needs_improvement["recommendations"]) > 0
-
-        # Recommendations should be actionable
-        for rec in needs_improvement["recommendations"]:
-            assert "action" in rec
-            assert "priority" in rec
-            assert rec["priority"] in ["high", "medium", "low"]
-
     def test_generate_audit_report(self, sample_skills_dir) -> None:
         """Test detailed audit report generation."""
         auditor = SkillsAuditor(sample_skills_dir)
@@ -207,22 +145,6 @@ category: detailed
         assert exported_data["total_skills"] == EXPECTED_TOTAL_SKILLS
         assert "skills" in exported_data
         assert "summary" in exported_data
-
-    def test_filter_skills_by_criteria(self, sample_skills_dir) -> None:
-        """Test filtering skills by various criteria."""
-        auditor = SkillsAuditor(sample_skills_dir)
-        audit_results = auditor.audit_all_skills()
-
-        # Filter by overall score
-        high_quality = auditor.filter_skills(audit_results, min_overall_score=70)
-        assert len(high_quality["skills"]) <= audit_results["total_skills"]
-
-        # Filter by priority issues
-        critical_issues = auditor.filter_skills(
-            audit_results,
-            has_high_priority_issues=True,
-        )
-        assert len(critical_issues["skills"]) <= audit_results["total_skills"]
 
     def test_track_improvement_over_time(self, tmp_path) -> None:
         """Test tracking skill improvements across multiple audits."""
