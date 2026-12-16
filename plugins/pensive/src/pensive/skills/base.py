@@ -56,6 +56,18 @@ class BaseReviewSkill:
         """
         return AnalysisResult()
 
+    @staticmethod
+    def _target_files(
+        context: Any, file_path: str, suffixes: frozenset[str]
+    ) -> list[str]:
+        """Files an analyze() call covers: ``file_path``, or every match.
+
+        CodeReviewWorkflow passes an empty ``file_path`` to mean the
+        whole repository held by ``context``.
+        """
+        candidates = [file_path] if file_path else context.get_files()
+        return [f for f in candidates if f.endswith(tuple(suffixes))]
+
     def _detect_patterns(
         self,
         context: Any,

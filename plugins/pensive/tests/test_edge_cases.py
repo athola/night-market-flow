@@ -21,6 +21,7 @@ from pensive.exceptions import AnalysisError, ConfigurationError
 from pensive.plugin import PluginLoader
 
 # Import pensive components for testing
+from pensive.skills.architecture_review import ArchitectureReviewSkill
 from pensive.skills.base import AnalysisResult
 from pensive.skills.rust_review import RustReviewSkill
 from pensive.skills.unified_review import UnifiedReviewSkill
@@ -159,6 +160,37 @@ class TestEdgeCasesAndErrorScenarios:
         assert isinstance(result, dict)
         assert "dependencies" in result
         assert result["dependencies"] == []
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_circular_dependency_detection(self) -> None:
+        """Given layering violations, when analyzing, then detects and reports."""
+        # Arrange
+        skill = ArchitectureReviewSkill()
+        context = Mock()
+
+        # Mock dependencies with layering violations
+        # (controller directly accessing repository/database)
+        dependencies = [
+            {"from": "user_controller.py", "to": "user_service.py"},
+            {"from": "user_controller.py", "to": "user_repository.py"},  # Violation!
+            {"from": "user_service.py", "to": "user_repository.py"},
+        ]
+        context.analyze_dependencies.return_value = dependencies
+
+        # Act
+        coupling_analysis = skill.analyze_coupling(context)
+
+        # Assert - should detect the layering violation
+        assert "violations" in coupling_analysis
+        assert "coupling_score" in coupling_analysis
+        # Should detect controller -> repository violation
+        layering_violations = [
+            v
+            for v in coupling_analysis["violations"]
+            if "layering" in v.get("type", "").lower()
+        ]
+        assert len(layering_violations) > 0
 
     @pytest.mark.bdd
     @pytest.mark.unit

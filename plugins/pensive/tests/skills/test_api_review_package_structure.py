@@ -90,6 +90,35 @@ class TestApiReviewPackageStructure:
 
     @pytest.mark.bdd
     @pytest.mark.unit
+    def test_all_methods_present_on_assembled_class(self) -> None:
+        """
+        Scenario: assembled ApiReviewSkill has all analysis methods
+        Given submodule mixins are composed in __init__.py
+        When we instantiate ApiReviewSkill
+        Then all original public methods should be present
+        """
+        skill = ApiReviewSkill()
+        expected_methods = [
+            "analyze_typescript_api",
+            "analyze_javascript_api",
+            "analyze_python_api",
+            "analyze_rust_api",
+            "check_documentation",
+            "check_naming_consistency",
+            "check_error_handling",
+            "check_breaking_changes",
+            "validate_rest_patterns",
+            "check_input_validation",
+            "analyze_versioning",
+            "check_security_practices",
+            "analyze_performance_implications",
+            "generate_api_summary",
+        ]
+        missing = [m for m in expected_methods if not hasattr(skill, m)]
+        assert not missing, f"Missing methods after refactor: {missing}"
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
     def test_submodule_line_counts_within_budget(self) -> None:
         """
         Scenario: each submodule stays under 400 lines

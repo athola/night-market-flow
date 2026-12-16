@@ -10,10 +10,12 @@ tests/
 ├── test_*.py                      # Root-level integration tests
 ├── skills/                        # Skill-specific tests
 │   ├── test_unified_review.py
+│   ├── test_api_review.py
 │   ├── test_architecture_review.py
 │   ├── test_bug_review.py
 │   ├── test_rust_review.py
 │   ├── test_test_review.py
+│   ├── test_math_review.py
 │   └── test_makefile_review.py
 ├── agents/                        # Agent integration tests
 │   ├── test_code_reviewer.py
@@ -96,7 +98,7 @@ pytest tests/ -m architecture -v
 pytest tests/skills/test_unified_review.py -v
 
 # Test API review skill
-pytest tests/skills/test_api_review_package_structure.py -v
+pytest tests/skills/test_api_review.py -v
 
 # Test all review skills
 pytest tests/skills/ -v

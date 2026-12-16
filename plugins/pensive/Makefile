@@ -371,7 +371,7 @@ test-full-review: ## Test full-review command (runs all review tests)
 	$(PYTEST) $(PYTEST_TARGETS) -v --tb=short
 
 test-api-review: ## Test api-review command (runs API review tests)
-	$(PYTEST) tests/skills/test_api_review_package_structure.py -v || \
+	$(PYTEST) tests/skills/test_api_review.py -v || \
 		$(PYTEST) $(PYTEST_TARGETS) -v -k "api_review or api-review"
 
 test-architecture-review: ## Test architecture-review command (runs architecture review tests)
@@ -390,7 +390,7 @@ test-test-review: ## Test test-review command (runs test review tests)
 		$(PYTEST) $(PYTEST_TARGETS) -v -k "test_review"
 
 test-math-review: ## Test math-review command (runs math review tests)
-	$(PYTEST) tests/skills/test_math_review_package_structure.py -v 2>/dev/null || \
+	$(PYTEST) tests/skills/test_math_review.py -v 2>/dev/null || \
 		$(PYTEST) $(PYTEST_TARGETS) -v -k "math_review or math-review"
 
 test-makefile-review: ## Test makefile-review command (runs Makefile review tests)

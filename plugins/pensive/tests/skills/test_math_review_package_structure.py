@@ -102,6 +102,33 @@ class TestMathReviewPackageStructure:
 
     @pytest.mark.bdd
     @pytest.mark.unit
+    def test_all_methods_present_on_assembled_class(self) -> None:
+        """
+        Scenario: assembled MathReviewSkill has all analysis methods
+        Given submodule mixins are composed in __init__.py
+        When we instantiate MathReviewSkill
+        Then all original public methods should be present
+        """
+        skill = MathReviewSkill()
+        expected_methods = [
+            "analyze_numerical_precision",
+            "analyze_integer_overflow",
+            "analyze_matrix_stability",
+            "analyze_statistical_fallacies",
+            "analyze_probability_distributions",
+            "analyze_optimization_algorithms",
+            "analyze_calculus_implementations",
+            "analyze_geometry_trigonometry",
+            "analyze_computational_complexity",
+            "analyze_mathematical_proofs",
+            "create_math_correctness_report",
+            "generate_mathematical_recommendations",
+        ]
+        missing = [m for m in expected_methods if not hasattr(skill, m)]
+        assert not missing, f"Missing methods after refactor: {missing}"
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
     def test_submodule_line_counts_within_budget(self) -> None:
         """
         Scenario: each submodule stays under 400 lines
