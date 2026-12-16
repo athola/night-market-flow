@@ -201,17 +201,6 @@ class ResearchSession:
         self.status = "complete"
         self.updated_at = _now()
 
-    def to_summary(self) -> SessionSummary:
-        """Return a lightweight summary of this session."""
-        return SessionSummary(
-            id=self.id,
-            topic=self.topic,
-            domain=self.domain,
-            status=self.status,
-            finding_count=len(self.findings),
-            created_at=self.created_at,
-        )
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,

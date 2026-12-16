@@ -11,28 +11,10 @@ from __future__ import annotations
 from phantom.safety import (
     ActionFilter,
     ConfirmationGate,
-    SafetyConfig,
     always_confirm,
     confirm_clicks_only,
     no_confirm,
 )
-
-
-class TestSafetyConfig:
-    """Feature: Safety configuration."""
-
-    def test_defaults(self):
-        config = SafetyConfig()
-        assert config.require_confirmation is False
-        assert config.blocked_regions == []
-
-    def test_custom_config(self):
-        config = SafetyConfig(
-            require_confirmation=True,
-            blocked_regions=[(0, 0, 100, 50)],
-        )
-        assert config.require_confirmation is True
-        assert len(config.blocked_regions) == 1
 
 
 class TestActionFilter:

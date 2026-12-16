@@ -139,26 +139,6 @@ class TestUnifiedReviewSkill:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_detects_makefile_build_system(self, mock_skill_context) -> None:
-        """Given Makefile, skill returns 'make' without duplicate 'makefile' label."""
-        # Arrange
-        mock_skill_context.get_files.return_value = [
-            "Makefile",
-            "src/main.c",
-            "src/utils.c",
-        ]
-
-        # Act
-        build_systems = self.skill.detect_build_systems(mock_skill_context)
-
-        # Assert
-        assert isinstance(build_systems, list)
-        assert "make" in build_systems
-        assert "makefile" not in build_systems
-        mock_skill_context.get_files.assert_called_once()
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_selects_rust_review_for_rust_project(self, mock_skill_context) -> None:
         """Given Rust project, skill selects rust-review and base reviewer."""
         # Arrange
@@ -285,31 +265,6 @@ class TestUnifiedReviewSkill:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_consolidates_duplicate_findings(self, sample_findings) -> None:
-        """Given duplicate SEC001 entries, deduplicates to one."""
-        # Arrange
-        duplicate_findings = [
-            *sample_findings,
-            {
-                "id": "SEC001",
-                "title": "Hardcoded API Key",
-                "location": "src/auth.ts:5",
-                "severity": "high",
-                "issue": "API key is hardcoded",
-                "fix": "Use environment variables",
-            },
-        ]
-
-        # Act
-        consolidated = self.skill.consolidate_findings(duplicate_findings)
-
-        # Assert
-        assert len(consolidated) == 3
-        sec_findings = [f for f in consolidated if f["id"] == "SEC001"]
-        assert len(sec_findings) == 1
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_generates_summary_with_all_sections(self, sample_findings) -> None:
         """Given findings, summary contains all required sections."""
         # Arrange / Act
@@ -380,38 +335,6 @@ class TestUnifiedReviewSkill:
         assert isinstance(result, AnalysisResult)
         assert len(result.warnings) == 1
         assert "No code files found" in result.warnings[0]
-        mock_skill_context.get_files.assert_called_once()
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_detects_api_exports(self, mock_skill_context) -> None:
-        """Given TypeScript exports, detect_api_surface counts them."""
-        # Arrange
-        mock_skill_context.get_files.return_value = ["src/api.ts"]
-        mock_skill_context.get_file_content.return_value = """
-        export interface User {
-            id: number;
-            name: string;
-        }
-
-        export class AuthService {
-            public login(): void {}
-            public logout(): void {}
-        }
-
-        export function calculateTotal(items: Item[]): number {
-            return items.reduce((sum, item) => sum + item.price, 0);
-        }
-        """
-
-        # Act
-        api_surface = self.skill.detect_api_surface(mock_skill_context)
-
-        # Assert
-        assert api_surface["exports"] == 3
-        assert api_surface["classes"] == 1
-        assert api_surface["functions"] == 1
-        assert api_surface["interfaces"] == 1
         mock_skill_context.get_files.assert_called_once()
 
     @pytest.mark.bdd

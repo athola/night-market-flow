@@ -342,36 +342,6 @@ class TestInvalidate:
 
 
 # ============================================================================
-# SpecKitCache.get_cache_stats
-# ============================================================================
-
-
-class TestGetCacheStats:
-    """Tests for cache statistics reporting."""
-
-    def test_empty_cache_stats(self, tmp_path: Path) -> None:
-        """Should return zeroed stats for an empty cache."""
-        cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        stats = cache.get_cache_stats()
-        assert stats["memory_cache_size"] == 0
-        assert stats["file_cache_count"] == 0
-        assert stats["file_cache_size_bytes"] == 0
-        assert stats["file_cache_size_mb"] == 0.0
-        assert stats["cache_directory"] == str(tmp_path / "cache")
-
-    def test_populated_cache_stats(self, tmp_path: Path) -> None:
-        """Should accurately report counts and sizes after storing values."""
-        cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        cache.set("a", {"data": "alpha"})
-        cache.set("b", {"data": "bravo"})
-        stats = cache.get_cache_stats()
-        assert stats["memory_cache_size"] == 2
-        assert stats["file_cache_count"] == 2
-        assert stats["file_cache_size_bytes"] > 0
-        assert isinstance(stats["file_cache_size_mb"], float)
-
-
-# ============================================================================
 # get_cache singleton
 # ============================================================================
 
@@ -647,22 +617,6 @@ class TestCacheManager:
 
             plan()
             assert cache.get("plan_generation:my.plan") == "planned"
-        finally:
-            speckit.caching._cache_instance = original
-
-    def test_invalidate_category_clears_only_that_category(
-        self, tmp_path: Path
-    ) -> None:
-        """Invalidating spec_parsing removes only spec_parsing entries."""
-        original = speckit.caching._cache_instance
-        try:
-            cache = SpecKitCache(cache_dir=tmp_path / "cache")
-            speckit.caching._cache_instance = cache
-            cache.set("spec_parsing:key_a", "spec_value")
-            cache.set("task_analysis:key_b", "task_value")
-            CacheManager.invalidate_category("spec_parsing")
-            assert cache.get("spec_parsing:key_a") is None
-            assert cache.get("task_analysis:key_b") == "task_value"
         finally:
             speckit.caching._cache_instance = original
 

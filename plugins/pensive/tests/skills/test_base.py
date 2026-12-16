@@ -12,7 +12,6 @@ import pytest
 
 from pensive.skills.base import (
     AnalysisResult,
-    ApiExport,
     BaseReviewSkill,
     ReviewFinding,
 )
@@ -72,51 +71,6 @@ class TestReviewFinding:
 
         assert finding.suggestion == ""
         assert finding.code_snippet == ""
-
-
-class TestApiExport:
-    """Test the ApiExport dataclass."""
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_creates_export_with_required_fields(self) -> None:
-        """Given required fields, creates export correctly."""
-        export = ApiExport(name="calculate", export_type="function")
-
-        assert export.name == "calculate"
-        assert export.export_type == "function"
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_creates_export_with_optional_fields(self) -> None:
-        """Given optional fields, includes them correctly."""
-        export = ApiExport(
-            name="MyClass",
-            export_type="class",
-            visibility="protected",
-            documentation="A sample class",
-            line=100,
-        )
-
-        assert export.visibility == "protected"
-        assert export.documentation == "A sample class"
-        assert export.line == 100
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_default_visibility_is_public(self) -> None:
-        """Given no visibility, defaults to public."""
-        export = ApiExport(name="helper", export_type="function")
-
-        assert export.visibility == "public"
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_default_line_is_zero(self) -> None:
-        """Given no line number, defaults to zero."""
-        export = ApiExport(name="CONSTANT", export_type="const")
-
-        assert export.line == 0
 
 
 class TestAnalysisResult:

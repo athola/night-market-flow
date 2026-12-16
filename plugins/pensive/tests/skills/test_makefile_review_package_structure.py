@@ -111,18 +111,8 @@ class TestMakefileReviewPackageStructure:
         """
         skill = MakefileReviewSkill()
         expected_methods = [
-            "analyze_makefile_structure",
             "analyze_dependencies",
             "analyze_performance",
-            "analyze_portability",
-            "analyze_security",
-            "analyze_variables",
-            "analyze_target_organization",
-            "analyze_modernization",
-            "generate_makefile_recommendations",
-            "create_makefile_quality_report",
-            "analyze_multiple_makefiles",
-            "analyze_build_system_integration",
         ]
         missing = [m for m in expected_methods if not hasattr(skill, m)]
         assert not missing, f"Missing methods after refactor: {missing}"

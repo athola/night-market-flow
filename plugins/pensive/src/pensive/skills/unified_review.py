@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any, ClassVar
 
 from pensive.analysis.repository_analyzer import RepositoryAnalyzer
@@ -94,18 +93,6 @@ class UnifiedReviewSkill(BaseReviewSkill):
 
         return languages
 
-    def detect_build_systems(self, context: Any) -> list[str]:
-        """Detect build systems used in the codebase.
-
-        Delegates to RepositoryAnalyzer.detect_build_systems_from_files so
-        both "Makefile" and "makefile" map to "make" without duplication.
-
-        Returns:
-            List of detected build system names
-        """
-        files = context.get_files()
-        return RepositoryAnalyzer.detect_build_systems_from_files(files)
-
     def select_review_skills(self, context: Any) -> list[str]:
         """Select appropriate review skills based on codebase.
 
@@ -169,32 +156,6 @@ class UnifiedReviewSkill(BaseReviewSkill):
             return severity_order.get(finding.get("severity", "low"), 99)
 
         return sorted(findings, key=get_severity_rank)
-
-    def consolidate_findings(
-        self,
-        findings: list[dict[str, Any]],
-    ) -> list[dict[str, Any]]:
-        """Consolidate duplicate or related findings.
-
-        Args:
-            findings: List of finding dictionaries
-
-        Returns:
-            Deduplicated list of findings
-        """
-        seen_ids = set()
-        consolidated = []
-
-        for finding in findings:
-            finding_id = finding.get("id")
-            if finding_id and finding_id not in seen_ids:
-                seen_ids.add(finding_id)
-                consolidated.append(finding)
-            elif not finding_id:
-                # Include findings without IDs
-                consolidated.append(finding)
-
-        return consolidated
 
     def generate_summary(self, findings: list[dict[str, Any]]) -> str:
         """Generate a summary of all findings.
@@ -300,46 +261,6 @@ class UnifiedReviewSkill(BaseReviewSkill):
                 "skills_executed": selected_skills,
             }
         )
-
-    def detect_api_surface(self, context: Any) -> dict[str, Any]:
-        """Detect public API surface in the codebase.
-
-        Args:
-            context: Analysis context
-
-        Returns:
-            Dictionary with API surface metrics
-        """
-        files = context.get_files()
-        api_surface = {"exports": 0, "classes": 0, "functions": 0, "interfaces": 0}
-
-        for file in files:
-            if not file.endswith((".ts", ".js", ".py")):
-                continue
-
-            try:
-                content = context.get_file_content(file)
-
-                # Count exports (TypeScript/JavaScript)
-                export_matches = re.findall(r"^\s*export ", content, re.MULTILINE)
-                api_surface["exports"] += len(export_matches)
-
-                # Count classes
-                class_matches = re.findall(r"(export\s+)?class\s+\w+", content)
-                api_surface["classes"] += len(class_matches)
-
-                # Count functions
-                function_matches = re.findall(r"(export\s+)?function\s+\w+", content)
-                api_surface["functions"] += len(function_matches)
-
-                # Count interfaces
-                interface_matches = re.findall(r"(export\s+)?interface\s+\w+", content)
-                api_surface["interfaces"] += len(interface_matches)
-
-            except (FileNotFoundError, OSError, AttributeError):
-                pass
-
-        return api_surface
 
     def execute_skills(self, skills: list[str], context: Any) -> list[Any]:
         """Execute multiple skills sequentially.

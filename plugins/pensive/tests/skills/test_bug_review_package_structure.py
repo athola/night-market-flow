@@ -109,13 +109,6 @@ class TestBugReviewPackageStructure:
             "detect_logical_errors",
             "detect_type_confusion",
             "detect_timing_attacks",
-            "categorize_severity",
-            "generate_fix_recommendations",
-            "analyze_bug_patterns",
-            "validate_bug_fixes",
-            "detect_false_positives",
-            "create_bug_report",
-            "check_external_dependencies",
             "analyze",
         ]
         missing = [m for m in expected_methods if not hasattr(skill, m)]

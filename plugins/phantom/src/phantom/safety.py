@@ -15,7 +15,6 @@ and region-based blocking to prevent clicking sensitive UI areas.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
 from typing import Any
 
 # Region = (x1, y1, x2, y2) top-left to bottom-right inclusive
@@ -80,14 +79,6 @@ def approve_clicks_only(action: dict[str, Any]) -> bool:
 # Backwards-compatible alias. Misnamed: this does NOT confirm clicks;
 # it returns True for all clicks too. See module-level warning (B-03).
 confirm_clicks_only = approve_clicks_only
-
-
-@dataclass
-class SafetyConfig:
-    """Configuration for safety controls."""
-
-    require_confirmation: bool = False
-    blocked_regions: list[Region] = field(default_factory=list)
 
 
 class ActionFilter:

@@ -12,35 +12,7 @@ import re
 from typing import Any
 from urllib.parse import quote_plus
 
-from tome.channels import deduplicate_queries
 from tome.models import Finding
-
-# ---------------------------------------------------------------------------
-# Query Expansion
-# ---------------------------------------------------------------------------
-
-
-def expand_discourse_queries(topic: str, max_variants: int = 4) -> list[str]:
-    """Generate diverse community search query variants.
-
-    Produces variants aimed at discussion forums and tech blogs.
-
-    Args:
-        topic: Free-text research topic.
-        max_variants: Maximum total queries to return (default 4).
-
-    Returns:
-        List of distinct query strings.
-    """
-    queries: list[str] = [
-        topic,
-        f"{topic} best practices",
-        f"{topic} experience production",
-        f"{topic} comparison alternatives",
-    ]
-
-    return deduplicate_queries(queries)[:max_variants]
-
 
 _LOBSTERS_BASE_RELEVANCE = 0.6
 _BLOG_BASE_RELEVANCE = 0.65
@@ -208,20 +180,6 @@ def parse_lobsters_result(result: dict[str, Any]) -> Finding:
 # Reddit
 # ---------------------------------------------------------------------------
 
-_REDDIT_SUBREDDITS: dict[str, list[str]] = {
-    "algorithm": ["programming", "compsci", "algorithms"],
-    "data-structure": ["programming", "compsci", "algorithms"],
-    "architecture": ["programming", "softwarearchitecture", "ExperiencedDevs"],
-    "ui-ux": ["webdev", "reactjs", "frontend"],
-    "scientific": ["programming", "MachineLearning", "datascience"],
-    "financial": ["algotrading", "quantfinance"],
-    "devops": ["devops", "kubernetes", "sysadmin"],
-    "security": ["netsec", "AskNetsec", "cybersecurity"],
-    "general": ["programming", "coding", "learnprogramming"],
-}
-
-_REDDIT_GENERAL = _REDDIT_SUBREDDITS["general"]
-
 
 def build_reddit_search_url(
     topic: str,
@@ -242,23 +200,6 @@ def build_reddit_search_url(
         f"https://old.reddit.com/r/{subreddit}/search.json"
         f"?q={encoded}&restrict_sr=on&sort=relevance&t=all"
     )
-
-
-def suggest_subreddits(topic: str, domain: str) -> list[str]:
-    """Suggest relevant subreddits based on topic domain.
-
-    The ``topic`` parameter is accepted for future keyword-based
-    overrides but is not used in the current implementation.
-
-    Args:
-        topic: Free-text research topic (reserved for future use).
-        domain: Domain string from :class:`~tome.models.DomainClassification`.
-
-    Returns:
-        List of subreddit name strings (without ``r/`` prefix). Falls
-        back to the general list for unknown domains.
-    """
-    return list(_REDDIT_SUBREDDITS.get(domain, _REDDIT_GENERAL))
 
 
 def parse_reddit_response(

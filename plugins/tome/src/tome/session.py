@@ -78,7 +78,7 @@ except ImportError:  # pragma: no cover, standalone fallback
             raise NotImplementedError
 
 
-from tome.models import ResearchSession, SessionSummary
+from tome.models import ResearchSession
 
 
 class _ResearchSessionStore(SessionStore):
@@ -153,24 +153,3 @@ class SessionManager:
         except (json.JSONDecodeError, OSError) as exc:
             print(f"tome: corrupt session file {latest_file}: {exc}", file=sys.stderr)
             return None
-
-    def list_all(self) -> list[SessionSummary]:
-        """Return summaries of all sessions, sorted by created_at descending.
-
-        Sessions without a created_at timestamp sort to the end.
-        Corrupt files are logged to stderr and skipped.
-        """
-        summaries: list[SessionSummary] = []
-        for path in self._sessions_dir.glob("*.json"):
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-                session = ResearchSession.from_dict(data)
-                summaries.append(session.to_summary())
-            except (json.JSONDecodeError, KeyError, OSError) as exc:
-                print(f"tome: corrupt session file {path}: {exc}", file=sys.stderr)
-                continue
-        summaries.sort(
-            key=lambda s: s.created_at or datetime.min.replace(tzinfo=timezone.utc),
-            reverse=True,
-        )
-        return summaries

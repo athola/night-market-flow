@@ -14,16 +14,11 @@ import pytest
 
 from tome.channels.academic import (
     build_arxiv_search_url,
-    build_citation_citations_url,
-    build_citation_references_url,
     build_core_search_url,
     build_openalex_search_url,
-    build_paper_summary_prompt,
     build_semantic_scholar_url,
     build_unpaywall_url,
-    estimate_page_chunks,
     expand_academic_queries,
-    generate_access_fallback_guidance,
     parse_arxiv_response,
     parse_citation_chain_response,
     parse_semantic_scholar_response,
@@ -35,12 +30,10 @@ from tome.channels.discourse import (
     build_lobsters_search_url,
     build_lobsters_websearch_query,
     build_reddit_search_url,
-    expand_discourse_queries,
     parse_blog_result,
     parse_hn_response,
     parse_lobsters_result,
     parse_reddit_response,
-    suggest_subreddits,
 )
 from tome.channels.github import (
     build_github_api_search,
@@ -238,17 +231,6 @@ class TestRankGitHubFindings:
 
 class TestDiscourseQueryBuilders:
     @pytest.mark.unit
-    def test_expand_returns_distinct_variants(self) -> None:
-        out = expand_discourse_queries("kafka")
-        assert len(out) == 4
-        assert len(set(out)) == 4
-        assert "kafka" in out
-
-    @pytest.mark.unit
-    def test_expand_caps_at_max_variants(self) -> None:
-        assert len(expand_discourse_queries("topic", max_variants=2)) == 2
-
-    @pytest.mark.unit
     def test_hn_search_url_encodes_topic(self) -> None:
         url = build_hn_search_url("rate limit", hits_per_page=20)
         assert "rate+limit" in url or "rate%20limit" in url
@@ -360,24 +342,6 @@ class TestParseLobstersResult:
     def test_no_snippet_uses_title_as_summary(self) -> None:
         f = parse_lobsters_result({"title": "Just a title", "url": "https://x"})
         assert f.summary == "Just a title"
-
-
-class TestSuggestSubreddits:
-    @pytest.mark.unit
-    def test_known_domain_returns_specific_subs(self) -> None:
-        subs = suggest_subreddits("rust async", "devops")
-        assert "kubernetes" in subs
-
-    @pytest.mark.unit
-    def test_unknown_domain_falls_back_to_general(self) -> None:
-        subs = suggest_subreddits("anything", "made-up-domain")
-        assert "programming" in subs
-
-    @pytest.mark.unit
-    def test_returns_a_list_copy(self) -> None:
-        subs1 = suggest_subreddits("x", "general")
-        subs2 = suggest_subreddits("y", "general")
-        assert subs1 is not subs2
 
 
 class TestParseRedditResponse:
@@ -555,17 +519,6 @@ class TestAcademicQueryBuilders:
     def test_openalex_search_url(self) -> None:
         url = build_openalex_search_url("topic", per_page=15)
         assert "per_page=15" in url
-
-    @pytest.mark.unit
-    def test_citation_references_url(self) -> None:
-        url = build_citation_references_url("paper-123", limit=5)
-        assert "paper-123/references" in url
-        assert "limit=5" in url
-
-    @pytest.mark.unit
-    def test_citation_citations_url(self) -> None:
-        url = build_citation_citations_url("paper-123")
-        assert "paper-123/citations" in url
 
 
 # ============================================================================
@@ -806,49 +759,3 @@ class TestParseCitationChain:
 # ============================================================================
 # academic: misc helpers
 # ============================================================================
-
-
-class TestEstimatePageChunks:
-    @pytest.mark.unit
-    def test_evenly_divisible_pages(self) -> None:
-        assert estimate_page_chunks(40, chunk_size=20) == ["1-20", "21-40"]
-
-    @pytest.mark.unit
-    def test_remaining_partial_chunk(self) -> None:
-        assert estimate_page_chunks(55, chunk_size=20) == ["1-20", "21-40", "41-55"]
-
-    @pytest.mark.unit
-    def test_zero_pages_returns_empty(self) -> None:
-        assert estimate_page_chunks(0, chunk_size=20) == []
-
-    @pytest.mark.unit
-    def test_single_chunk(self) -> None:
-        assert estimate_page_chunks(5, chunk_size=20) == ["1-5"]
-
-
-class TestGenerateAccessFallback:
-    @pytest.mark.unit
-    def test_includes_doi_section_when_doi_provided(self) -> None:
-        out = generate_access_fallback_guidance("Title", doi="10.1/x")
-        assert "DeepDyve" in out
-        # DOI is URL-encoded into the DeepDyve link; "/" becomes "%2F"
-        assert "10.1%2Fx" in out
-
-    @pytest.mark.unit
-    def test_omits_doi_section_when_no_doi(self) -> None:
-        out = generate_access_fallback_guidance("Title")
-        assert "DeepDyve" not in out
-        assert "Public Library Access" in out
-
-    @pytest.mark.unit
-    def test_includes_google_scholar_search_link(self) -> None:
-        out = generate_access_fallback_guidance("transformers")
-        assert "scholar.google.com" in out
-
-
-class TestBuildPaperSummaryPrompt:
-    @pytest.mark.unit
-    def test_includes_title_and_abstract(self) -> None:
-        out = build_paper_summary_prompt("My Paper", "this is the abstract")
-        assert "My Paper" in out
-        assert "this is the abstract" in out

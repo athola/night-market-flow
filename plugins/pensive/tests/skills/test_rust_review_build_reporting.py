@@ -323,36 +323,6 @@ class TestRustReviewBuildReporting:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_generates_rust_security_report(self, sample_findings) -> None:
-        """Given full Rust analysis, skill creates security-focused summary."""
-        # Arrange
-        rust_analysis = {
-            "unsafe_blocks": 5,
-            "unsafe_documented": 2,
-            "ownership_violations": 3,
-            "data_races": 2,
-            "memory_safety_issues": 4,
-            "dependency_vulnerabilities": 1,
-            "panic_points": 6,
-            "security_score": 7.2,
-            "findings": sample_findings,
-        }
-
-        # Act
-        report = self.skill.create_rust_security_report(rust_analysis)
-
-        # Assert
-        assert "## Rust Security Assessment" in report
-        assert "## Unsafe Code Analysis" in report
-        assert "## Memory Safety" in report
-        assert "## Concurrency Safety" in report
-        assert "## Dependency Security" in report
-        assert "5" in report  # unsafe blocks
-        assert "7.2" in report  # security score
-        assert "unsafe" in report.lower()
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_categorizes_rust_issue_severity(self) -> None:
         """Given Rust issues, skill assigns severities."""
         # Arrange

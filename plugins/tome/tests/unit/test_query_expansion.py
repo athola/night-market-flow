@@ -11,7 +11,6 @@ from __future__ import annotations
 import pytest
 
 from tome.channels.academic import expand_academic_queries
-from tome.channels.discourse import expand_discourse_queries
 from tome.channels.github import expand_github_queries
 
 
@@ -127,35 +126,3 @@ class TestExpandGithubQueries:
         assert any(
             "implementation" in q or "library" in q or "example" in q for q in lowered
         )
-
-
-class TestExpandDiscourseQueries:
-    """
-    Feature: Discourse query expansion
-
-    As the discourse channel
-    I want diverse community search queries
-    So that HN, Reddit, and blog searches capture varied discussions
-    """
-
-    @pytest.mark.unit
-    def test_returns_multiple_queries(self) -> None:
-        """
-        Scenario: Basic expansion
-        Given a topic
-        When expand_discourse_queries is called
-        Then at least 2 queries are returned
-        """
-        queries = expand_discourse_queries("microservice patterns")
-        assert len(queries) >= 2
-
-    @pytest.mark.unit
-    def test_queries_are_unique(self) -> None:
-        """
-        Scenario: No duplicates
-        Given a topic
-        When expand_discourse_queries is called
-        Then all queries are distinct
-        """
-        queries = expand_discourse_queries("async python")
-        assert len(queries) == len(set(queries))

@@ -22,7 +22,6 @@ from tome.channels.discourse import (
     parse_hn_response,
     parse_lobsters_result,
     parse_reddit_response,
-    suggest_subreddits,
 )
 from tome.models import Finding
 
@@ -374,78 +373,6 @@ class TestBuildRedditSearchUrl:
         )
 
         assert "/r/MachineLearning" in url
-
-
-class TestSuggestSubreddits:
-    """
-    Feature: Subreddit suggestion by domain
-
-    As a research agent
-    I want relevant subreddits for a given topic domain
-    So that Reddit searches target high-signal communities
-    """
-
-    @pytest.mark.unit
-    def test_algorithm_domain_includes_programming(self) -> None:
-        """
-        Scenario: Algorithm topics suggest programming subreddit
-        Given domain="algorithm"
-        When suggest_subreddits is called
-        Then "programming" is in the suggestions
-        """
-        subs = suggest_subreddits("binary search tree", "algorithm")
-
-        assert "programming" in subs
-
-    @pytest.mark.unit
-    def test_security_domain_includes_netsec(self) -> None:
-        """
-        Scenario: Security domain suggests netsec
-        Given domain="security"
-        When suggest_subreddits is called
-        Then "netsec" is in the suggestions
-        """
-        subs = suggest_subreddits("buffer overflow", "security")
-
-        assert "netsec" in subs
-
-    @pytest.mark.unit
-    def test_devops_domain_includes_devops(self) -> None:
-        """
-        Scenario: DevOps domain suggests devops subreddit
-        Given domain="devops"
-        When suggest_subreddits is called
-        Then "devops" is in the suggestions
-        """
-        subs = suggest_subreddits("kubernetes networking", "devops")
-
-        assert "devops" in subs
-
-    @pytest.mark.unit
-    def test_unknown_domain_falls_back_to_general(self) -> None:
-        """
-        Scenario: Unknown domain falls back to general subreddits
-        Given domain="unknown-domain"
-        When suggest_subreddits is called
-        Then "programming" is in the suggestions
-        """
-        subs = suggest_subreddits("some topic", "unknown-domain")
-
-        assert "programming" in subs
-
-    @pytest.mark.unit
-    def test_returns_list_of_strings(self) -> None:
-        """
-        Scenario: Return type is always a list of strings
-        Given any valid domain
-        When suggest_subreddits is called
-        Then result is a non-empty list of strings
-        """
-        subs = suggest_subreddits("gradient descent", "scientific")
-
-        assert isinstance(subs, list)
-        assert len(subs) > 0
-        assert all(isinstance(s, str) for s in subs)
 
 
 class TestParseRedditResponse:

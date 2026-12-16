@@ -20,7 +20,6 @@ from tome.graph.threads import (
     ResearchPath,
     ResearchThread,
     ThreadFinder,
-    analyzer_available,
     open_analyzer,
 )
 from tome.models import CitationEdge
@@ -90,19 +89,6 @@ class TestOpenAnalyzer:
         monkeypatch.setattr(threads_module, "_PalaceGraphAnalyzer", None)
         with pytest.raises(GraphBackendUnavailable, match="memory-palace"):
             open_analyzer(object())
-
-    @pytest.mark.unit
-    def test_availability_tracks_the_backend_alias(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """The predicate reports the backend it actually guards, so it
-        cannot drift from the branch ``open_analyzer`` takes.
-        """
-        monkeypatch.setattr(threads_module, "_PalaceGraphAnalyzer", None)
-        assert analyzer_available() is False
-
-        monkeypatch.setattr(threads_module, "_PalaceGraphAnalyzer", object())
-        assert analyzer_available() is True
 
 
 class TestRealAnalyzerContract:

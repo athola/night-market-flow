@@ -52,31 +52,6 @@ class TestRepositoryAnalyzerDetectBuildSystemsFromFiles:
         assert result.count("make") == 1
 
 
-class TestPen005DetectBuildSystems:
-    """UnifiedReviewSkill.detect_build_systems delegates correctly (PEN-005)."""
-
-    def setup_method(self):
-        self.skill = UnifiedReviewSkill()
-
-    def _ctx(self, files):
-        ctx = Mock()
-        ctx.get_files.return_value = files
-        return ctx
-
-    def test_makefile_no_duplicate_label(self):
-        result = self.skill.detect_build_systems(self._ctx(["Makefile", "src/main.c"]))
-        assert "make" in result
-        assert "makefile" not in result
-
-    def test_cargo_toml_detected(self):
-        result = self.skill.detect_build_systems(self._ctx(["Cargo.toml"]))
-        assert "cargo" in result
-
-    def test_no_duplicates(self):
-        result = self.skill.detect_build_systems(self._ctx(["Makefile", "makefile"]))
-        assert result.count("make") == 1
-
-
 # ---------------------------------------------------------------------------
 # PEN-003: CodeReviewWorkflow.run stub removed
 # ---------------------------------------------------------------------------
@@ -288,36 +263,6 @@ class TestPen009CargoExceptionNarrowing:
 # ---------------------------------------------------------------------------
 # PEN-010: UnifiedReviewSkill.detect_api_surface callable guard removed
 # ---------------------------------------------------------------------------
-
-
-class TestPen010DetectApiSurface:
-    """detect_api_surface calls get_file_content as a method (PEN-010)."""
-
-    def setup_method(self):
-        self.skill = UnifiedReviewSkill()
-
-    def test_calls_get_file_content_as_method(self):
-        ctx = Mock()
-        ctx.get_files.return_value = ["api.ts"]
-        ctx.get_file_content.return_value = "export function foo() {}"
-        self.skill.detect_api_surface(ctx)
-        ctx.get_file_content.assert_called_once_with("api.ts")
-
-    def test_function_count(self):
-        ctx = Mock()
-        ctx.get_files.return_value = ["mod.ts"]
-        ctx.get_file_content.return_value = (
-            "export function a() {}\nexport function b() {}"
-        )
-        result = self.skill.detect_api_surface(ctx)
-        assert result["functions"] == 2
-
-    def test_missing_method_skipped(self):
-        ctx = Mock()
-        ctx.get_files.return_value = ["api.ts"]
-        ctx.get_file_content.side_effect = AttributeError("no method")
-        result = self.skill.detect_api_surface(ctx)
-        assert result["functions"] == 0
 
 
 # ---------------------------------------------------------------------------

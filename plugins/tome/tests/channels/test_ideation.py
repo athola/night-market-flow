@@ -19,7 +19,6 @@ import pytest as _pytest
 from tome.channels import ideation
 from tome.channels.ideation import (
     IDEATION_CRITERIA,
-    get_method,
     list_categories,
     load_methods,
     rotation_plan,
@@ -47,13 +46,6 @@ def test_catalogue_loads_with_required_fields() -> None:
 def test_method_ids_are_unique() -> None:
     ids = [m["id"] for m in load_methods()]
     assert len(ids) == len(set(ids))
-
-
-def test_get_method_known_and_unknown() -> None:
-    scamper = get_method("scamper")
-    assert scamper is not None
-    assert scamper["category"] == "transformation"
-    assert get_method("does-not-exist") is None
 
 
 def test_at_least_four_categories() -> None:

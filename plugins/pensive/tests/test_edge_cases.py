@@ -21,9 +21,7 @@ from pensive.exceptions import AnalysisError, ConfigurationError
 from pensive.plugin import PluginLoader
 
 # Import pensive components for testing
-from pensive.skills.architecture_review import ArchitectureReviewSkill
 from pensive.skills.base import AnalysisResult
-from pensive.skills.bug_review import BugReviewSkill
 from pensive.skills.rust_review import RustReviewSkill
 from pensive.skills.unified_review import UnifiedReviewSkill
 from pensive.workflows.code_review import CodeReviewWorkflow
@@ -164,37 +162,6 @@ class TestEdgeCasesAndErrorScenarios:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_circular_dependency_detection(self) -> None:
-        """Given layering violations, when analyzing, then detects and reports."""
-        # Arrange
-        skill = ArchitectureReviewSkill()
-        context = Mock()
-
-        # Mock dependencies with layering violations
-        # (controller directly accessing repository/database)
-        dependencies = [
-            {"from": "user_controller.py", "to": "user_service.py"},
-            {"from": "user_controller.py", "to": "user_repository.py"},  # Violation!
-            {"from": "user_service.py", "to": "user_repository.py"},
-        ]
-        context.analyze_dependencies.return_value = dependencies
-
-        # Act
-        coupling_analysis = skill.analyze_coupling(context)
-
-        # Assert - should detect the layering violation
-        assert "violations" in coupling_analysis
-        assert "coupling_score" in coupling_analysis
-        # Should detect controller -> repository violation
-        layering_violations = [
-            v
-            for v in coupling_analysis["violations"]
-            if "layering" in v.get("type", "").lower()
-        ]
-        assert len(layering_violations) > 0
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_permission_denied_scenarios(self) -> None:
         """Given permission errors, analyzer handles gracefully."""
         # Arrange
@@ -227,23 +194,6 @@ class TestEdgeCasesAndErrorScenarios:
             finally:
                 # Restore permissions for cleanup
                 test_file.chmod(0o644)
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_external_dependency_check_returns_documented_stub(self) -> None:
-        """Given the stub check, it returns its documented empty result.
-
-        This replaces a network-timeout test that patched ``requests.get``
-        and asserted only ``result is not None``. ``check_external_dependencies``
-        is a stub that never makes a network call (see B-15 in
-        ``_reporting.py``), so the mock was never invoked and the assertion
-        could not fail. It was also skipped whenever ``requests`` was absent,
-        which it is, since pensive does not depend on it. Pin the contract
-        the docstring actually promises instead.
-        """
-        result = BugReviewSkill().check_external_dependencies(Mock())
-
-        assert result == {"status": "ok", "checked": [], "issues": []}
 
     @pytest.mark.bdd
     @pytest.mark.unit

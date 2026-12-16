@@ -92,14 +92,6 @@ def load_methods() -> list[dict[str, Any]]:
     return _METHODS_CACHE
 
 
-def get_method(method_id: str) -> dict[str, Any] | None:
-    """Return the method with ``method_id``, or ``None`` if absent."""
-    for method in load_methods():
-        if method.get("id") == method_id:
-            return method
-    return None
-
-
 def list_categories() -> list[str]:
     """Return the distinct categories in catalogue first-appearance order."""
     seen: list[str] = []

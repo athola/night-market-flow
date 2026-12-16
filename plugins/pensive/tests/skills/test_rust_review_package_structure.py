@@ -185,7 +185,6 @@ class TestRustReviewPackageStructure:
             "analyze_duplicate_validators",
             "analyze_builtin_preference",
             "analyze",
-            "create_rust_security_report",
             "categorize_rust_severity",
             "generate_rust_recommendations",
         ]

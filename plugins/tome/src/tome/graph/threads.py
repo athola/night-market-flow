@@ -78,11 +78,6 @@ class GraphAnalyzer(Protocol):
     def predict_links(self, top_n: int = 10) -> list[tuple[str, str, float]]: ...
 
 
-def analyzer_available() -> bool:
-    """Return whether the graph-analyzer backend is importable."""
-    return _PalaceGraphAnalyzer is not None
-
-
 def open_analyzer(graph: Any) -> GraphAnalyzer:
     """Build a ``PalaceGraphAnalyzer`` over ``graph``.
 

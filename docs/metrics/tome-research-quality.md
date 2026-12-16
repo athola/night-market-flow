@@ -67,7 +67,7 @@ is useless. Every creativity metric is therefore paired with relevance.
 |--------|------------------|--------|
 | Source/domain diversity | `1 - Herfindahl` over channels | exists (`quality.py:96`) |
 | TRIZ bridge count | cross-domain analogies found | exists (triz channel) |
-| Corpus novelty | mean embedding distance of new findings from the prior-session corpus | wire-up (`EmbeddingIndex` + `memory.py`) |
+| Corpus novelty | mean embedding distance of new findings from the prior-session corpus | new (`EmbeddingIndex`) |
 | Reference atypicality | z-scored reference co-occurrence (Uzzi 2013) | new (needs references) |
 | Link-prediction surprise | `predict_links` (Adamic-Adar) edges bridging distant communities | wire-up (`graph_analyzer.py:153`) |
 
@@ -104,7 +104,7 @@ mandatory, not optional.
 | Citation count | from `metadata` (Semantic Scholar / OpenAlex) | exists |
 | Disruption (CD) index | Funk and Owen-Smith 2017, **field- and cohort-normalized, fixed window** | new (guarded) |
 | Bridge / keystone finding | `find_bridges` / `find_keystones` | wire-up (`graph_analyzer.py:96`) |
-| Cross-session reuse rate | times a finding is re-imported across sessions | exists (`memory.py:61`) |
+| Cross-session reuse rate | times a finding is re-imported across sessions | new |
 | Decay-adjusted importance | `decay_model` half-life weighting | wire-up (`decay_model.py`) |
 
 **Guardrail (evidence-backed, non-negotiable).** The disruption index is

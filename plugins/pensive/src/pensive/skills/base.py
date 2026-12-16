@@ -22,17 +22,6 @@ class ReviewFinding:
 
 
 @dataclass
-class ApiExport:
-    """Represents an exported API element."""
-
-    name: str
-    export_type: str  # function, class, interface, const, etc.
-    visibility: str = "public"
-    documentation: str = ""
-    line: int = 0
-
-
-@dataclass
 class AnalysisResult:
     """Result of an analysis operation."""
 

@@ -329,21 +329,6 @@ def detect_language(text: str) -> str:
     return DEFAULT_LANGUAGE
 
 
-def get_calibration_factor(language: str) -> float:
-    """Return the scoring calibration factor for a language.
-
-    A factor < 1.0 reduces sensitivity for languages where formal or
-    literary register is culturally more accepted than in English.
-
-    Args:
-        language: ISO 639-1 language code.
-
-    Returns:
-        Calibration multiplier (1.0 = English baseline).
-    """
-    return LANGUAGE_CALIBRATION.get(language, 1.0)
-
-
 def get_ste_patterns(
     patterns: dict[str, Any], include_optional: bool = False
 ) -> list[dict[str, Any]]:
@@ -398,46 +383,3 @@ def get_ste_patterns(
             }
         )
     return result
-
-
-def get_all_language_patterns(languages: list[str] | None = None) -> dict[str, dict]:
-    """Load patterns for multiple languages at once.
-
-    Args:
-        languages: List of ISO 639-1 language codes to load.
-            Defaults to all supported languages when None.
-
-    Returns:
-        Mapping of language code to its loaded pattern dictionary.
-        Unsupported or missing languages are silently skipped.
-    """
-    if languages is None:
-        languages = sorted(SUPPORTED_LANGUAGES)
-
-    result: dict[str, dict] = {}
-    for lang in languages:
-        if lang not in SUPPORTED_LANGUAGES:
-            continue
-        try:
-            result[lang] = load_language_patterns(lang)
-        except FileNotFoundError:
-            continue
-    return result
-
-
-LANGUAGE_NAMES: dict[str, str] = {
-    "de": "German",
-    "en": "English",
-    "es": "Spanish",
-    "fr": "French",
-    "it": "Italian",
-    "pt": "Portuguese",
-}
-
-
-def list_supported_languages() -> list[dict[str, str]]:
-    """List all supported languages with their names."""
-    return [
-        {"code": code, "name": LANGUAGE_NAMES.get(code, code)}
-        for code in sorted(SUPPORTED_LANGUAGES)
-    ]
