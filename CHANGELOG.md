@@ -70,7 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carrying the ADR-0019 rationale is the one that stayed.
 
 - **About 23,000 lines of code only tests reached.** A dead-code pass
-  removed 262 functions, methods and classes with no caller outside
+  removed 221 functions, methods and classes with no caller outside
   their own tests, plus the tests that existed only for them. Eleven
   modules went whole, among them abstract's `skill_versioning.py` and
   `experience_library.py` (ADR-0006 now records this), tome's
@@ -89,6 +89,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failed `test_compare_tool_performance` under pre-commit load. Every
   in-process duration in abstract, conjure and sanctum now uses
   `time.perf_counter()`.
+- **pensive's review workflow reported "No issues found" for every
+  repository.** `CodeReviewWorkflow` reads `info["findings"]`, and no
+  skill returned that key. The api, math and architecture skills now
+  run their analyzers from `analyze()` and return findings with a file
+  and a severity. The architecture SQL injection check also matches
+  single-quoted f-strings now.
 - **memory-palace degraded mode logged a warning on every hook run.**
   The `AutonomyStateStore` fallback stub lacked `record_decision`. A
   contract test now holds the stub to the real class.
