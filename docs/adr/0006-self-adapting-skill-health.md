@@ -4,6 +4,14 @@
 
 Accepted - 2026-02-15
 
+Amended - 2026-12-15: components 4 (Skill Versioning) and 6 (Experience
+Library) were deleted. Their modules had tests but no caller in any
+hook, agent, skill, or command, so neither ever ran. Components 1-3
+stand. Component 5 stands in part: the queue still marks a regression
+`pending_rollback_review`, but nothing opens the GitHub issue, because
+`rollback_reviewer.py` was removed in an earlier unbloat. Reviving 4 or
+6 means wiring a caller, not restoring the module alone.
+
 ## Context
 
 Skills degrade over time as codebases evolve, dependencies shift,
