@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 from multi_repo import (
     CrossRepoDependency,
     MultiRepoManifest,
     RepoConfig,
-    load_multi_repo_manifest,
-    save_multi_repo_manifest,
 )
 
 
@@ -272,109 +267,6 @@ class TestMultiRepoManifest:
         assert manifest.repos == []
         assert manifest.cross_repo_deps == []
 
-    def test_add_repo(self) -> None:
-        """Scenario: Add a repository to the manifest.
-
-        Given an empty manifest
-        When I add a repo with name and path
-        Then the repo appears in the manifest repos list.
-        """
-        manifest = MultiRepoManifest()
-        repo = manifest.add_repo("frontend", "/repos/frontend")
-        assert repo.name == "frontend"
-        assert repo.path == "/repos/frontend"
-        assert repo.default_branch == "master"
-        assert len(manifest.repos) == 1
-
-    def test_add_repo_with_custom_branch(self) -> None:
-        """Scenario: Add a repo with a custom default branch.
-
-        Given an empty manifest
-        When I add a repo with default_branch='main'
-        Then the repo stores the custom branch.
-        """
-        manifest = MultiRepoManifest()
-        repo = manifest.add_repo("api", "/repos/api", default_branch="main")
-        assert repo.default_branch == "main"
-
-    def test_add_multiple_repos(self) -> None:
-        """Scenario: Add several repos.
-
-        Given an empty manifest
-        When I add three repos
-        Then all three appear in the repos list.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_repo("a", "/a")
-        manifest.add_repo("b", "/b")
-        manifest.add_repo("c", "/c")
-        assert len(manifest.repos) == 3
-
-    def test_get_repo_found(self) -> None:
-        """Scenario: Look up a repo by name.
-
-        Given a manifest with two repos
-        When I look up by name
-        Then the correct repo is returned.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_repo("api", "/repos/api")
-        manifest.add_repo("web", "/repos/web")
-        result = manifest.get_repo("web")
-        assert result is not None
-        assert result.name == "web"
-        assert result.path == "/repos/web"
-
-    def test_get_repo_not_found(self) -> None:
-        """Scenario: Look up a non-existent repo.
-
-        Given a manifest with repos
-        When I look up a name that does not exist
-        Then None is returned.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_repo("api", "/repos/api")
-        result = manifest.get_repo("nonexistent")
-        assert result is None
-
-    def test_add_dependency(self) -> None:
-        """Scenario: Add a cross-repo dependency.
-
-        Given a manifest
-        When I add a dependency between items in two repos
-        Then the dependency appears in the cross_repo_deps list.
-        """
-        manifest = MultiRepoManifest()
-        dep = manifest.add_dependency(
-            source_item="wrk_001",
-            source_repo="api",
-            target_item="wrk_002",
-            target_repo="web",
-        )
-        assert dep.source_item_id == "wrk_001"
-        assert dep.source_repo == "api"
-        assert dep.target_item_id == "wrk_002"
-        assert dep.target_repo == "web"
-        assert dep.dependency_type == "blocks"
-        assert len(manifest.cross_repo_deps) == 1
-
-    def test_add_dependency_custom_type(self) -> None:
-        """Scenario: Add a dependency with custom type.
-
-        Given a manifest
-        When I add a 'relates_to' dependency
-        Then the custom type is stored.
-        """
-        manifest = MultiRepoManifest()
-        dep = manifest.add_dependency(
-            source_item="wrk_001",
-            source_repo="a",
-            target_item="wrk_002",
-            target_repo="b",
-            dep_type="relates_to",
-        )
-        assert dep.dependency_type == "relates_to"
-
     def test_get_blocking_deps(self) -> None:
         """Scenario: Retrieve blocking dependencies for a work item.
 
@@ -383,16 +275,24 @@ class TestMultiRepoManifest:
         Then only 'blocks' dependencies targeting that item are returned.
         """
         manifest = MultiRepoManifest()
-        manifest.add_dependency("wrk_001", "api", "wrk_010", "web")
-        manifest.add_dependency(
-            "wrk_002",
-            "api",
-            "wrk_010",
-            "web",
-            dep_type="relates_to",
+        manifest.cross_repo_deps.append(
+            CrossRepoDependency("wrk_001", "api", "wrk_010", "web")
         )
-        manifest.add_dependency("wrk_003", "lib", "wrk_010", "web")
-        manifest.add_dependency("wrk_004", "api", "wrk_099", "web")
+        manifest.cross_repo_deps.append(
+            CrossRepoDependency(
+                "wrk_002",
+                "api",
+                "wrk_010",
+                "web",
+                dependency_type="relates_to",
+            )
+        )
+        manifest.cross_repo_deps.append(
+            CrossRepoDependency("wrk_003", "lib", "wrk_010", "web")
+        )
+        manifest.cross_repo_deps.append(
+            CrossRepoDependency("wrk_004", "api", "wrk_099", "web")
+        )
 
         blocking = manifest.get_blocking_deps("wrk_010", "web")
         assert len(blocking) == 2
@@ -407,70 +307,11 @@ class TestMultiRepoManifest:
         Then an empty list is returned.
         """
         manifest = MultiRepoManifest()
-        manifest.add_dependency("wrk_001", "api", "wrk_010", "web")
+        manifest.cross_repo_deps.append(
+            CrossRepoDependency("wrk_001", "api", "wrk_010", "web")
+        )
         blocking = manifest.get_blocking_deps("wrk_099", "other")
         assert blocking == []
-
-    def test_is_item_blocked_true(self) -> None:
-        """Scenario: Item is blocked by an incomplete dependency.
-
-        Given a blocking dependency where the source is not completed
-        When I check if the target item is blocked
-        Then it returns True.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_dependency("wrk_001", "api", "wrk_010", "web")
-        completed: set[str] = set()
-        assert manifest.is_item_blocked("wrk_010", "web", completed) is True
-
-    def test_is_item_blocked_false_when_source_completed(self) -> None:
-        """Scenario: Item is unblocked when source is completed.
-
-        Given a blocking dependency where the source IS completed
-        When I check if the target item is blocked
-        Then it returns False.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_dependency("wrk_001", "api", "wrk_010", "web")
-        completed = {"api:wrk_001"}
-        assert manifest.is_item_blocked("wrk_010", "web", completed) is False
-
-    def test_is_item_blocked_false_when_no_deps(self) -> None:
-        """Scenario: Item with no dependencies is never blocked.
-
-        Given a manifest with no deps for the queried item
-        When I check if it is blocked
-        Then it returns False.
-        """
-        manifest = MultiRepoManifest()
-        completed: set[str] = set()
-        assert manifest.is_item_blocked("wrk_099", "web", completed) is False
-
-    def test_is_item_blocked_partial_completion(self) -> None:
-        """Scenario: Item is blocked when only some deps are completed.
-
-        Given two blocking deps where only one source is completed
-        When I check if the target is blocked
-        Then it returns True.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_dependency("wrk_001", "api", "wrk_010", "web")
-        manifest.add_dependency("wrk_002", "lib", "wrk_010", "web")
-        completed = {"api:wrk_001"}
-        assert manifest.is_item_blocked("wrk_010", "web", completed) is True
-
-    def test_is_item_blocked_all_completed(self) -> None:
-        """Scenario: Item is unblocked when all deps are completed.
-
-        Given two blocking deps where both sources are completed
-        When I check if the target is blocked
-        Then it returns False.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_dependency("wrk_001", "api", "wrk_010", "web")
-        manifest.add_dependency("wrk_002", "lib", "wrk_010", "web")
-        completed = {"api:wrk_001", "lib:wrk_002"}
-        assert manifest.is_item_blocked("wrk_010", "web", completed) is False
 
     def test_to_dict_serialization(self) -> None:
         """Scenario: Serialize a full manifest to dict.
@@ -480,9 +321,11 @@ class TestMultiRepoManifest:
         Then the output contains all data.
         """
         manifest = MultiRepoManifest()
-        manifest.add_repo("api", "/repos/api", default_branch="main")
-        manifest.add_repo("web", "/repos/web")
-        manifest.add_dependency("wrk_001", "api", "wrk_002", "web")
+        manifest.repos.append(RepoConfig("api", "/repos/api", default_branch="main"))
+        manifest.repos.append(RepoConfig("web", "/repos/web"))
+        manifest.cross_repo_deps.append(
+            CrossRepoDependency("wrk_001", "api", "wrk_002", "web")
+        )
 
         d = manifest.to_dict()
         assert len(d["repos"]) == 2
@@ -527,15 +370,19 @@ class TestMultiRepoManifest:
         Then the restored manifest matches the original.
         """
         original = MultiRepoManifest()
-        original.add_repo("api", "/repos/api", default_branch="main")
-        original.add_repo("web", "/repos/web")
-        original.add_dependency("wrk_001", "api", "wrk_002", "web")
-        original.add_dependency(
-            "wrk_003",
-            "api",
-            "wrk_004",
-            "web",
-            dep_type="triggers",
+        original.repos.append(RepoConfig("api", "/repos/api", default_branch="main"))
+        original.repos.append(RepoConfig("web", "/repos/web"))
+        original.cross_repo_deps.append(
+            CrossRepoDependency("wrk_001", "api", "wrk_002", "web")
+        )
+        original.cross_repo_deps.append(
+            CrossRepoDependency(
+                "wrk_003",
+                "api",
+                "wrk_004",
+                "web",
+                dependency_type="triggers",
+            )
         )
 
         restored = MultiRepoManifest.from_dict(original.to_dict())
@@ -545,101 +392,3 @@ class TestMultiRepoManifest:
         assert restored.repos[1].name == "web"
         assert len(restored.cross_repo_deps) == 2
         assert restored.cross_repo_deps[1].dependency_type == "triggers"
-
-
-class TestSaveLoadMultiRepoManifest:
-    """Feature: Persistence for multi-repo manifests.
-
-    As an egregore operator
-    I want to save and load multi-repo manifests from disk
-    So that state persists across sessions.
-    """
-
-    def test_save_creates_file(self, tmp_path: Path) -> None:
-        """Scenario: Save creates the manifest file.
-
-        Given a multi-repo manifest
-        When I save it to a path
-        Then the file exists on disk.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_repo("api", "/repos/api")
-        path = tmp_path / "multi_repo.json"
-        save_multi_repo_manifest(manifest, path)
-        assert path.exists()
-
-    def test_save_creates_parent_dirs(self, tmp_path: Path) -> None:
-        """Scenario: Save creates parent directories.
-
-        Given a path with non-existent parent dirs
-        When I save a manifest
-        Then parent directories are created automatically.
-        """
-        manifest = MultiRepoManifest()
-        path = tmp_path / "a" / "b" / "manifest.json"
-        save_multi_repo_manifest(manifest, path)
-        assert path.exists()
-
-    def test_save_produces_valid_json(self, tmp_path: Path) -> None:
-        """Scenario: Saved file contains valid JSON.
-
-        Given a manifest with data
-        When I save and read the file
-        Then the content parses as valid JSON.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_repo("api", "/repos/api")
-        manifest.add_dependency("wrk_001", "api", "wrk_002", "web")
-        path = tmp_path / "manifest.json"
-        save_multi_repo_manifest(manifest, path)
-
-        data = json.loads(path.read_text())
-        assert "repos" in data
-        assert "cross_repo_deps" in data
-
-    def test_save_load_roundtrip(self, tmp_path: Path) -> None:
-        """Scenario: Full save/load roundtrip preserves data.
-
-        Given a manifest with repos and dependencies
-        When I save and load it
-        Then all data is preserved.
-        """
-        manifest = MultiRepoManifest()
-        manifest.add_repo("api", "/repos/api", default_branch="main")
-        manifest.add_repo("web", "/repos/web")
-        manifest.add_dependency("wrk_001", "api", "wrk_002", "web")
-
-        path = tmp_path / "manifest.json"
-        save_multi_repo_manifest(manifest, path)
-        loaded = load_multi_repo_manifest(path)
-
-        assert len(loaded.repos) == 2
-        assert loaded.repos[0].name == "api"
-        assert loaded.repos[0].default_branch == "main"
-        assert len(loaded.cross_repo_deps) == 1
-        assert loaded.cross_repo_deps[0].source_item_id == "wrk_001"
-
-    def test_load_missing_file_returns_empty(self, tmp_path: Path) -> None:
-        """Scenario: Loading a non-existent file returns empty manifest.
-
-        Given a path that does not exist
-        When I load a multi-repo manifest
-        Then an empty manifest is returned.
-        """
-        path = tmp_path / "nonexistent.json"
-        loaded = load_multi_repo_manifest(path)
-        assert loaded.repos == []
-        assert loaded.cross_repo_deps == []
-
-    def test_load_invalid_json_returns_empty(self, tmp_path: Path) -> None:
-        """Scenario: Loading invalid JSON returns empty manifest.
-
-        Given a file with invalid JSON content
-        When I load a multi-repo manifest
-        Then an empty manifest is returned.
-        """
-        path = tmp_path / "bad.json"
-        path.write_text("not valid json {{{")
-        loaded = load_multi_repo_manifest(path)
-        assert loaded.repos == []
-        assert loaded.cross_repo_deps == []

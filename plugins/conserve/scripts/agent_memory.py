@@ -11,7 +11,6 @@ from __future__ import annotations
 import enum
 from pathlib import Path
 
-HOT_TIER_LINE_LIMIT = 200
 DEDICATED_SESSION_AREA_THRESHOLD = 4
 
 
@@ -54,38 +53,6 @@ class MemoryManager:
         if not self.hot_path.exists():
             return 0
         return len(self.hot_path.read_text().splitlines())
-
-    def is_hot_tier_over_limit(self) -> bool:
-        """Check if hot tier exceeds the 200-line limit."""
-        return self.hot_tier_line_count() > HOT_TIER_LINE_LIMIT
-
-    def write_warm_topic(self, topic_name: str, content: str) -> None:
-        """Write or overwrite a warm-tier topic file.
-
-        Args:
-            topic_name: Name for the topic (becomes filename).
-            content: Markdown content for the topic.
-
-        """
-        topic_path = self.warm_dir / f"{topic_name}.md"
-        topic_path.write_text(content)
-
-    def archive_to_cold(self, period: str, content: str) -> None:
-        """Archive content to the cold tier.
-
-        Args:
-            period: Time period label (e.g., '2026-03').
-            content: Markdown content to archive.
-
-        """
-        archive_path = self.cold_dir / f"{period}.md"
-        archive_path.write_text(content)
-
-    def list_warm_topics(self) -> list[str]:
-        """List all warm-tier topic names (without .md extension)."""
-        if not self.warm_dir.exists():
-            return []
-        return sorted(p.stem for p in self.warm_dir.glob("*.md"))
 
 
 def decide_session_routing(

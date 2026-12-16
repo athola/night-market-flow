@@ -298,23 +298,15 @@ class TestManifest:
         m = Manifest(project_dir="/tmp/test-project")
         assert m.history == []
 
-    def test_record_history_appends_entry(self) -> None:
-        m = Manifest(project_dir="/tmp/test-project")
-        m.record_history("advance", "moved wrk_001 to build/specify")
-        assert len(m.history) == 1
-        assert m.history[0]["event"] == "advance"
-        assert m.history[0]["detail"] == "moved wrk_001 to build/specify"
-        assert "timestamp" in m.history[0]
-
-    def test_record_history_multiple_entries(self) -> None:
-        m = Manifest(project_dir="/tmp/test-project")
-        m.record_history("start", "session started")
-        m.record_history("advance", "moved forward")
-        assert len(m.history) == 2
-
     def test_history_roundtrips_through_dict(self) -> None:
         m = Manifest(project_dir="/tmp/test-project")
-        m.record_history("test", "roundtrip check")
+        m.history.append(
+            {
+                "timestamp": "2026-01-01T00:00:00+00:00",
+                "event": "test",
+                "detail": "roundtrip check",
+            }
+        )
         d = m.to_dict()
         assert "history" in d
         assert len(d["history"]) == 1

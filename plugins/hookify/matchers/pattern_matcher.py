@@ -37,23 +37,6 @@ class PatternMatcher:
     }
 
     @classmethod
-    def get_pattern(cls, pattern_name: str) -> str | None:
-        """Get a predefined pattern by name.
-
-        Args:
-            pattern_name: Name of the pattern
-
-        Returns:
-            Regex pattern string or None if not found
-        """
-        all_patterns = {
-            **cls.DANGEROUS_PATTERNS,
-            **cls.SECURITY_PATTERNS,
-            **cls.DEBUG_PATTERNS,
-        }
-        return all_patterns.get(pattern_name)
-
-    @classmethod
     def list_patterns(cls) -> dict[str, str]:
         """List all available predefined patterns.
 
@@ -83,22 +66,6 @@ class PatternMatcher:
             return False
 
     @staticmethod
-    def extract_matches(pattern: str, text: str) -> list[str]:
-        """Extract all matches of a pattern from text.
-
-        Args:
-            pattern: Regex pattern
-            text: Text to search
-
-        Returns:
-            List of matched strings
-        """
-        try:
-            return re.findall(pattern, text, re.MULTILINE)
-        except re.error:
-            return []
-
-    @staticmethod
     def validate_pattern(pattern: str) -> tuple[bool, str]:
         """Validate that a pattern is a valid regex.
 
@@ -113,31 +80,3 @@ class PatternMatcher:
             return True, ""
         except re.error as e:
             return False, str(e)
-
-    @staticmethod
-    def escape_pattern(text: str) -> str:
-        """Escape special regex characters in text.
-
-        Args:
-            text: Text to escape
-
-        Returns:
-            Escaped pattern string
-        """
-        return re.escape(text)
-
-    @classmethod
-    def suggest_pattern(cls, text: str) -> list[str]:
-        """Suggest predefined patterns that match the given text.
-
-        Args:
-            text: Text to analyze
-
-        Returns:
-            List of pattern names that match
-        """
-        matches = []
-        for name, pattern in cls.list_patterns().items():
-            if cls.test_pattern(pattern, text):
-                matches.append(name)
-        return matches

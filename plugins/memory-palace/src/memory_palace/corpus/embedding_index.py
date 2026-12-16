@@ -181,21 +181,6 @@ class EmbeddingIndex:
         vector = self.vectorize(text)
         self._room_entries[room][entry_id] = vector
 
-    def search_room(
-        self, room: str, query: str, top_k: int = 5
-    ) -> list[tuple[str, float]]:
-        """Search within a specific room's index only."""
-        room_data = self._room_entries.get(room, {})
-        if not room_data:
-            return []
-        query_vec = self.vectorize(query)
-        scores: list[tuple[str, float]] = []
-        for entry_id, vector in room_data.items():
-            score = self._dot(query_vec, vector)
-            scores.append((entry_id, score))
-        scores.sort(key=lambda x: x[1], reverse=True)
-        return scores[:top_k]
-
     def search_across_rooms(
         self,
         query: str,

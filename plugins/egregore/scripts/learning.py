@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 #: Minimum success rate to label a pattern as SUCCESS vs CAUTION.
@@ -72,61 +70,6 @@ def _categorize_decision(step: str, choice: str) -> str:
     return "approach"
 
 
-def extract_patterns(
-    work_items: list[dict[str, Any]],
-    max_patterns: int = 20,
-) -> list[LearnedPattern]:
-    """Extract patterns from completed work items' decision logs.
-
-    Analyzes decisions from completed items to find:
-
-    - Frequently chosen approaches
-    - Common failure modes (from failed items)
-    - Successful architectural choices
-    """
-    patterns: dict[str, LearnedPattern] = {}
-
-    for item in work_items:
-        item_id = item.get("id", "")
-        status = item.get("status", "")
-        decisions = item.get("decisions", [])
-
-        for decision in decisions:
-            step = decision.get("step", "")
-            chose = decision.get("chose", "")
-            why = decision.get("why", "")
-
-            if not chose:
-                continue
-
-            # Key by step+choice for deduplication
-            key = f"{step}:{chose}"
-
-            if key in patterns:
-                pattern = patterns[key]
-                pattern.frequency += 1
-                pattern.source_items.append(item_id)
-                if status == "completed":
-                    pattern.success_count += 1
-            else:
-                patterns[key] = LearnedPattern(
-                    category=_categorize_decision(step, chose),
-                    description=f"{step}: {chose}" + (f" ({why})" if why else ""),
-                    frequency=1,
-                    last_seen=item.get("started_at", ""),
-                    success_count=1 if status == "completed" else 0,
-                    source_items=[item_id],
-                )
-
-    # Sort by frequency * success_rate (weighted relevance)
-    sorted_patterns = sorted(
-        patterns.values(),
-        key=lambda p: p.frequency * p.success_rate,
-        reverse=True,
-    )
-    return sorted_patterns[:max_patterns]
-
-
 def build_learning_context(patterns: list[LearnedPattern]) -> str:
     """Build a context string from learned patterns for injection.
 
@@ -149,44 +92,3 @@ def build_learning_context(patterns: list[LearnedPattern]) -> str:
         )
 
     return "\n".join(lines)
-
-
-def weight_by_recency(
-    patterns: list[LearnedPattern],
-    decay_factor: float = 0.9,
-) -> list[LearnedPattern]:
-    """Weight patterns by recency, giving more weight to recent decisions.
-
-    Sorts patterns by last_seen date and applies exponential decay
-    to frequency scores for older patterns.
-    """
-    sorted_patterns = sorted(
-        patterns,
-        key=lambda p: p.last_seen or "",
-        reverse=True,
-    )
-
-    for i, pattern in enumerate(sorted_patterns):
-        weight = decay_factor**i
-        pattern.frequency = max(1, round(pattern.frequency * weight))
-        pattern.success_count = max(0, round(pattern.success_count * weight))
-
-    return sorted_patterns
-
-
-def save_patterns(patterns: list[LearnedPattern], path: Path) -> None:
-    """Save learned patterns to JSON."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = [p.to_dict() for p in patterns]
-    path.write_text(json.dumps(data, indent=2) + "\n")
-
-
-def load_patterns(path: Path) -> list[LearnedPattern]:
-    """Load learned patterns from JSON."""
-    if not path.exists():
-        return []
-    try:
-        data = json.loads(path.read_text())
-        return [LearnedPattern.from_dict(d) for d in data]
-    except (json.JSONDecodeError, OSError):
-        return []

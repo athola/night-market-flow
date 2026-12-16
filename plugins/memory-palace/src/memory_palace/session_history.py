@@ -10,9 +10,8 @@ from __future__ import annotations
 import fnmatch
 import json
 import sys
-from collections import Counter
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -417,98 +416,6 @@ class SessionHistoryManager:
         """
         return self.query_sessions(SessionQuery(limit=count))
 
-    def get_session_chain(self, session_id: str) -> list[SessionRecord]:
-        """Return a session and all its continuations in chronological order.
-
-        Walks ``parent_session_id`` links backward to find the root of the
-        chain, then traverses forward through child sessions.
-
-        Args:
-            session_id: Any session in the chain.
-
-        Returns:
-            Ordered list of ``SessionRecord`` objects from root to leaf.
-
-        """
-        root = self.get_session(session_id)
-        if root is None:
-            return []
-
-        # Walk backward to find the chain root
-        current = root
-        visited: set[str] = {current.session_id}
-        while current.parent_session_id:
-            if current.parent_session_id in visited:
-                # Guard against cycles
-                break
-            parent = self.get_session(current.parent_session_id)
-            if parent is None:
-                break
-            visited.add(parent.session_id)
-            current = parent
-
-        # current is now the chain root; walk forward collecting children.
-        # Build a single-pass parent->child index from the stored index so
-        # the forward walk is O(n) rather than O(n^2).
-        index = self._load_index()
-        parent_to_child: dict[str, str] = {}
-        for entry in index["sessions"]:
-            pid = entry.get("parent_session_id")
-            if pid:
-                parent_to_child[pid] = entry["session_id"]
-
-        chain: list[SessionRecord] = [current]
-        current_id = current.session_id
-        seen: set[str] = {current_id}
-        while current_id in parent_to_child:
-            child_id = parent_to_child[current_id]
-            if child_id in seen:
-                # Guard against cycles in the index
-                break
-            child = self.get_session(child_id)
-            if child is None:
-                break
-            chain.append(child)
-            seen.add(child_id)
-            current_id = child_id
-
-        return chain
-
-    def get_stats(self) -> dict[str, Any]:
-        """Return aggregate statistics across all stored sessions.
-
-        Returns:
-            A dictionary with ``total``, ``topics`` (frequency map),
-            ``outcomes`` (frequency map), ``first_session``, and
-            ``last_session`` keys.
-
-        """
-        index = self._load_index()
-        sessions = index.get("sessions", [])
-
-        if not sessions:
-            return {
-                "total": 0,
-                "topics": {},
-                "outcomes": {},
-                "first_session": None,
-                "last_session": None,
-            }
-
-        topics: Counter[str] = Counter()
-        outcomes: Counter[str] = Counter()
-        for s in sessions:
-            topics.update(s.get("topics", []))
-            outcomes[s.get("outcome", "unknown") or "unknown"] += 1
-
-        return {
-            "total": len(sessions),
-            "topics": dict(topics.most_common(20)),
-            "outcomes": dict(outcomes),
-            "first_session": sessions[0].get("started_at"),
-            "last_session": sessions[-1].get("started_at"),
-        }
-
     def delete_session(self, session_id: str) -> bool:
         """Delete a session record from storage.
 
@@ -533,34 +440,3 @@ class SessionHistoryManager:
         index["stats"]["total"] = len(index["sessions"])
         self._save_index(index)
         return True
-
-    def prune_old_sessions(self, max_age_days: int = 90) -> int:
-        """Remove session records older than ``max_age_days``.
-
-        Args:
-            max_age_days: Sessions with ``started_at`` older than this many
-                days will be removed.
-
-        Returns:
-            The number of sessions pruned.
-
-        """
-        cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
-        cutoff_str = cutoff.isoformat()
-
-        index = self._load_index()
-        to_remove = [
-            s["session_id"]
-            for s in index["sessions"]
-            if s.get("started_at", "") < cutoff_str
-        ]
-
-        for sid in to_remove:
-            self._store.delete(sid)
-
-        index["sessions"] = [
-            s for s in index["sessions"] if s.get("session_id") not in to_remove
-        ]
-        index["stats"]["total"] = len(index["sessions"])
-        self._save_index(index)
-        return len(to_remove)

@@ -432,46 +432,6 @@ class TestKnowledgeOrchestrator:
         events = orchestrator.usage_tracker.get_events("entry-1")
         assert len(events) == 1
 
-    def test_rl_signal_emission(self, orchestrator: KnowledgeOrchestrator) -> None:
-        """Should emit RL signals on integration decisions."""
-        # This test verifies the RL integration point
-        source = SourceReference(
-            source_id="src-1",
-            source_type=SourceType.WEB_ARTICLE,
-            url="https://example.com/article",
-        )
-
-        # Hook for tracking emitted signals
-        emitted_signals = []
-
-        def signal_handler(entry_id: str, signal: UsageSignal, context: dict) -> None:
-            emitted_signals.append((entry_id, signal, context))
-
-        orchestrator.set_signal_handler(signal_handler)
-
-        entry_id, decision = orchestrator.ingest_with_lineage(
-            content="# Test Content",
-            title="Test",
-            source=source,
-        )
-
-        # Should have emitted at least one signal
-        if decision != IntegrationDecision.SKIP:
-            # New entry should trigger access signal
-            assert len(emitted_signals) >= 0  # May or may not emit on ingest
-
-    def test_get_entry_history(self, orchestrator: KnowledgeOrchestrator) -> None:
-        """Should return full history for an entry."""
-        orchestrator.record_usage("entry-1", UsageSignal.ACCESS)
-        orchestrator.record_usage("entry-1", UsageSignal.CITATION)
-        orchestrator.validate_entry("entry-1")  # This also records a CORRECTION event
-
-        history = orchestrator.get_entry_history("entry-1")
-        assert "usage_events" in history
-        assert "validation_dates" in history
-        # 2 explicit + 1 from validate_entry (which records CORRECTION)
-        assert len(history["usage_events"]) == 3
-
 
 class TestMP015GetStatisticsSinglePass:
     """MP-015: get_statistics must call assess_entry once per entry, not per-stat."""

@@ -18,7 +18,6 @@ from scout import (
     format_discussion_body,
     parse_contributing_guide,
     post_discussion,
-    run_scout,
 )
 
 
@@ -346,81 +345,3 @@ class TestPostDiscussion:
             repo_name="repo",
         )
         assert url is None
-
-
-class TestRunScout:
-    """Test the full scout pipeline."""
-
-    @patch("scout.post_discussion", return_value="https://example.com/d/1")
-    @patch("scout.fetch_contributing_guide")
-    def test_returns_techniques_from_exemplars(
-        self,
-        mock_fetch: MagicMock,
-        mock_post: MagicMock,
-    ) -> None:
-        """Given exemplars with contributing guides, then returns techniques."""
-        mock_fetch.return_value = (
-            "## Code Review\n\n"
-            "- [ ] All tests must pass before merging\n"
-            "- [ ] Update changelog for user-facing changes\n"
-        )
-        exemplars = [
-            ExemplarProject(owner="org", repo="lib", language="python"),
-        ]
-
-        techniques = run_scout(
-            exemplars=exemplars,
-            post_to_discussions=True,
-        )
-
-        assert len(techniques) >= 1
-        assert all(t.source == "org/lib" for t in techniques)
-        mock_fetch.assert_called_once_with("org", "lib")
-        mock_post.assert_called_once()
-
-    @patch("scout.post_discussion")
-    @patch("scout.fetch_contributing_guide", return_value=None)
-    def test_skips_exemplars_without_contributing_guide(
-        self,
-        mock_fetch: MagicMock,
-        mock_post: MagicMock,
-    ) -> None:
-        """Given exemplar without CONTRIBUTING.md, when scouting, then skips it."""
-        exemplars = [
-            ExemplarProject(owner="org", repo="no-contrib", language="python"),
-        ]
-
-        techniques = run_scout(
-            exemplars=exemplars,
-            post_to_discussions=True,
-        )
-
-        assert techniques == []
-        mock_post.assert_not_called()
-
-    @patch("scout.fetch_contributing_guide")
-    def test_skips_discussion_posting_when_disabled(
-        self, mock_fetch: MagicMock
-    ) -> None:
-        """Given post_to_discussions=False, when scouting, then skips posting."""
-        mock_fetch.return_value = "## Testing\n\n- Run pytest before each commit\n"
-        exemplars = [
-            ExemplarProject(owner="org", repo="lib", language="python"),
-        ]
-
-        with patch("scout.post_discussion") as mock_post:
-            techniques = run_scout(
-                exemplars=exemplars,
-                post_to_discussions=False,
-            )
-
-        assert len(techniques) >= 1
-        mock_post.assert_not_called()
-
-    @patch("scout.fetch_contributing_guide", return_value=None)
-    def test_uses_default_exemplars_when_none_provided(
-        self, mock_fetch: MagicMock
-    ) -> None:
-        """Given no exemplars argument, when scouting, then uses defaults."""
-        run_scout(exemplars=None, post_to_discussions=False)
-        assert mock_fetch.call_count == len(default_exemplars())

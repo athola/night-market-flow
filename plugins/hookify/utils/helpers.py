@@ -72,37 +72,3 @@ def validate_action_type(action: str) -> bool:
     """
     valid_actions = {"warn", "block"}
     return action in valid_actions
-
-
-def get_field_for_event(event: str) -> list[str]:
-    """Get valid fields for an event type.
-
-    Args:
-        event: Event type
-
-    Returns:
-        List of valid field names for this event
-    """
-    field_map = {
-        "bash": ["command"],
-        "file": ["file_path", "new_text", "old_text", "content"],
-        "stop": ["transcript"],
-        "prompt": ["user_prompt"],
-        "all": ["command", "file_path", "new_text", "user_prompt", "transcript"],
-    }
-    return field_map.get(event, [])
-
-
-def truncate_text(text: str, max_length: int = 100) -> str:
-    """Truncate text to maximum length.
-
-    Args:
-        text: Text to truncate
-        max_length: Maximum length
-
-    Returns:
-        Truncated text with ellipsis if needed
-    """
-    if len(text) <= max_length:
-        return text
-    return text[: max_length - 3] + "..."

@@ -56,7 +56,6 @@ class SemanticDeduplicator:
         """Initialize the deduplicator with FAISS index."""
         self.threshold = threshold
         self.vector_dim = vector_dim
-        self._near_duplicate_counts: dict[str, int] = {}
         self._use_faiss = True
 
         # FAISS flat index with inner-product search on L2-normalised vectors
@@ -124,18 +123,6 @@ class SemanticDeduplicator:
         """
         logger.debug("add_text is a no-op; FAISS is the only supported backend")
 
-    def get_near_duplicate_count(self, entry_id: str) -> int:
-        """Return the number of near-duplicates seen for entry_id.
-
-        Args:
-            entry_id: The entry identifier to look up.
-
-        Returns:
-            Count of suppressed near-duplicates (0 if none seen).
-
-        """
-        return self._near_duplicate_counts.get(entry_id, 0)
-
     @property
     def uses_faiss(self) -> bool:
         """True; FAISS is the only supported backend."""
@@ -168,19 +155,15 @@ class SemanticDeduplicator:
         vectors.  Without it, a hash-derived vector is used as a fallback.
         """
         if existing_embeddings:
-            best_id, best_score = _best_match_from_dict(
+            _, best_score = _best_match_from_dict(
                 content, existing_embeddings, query_vector=new_vector
             )
         else:
             if self._index.ntotal == 0:
                 return True
-            best_id, best_score = self._query_index(content, new_vector)
+            _, best_score = self._query_index(content, new_vector)
 
         if best_score >= self.threshold:
-            target = best_id or entry_id
-            self._near_duplicate_counts[target] = (
-                self._near_duplicate_counts.get(target, 0) + 1
-            )
             logger.debug(
                 "Near-duplicate detected (%.3f >= %.3f): suppressing %r",
                 best_score,

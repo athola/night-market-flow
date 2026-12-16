@@ -236,22 +236,6 @@ class Manifest:
             }
         )
 
-    def record_history(self, event: str, detail: str) -> None:
-        """Append an entry to the manifest's history log.
-
-        Args:
-            event: Short label for the event (e.g. "advance", "fail").
-            detail: Human-readable description of what happened.
-
-        """
-        self.history.append(
-            {
-                "timestamp": _now_iso(),
-                "event": event,
-                "detail": detail,
-            }
-        )
-
     def to_dict(self) -> dict[str, Any]:
         """Serialize the entire manifest to a plain dictionary."""
         return {

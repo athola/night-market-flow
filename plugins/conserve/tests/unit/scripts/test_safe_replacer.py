@@ -241,7 +241,9 @@ class TestSafeDependencyUpdaterImplementation:
         skill2.write_text("Use workspace-utils:git-workspace-review\n")
 
         # Act
-        files_updated, total_changes = updater.update_directory(tmp_path)
+        files_updated, total_changes = updater.update_files(
+            list(tmp_path.rglob("SKILL.md"))
+        )
 
         # Assert
         assert files_updated == 2
@@ -322,7 +324,9 @@ class TestSafeDependencyUpdaterEdgeCases:
         Then it should complete without errors
         """
         # Act
-        files_updated, total_changes = updater.update_directory(tmp_path)
+        files_updated, total_changes = updater.update_files(
+            list(tmp_path.rglob("SKILL.md"))
+        )
 
         # Assert
         assert files_updated == 0

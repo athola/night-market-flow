@@ -24,7 +24,6 @@ SIMILARITY_THRESHOLD = 0.8
 HARM_RATIO_THRESHOLD = 0.3
 HELPFULNESS_RATIO_THRESHOLD = 0.4
 MIN_SIGNALS_FOR_REVIEW = 5
-MIN_SIGNALS_FOR_RANKING = 3
 
 
 class FeedbackType(Enum):
@@ -246,29 +245,6 @@ class CounterReinforcementTracker:
         """
         return self._counters.get(entry_id)
 
-    def get_or_create_counter(self, entry_id: str) -> ReinforcementCounter:
-        """Get or create a reinforcement counter for an entry.
-
-        Args:
-            entry_id: The knowledge entry ID
-
-        Returns:
-            ReinforcementCounter (existing or newly created)
-
-        """
-        if entry_id not in self._counters:
-            self._counters[entry_id] = ReinforcementCounter(entry_id=entry_id)
-        return self._counters[entry_id]
-
-    def get_all_counters(self) -> list[ReinforcementCounter]:
-        """Get all reinforcement counters.
-
-        Returns:
-            List of all ReinforcementCounters
-
-        """
-        return list(self._counters.values())
-
     def get_review_candidates(self) -> list[ReinforcementCounter]:
         """Get entries that need human review.
 
@@ -283,42 +259,6 @@ class CounterReinforcementTracker:
         """
         candidates = [c for c in self._counters.values() if c.needs_review]
         return sorted(candidates, key=lambda c: c.harm_ratio, reverse=True)
-
-    def get_top_performers(self, limit: int = 10) -> list[ReinforcementCounter]:
-        """Get the most reliably helpful entries.
-
-        Args:
-            limit: Maximum number of entries to return
-
-        Returns:
-            List of top-performing counters, sorted by confidence score
-
-        """
-        # Filter to entries with sufficient signals
-        qualified = [
-            c
-            for c in self._counters.values()
-            if c.total_signals >= MIN_SIGNALS_FOR_RANKING
-        ]
-        sorted_counters = sorted(
-            qualified, key=lambda c: c.confidence_score, reverse=True
-        )
-        return sorted_counters[:limit]
-
-    def get_frequently_accessed(self, limit: int = 10) -> list[ReinforcementCounter]:
-        """Get the most frequently accessed entries.
-
-        Args:
-            limit: Maximum number of entries to return
-
-        Returns:
-            List of frequently accessed counters
-
-        """
-        sorted_counters = sorted(
-            self._counters.values(), key=lambda c: c.total_signals, reverse=True
-        )
-        return sorted_counters[:limit]
 
     def should_deduplicate(
         self,
@@ -360,29 +300,6 @@ class CounterReinforcementTracker:
             similarity_score,
         )
         return True
-
-    def export_counters(self) -> list[dict[str, Any]]:
-        """Export all counters for persistence.
-
-        Returns:
-            List of serialized counter dictionaries
-
-        """
-        return [c.to_dict() for c in self._counters.values()]
-
-    def import_counters(self, counters_data: list[dict[str, Any]]) -> None:
-        """Import counters from persistence.
-
-        Args:
-            counters_data: List of serialized counter dictionaries
-
-        """
-        for data in counters_data:
-            try:
-                counter = ReinforcementCounter.from_dict(data)
-                self._counters[counter.entry_id] = counter
-            except (KeyError, ValueError) as e:
-                logger.warning("Skipping invalid counter data: %r (error: %s)", data, e)
 
     def clear(self) -> None:
         """Clear all counters (for testing)."""

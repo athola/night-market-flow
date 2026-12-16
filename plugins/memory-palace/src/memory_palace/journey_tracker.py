@@ -85,11 +85,3 @@ class JourneyTracker:
                 syn_id = wp.get("synapse_id")
                 if syn_id:
                     self._kg.strengthen_synapse(syn_id, delta=delta)
-
-    def get_entity_journeys(self, entity_id: str) -> list[dict[str, Any]]:
-        """Get all journeys for an entity."""
-        rows = self._kg._conn.execute(
-            "SELECT * FROM journeys WHERE entity_id = ? ORDER BY started_at",
-            (entity_id,),
-        ).fetchall()
-        return [dict(r) for r in rows]

@@ -207,24 +207,6 @@ class UsageTracker:
         # Clamp to range
         return max(SCORE_MIN, min(SCORE_MAX, normalized))
 
-    def get_all_scores(
-        self, decay_factors: dict[str, float] | None = None
-    ) -> list[UsageScore]:
-        """Get scores for all tracked entries.
-
-        Args:
-            decay_factors: Optional dict of entry_id -> decay_factor
-
-        Returns:
-            List of UsageScores for all entries
-
-        """
-        decay_factors = decay_factors or {}
-        return [
-            self.get_score(entry_id, decay_factors.get(entry_id, 1.0))
-            for entry_id in self._aggregates
-        ]
-
     def get_events(
         self,
         entry_id: str,
@@ -250,20 +232,6 @@ class UsageTracker:
             events = [e for e in events if e.timestamp <= until]
 
         return events
-
-    def clear_events(self, entry_id: str) -> None:
-        """Clear all events for an entry.
-
-        Args:
-            entry_id: The ID of the knowledge entry
-
-        """
-        max_events = self._events.maxlen
-        self._events = deque(
-            (e for e in self._events if e.entry_id != entry_id),
-            maxlen=max_events,
-        )
-        self._aggregates.pop(entry_id, None)
 
     def export_events(self) -> list[dict[str, Any]]:
         """Export all events as serializable data.

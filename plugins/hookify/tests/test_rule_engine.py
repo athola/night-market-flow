@@ -2,8 +2,7 @@
 
 Covers RuleResult, RuleEngine.evaluate_event, and all private
 methods: _evaluate_pattern, _evaluate_conditions,
-_evaluate_condition (all 6 operators), _get_default_field,
-has_blocking_results, and format_messages.
+_evaluate_condition (all 6 operators), and _get_default_field.
 """
 
 from __future__ import annotations
@@ -25,16 +24,14 @@ class TestRuleResult:
         result = RuleResult(matched=True, rule=rule, action="block", message="Test")
 
         assert result.should_block() is True
-        assert result.should_warn() is False
 
-    def test_should_warn_when_warn_action(self) -> None:
-        """Should return True for warn action when matched."""
+    def test_should_not_block_when_warn_action(self) -> None:
+        """Should not block a matched warn action."""
         rule = RuleConfig(
             name="test", enabled=True, event="bash", pattern="test", action="warn"
         )
         result = RuleResult(matched=True, rule=rule, action="warn", message="Test")
 
-        assert result.should_warn() is True
         assert result.should_block() is False
 
     def test_no_action_when_not_matched(self) -> None:
@@ -45,7 +42,6 @@ class TestRuleResult:
         result = RuleResult(matched=False, rule=rule, action="block", message="Test")
 
         assert result.should_block() is False
-        assert result.should_warn() is False
 
 
 class TestRuleEngine:
@@ -175,39 +171,6 @@ class TestRuleEngine:
         results = engine.evaluate_event("bash", context)
 
         assert len(results) == 0
-
-    def test_has_blocking_results(self) -> None:
-        """Should detect blocking results."""
-        rule = RuleConfig(
-            name="test", enabled=True, event="bash", pattern="test", action="block"
-        )
-        results = [
-            RuleResult(matched=True, rule=rule, action="block", message="Blocked")
-        ]
-        engine = RuleEngine([])
-
-        assert engine.has_blocking_results(results) is True
-
-    def test_format_messages(self) -> None:
-        """Should format multiple messages."""
-        rule1 = RuleConfig(
-            name="rule1", enabled=True, event="bash", pattern="test", action="block"
-        )
-        rule2 = RuleConfig(
-            name="rule2", enabled=True, event="bash", pattern="test", action="warn"
-        )
-        results = [
-            RuleResult(matched=True, rule=rule1, action="block", message="Message 1"),
-            RuleResult(matched=True, rule=rule2, action="warn", message="Message 2"),
-        ]
-        engine = RuleEngine([])
-
-        formatted = engine.format_messages(results)
-
-        assert "[BLOCKED]: rule1" in formatted
-        assert "[WARNING]: rule2" in formatted
-        assert "Message 1" in formatted
-        assert "Message 2" in formatted
 
 
 class TestEvaluatePattern:
@@ -522,124 +485,6 @@ class TestEvaluateConditionsEdgeCases:
 
         assert len(engine.evaluate_event("bash", {"command": "git push --force"})) == 1
         assert len(engine.evaluate_event("bash", {"command": "git push --soft"})) == 0
-
-
-class TestHasBlockingResultsEdge:
-    """Additional tests for has_blocking_results."""
-
-    def test_empty_results(self) -> None:
-        """Empty list has no blocking results."""
-        engine = RuleEngine([])
-        assert engine.has_blocking_results([]) is False
-
-    def test_warn_only_results(self) -> None:
-        """Warn-only results do not block."""
-        rule = RuleConfig(
-            name="w",
-            enabled=True,
-            event="bash",
-            pattern="t",
-            action="warn",
-        )
-        results = [RuleResult(matched=True, rule=rule, action="warn", message="w")]
-        engine = RuleEngine([])
-        assert engine.has_blocking_results(results) is False
-
-    def test_mixed_results_detects_block(self) -> None:
-        """Mixed warn/block list returns True."""
-        warn_rule = RuleConfig(
-            name="w",
-            enabled=True,
-            event="bash",
-            pattern="t",
-            action="warn",
-        )
-        block_rule = RuleConfig(
-            name="b",
-            enabled=True,
-            event="bash",
-            pattern="t",
-            action="block",
-        )
-        results = [
-            RuleResult(matched=True, rule=warn_rule, action="warn", message="w"),
-            RuleResult(
-                matched=True,
-                rule=block_rule,
-                action="block",
-                message="b",
-            ),
-        ]
-        engine = RuleEngine([])
-        assert engine.has_blocking_results(results) is True
-
-
-class TestFormatMessagesEdge:
-    """Additional tests for format_messages."""
-
-    def test_empty_results_returns_empty_string(self) -> None:
-        """No results produces empty string."""
-        engine = RuleEngine([])
-        assert engine.format_messages([]) == ""
-
-    def test_single_warning_format(self) -> None:
-        """Single warning result is formatted correctly."""
-        rule = RuleConfig(
-            name="single-warn",
-            enabled=True,
-            event="bash",
-            pattern="t",
-            action="warn",
-        )
-        results = [
-            RuleResult(
-                matched=True,
-                rule=rule,
-                action="warn",
-                message="Watch out",
-            )
-        ]
-        engine = RuleEngine([])
-        formatted = engine.format_messages(results)
-        assert formatted == "[WARNING]: single-warn\n\nWatch out"
-
-    def test_single_block_format(self) -> None:
-        """Single block result is formatted correctly."""
-        rule = RuleConfig(
-            name="single-block",
-            enabled=True,
-            event="bash",
-            pattern="t",
-            action="block",
-        )
-        results = [
-            RuleResult(
-                matched=True,
-                rule=rule,
-                action="block",
-                message="Stopped",
-            )
-        ]
-        engine = RuleEngine([])
-        formatted = engine.format_messages(results)
-        assert formatted == "[BLOCKED]: single-block\n\nStopped"
-
-    def test_separator_between_messages(self) -> None:
-        """Multiple messages are joined by '---' separator."""
-        rule = RuleConfig(
-            name="r",
-            enabled=True,
-            event="bash",
-            pattern="t",
-            action="warn",
-        )
-        results = [
-            RuleResult(matched=True, rule=rule, action="warn", message="A"),
-            RuleResult(matched=True, rule=rule, action="warn", message="B"),
-        ]
-        engine = RuleEngine([])
-        formatted = engine.format_messages(results)
-        assert "\n\n---\n\n" in formatted
 
 
 class TestEventTypeFiltering:

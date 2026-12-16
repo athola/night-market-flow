@@ -33,10 +33,6 @@ class RuleResult:
         """Check if this result should block the operation."""
         return self.matched and self.action == "block"
 
-    def should_warn(self) -> bool:
-        """Check if this result should show a warning."""
-        return self.matched and self.action == "warn"
-
 
 class RuleEngine:
     """Evaluate rules against tool inputs."""
@@ -195,33 +191,3 @@ class RuleEngine:
                 val = context[key]
                 return str(val) if val is not None else None
         return None
-
-    def has_blocking_results(self, results: list[RuleResult]) -> bool:
-        """Check if any results should block the operation.
-
-        Args:
-            results: List of rule results
-
-        Returns:
-            True if any result should block
-        """
-        return any(r.should_block() for r in results)
-
-    def format_messages(self, results: list[RuleResult]) -> str:
-        """Format all matched rule messages.
-
-        Args:
-            results: List of rule results
-
-        Returns:
-            Formatted message string
-        """
-        if not results:
-            return ""
-
-        messages = []
-        for result in results:
-            header = f"{'[BLOCKED]' if result.should_block() else '[WARNING]'}: {result.rule.name}"
-            messages.append(f"{header}\n\n{result.message}")
-
-        return "\n\n---\n\n".join(messages)

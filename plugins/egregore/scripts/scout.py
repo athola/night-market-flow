@@ -317,9 +317,6 @@ def format_discussion_body(
 
 
 _GH_CLI = "gh"
-_DEFAULT_DISCUSSION_CATEGORY_ID = "DIC_kwDOQbN88M4C2zJv"  # Knowledge
-_DEFAULT_REPO_OWNER = "athola"
-_DEFAULT_REPO_NAME = "claude-night-market"
 
 
 def fetch_contributing_guide(
@@ -424,43 +421,3 @@ def post_discussion(
         return url
     except (subprocess.TimeoutExpired, OSError, KeyError):
         return None
-
-
-def run_scout(
-    exemplars: list[ExemplarProject] | None = None,
-    post_to_discussions: bool = True,
-    category_id: str = _DEFAULT_DISCUSSION_CATEGORY_ID,
-    repo_owner: str = _DEFAULT_REPO_OWNER,
-    repo_name: str = _DEFAULT_REPO_NAME,
-) -> list[ReviewTechnique]:
-    """Run the full scout pipeline.
-
-    1. Iterate through exemplar projects
-    2. Fetch their contributing guides
-    3. Extract review techniques
-    4. Post findings to GitHub Discussions
-
-    Returns all discovered techniques.
-    """
-    if exemplars is None:
-        exemplars = default_exemplars()
-
-    all_techniques: list[ReviewTechnique] = []
-
-    for exemplar in exemplars:
-        content = fetch_contributing_guide(exemplar.owner, exemplar.repo)
-        if content is None:
-            continue
-
-        sections = parse_contributing_guide(content)
-        techniques = extract_techniques_from_guidelines(
-            sections, source=exemplar.full_name
-        )
-        all_techniques.extend(techniques)
-
-    if post_to_discussions and all_techniques:
-        title = "[egregore:scout] Review techniques from exemplar projects"
-        body = format_discussion_body(all_techniques)
-        post_discussion(title, body, category_id, repo_owner, repo_name)
-
-    return all_techniques

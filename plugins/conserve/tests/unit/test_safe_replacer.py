@@ -230,13 +230,13 @@ class TestSafeDependencyUpdater:
         assert "duplicate sanctum:" in issues[0].lower()
 
     @pytest.mark.unit
-    def test_update_directory(
+    def test_update_files_across_directory(
         self, updater: SafeDependencyUpdater, tmp_path: Path
     ) -> None:
         """Scenario: Update all skill files in directory.
 
         Given a directory with multiple skill files
-        When update_directory is called
+        When update_files is called
         Then it should update all files with issues.
         """
         # Create multiple skill files
@@ -252,7 +252,9 @@ class TestSafeDependencyUpdater:
         skill3.parent.mkdir(parents=True)
         skill3.write_text("# Clean skill\nNo changes needed.")
 
-        files_updated, total_changes = updater.update_directory(tmp_path)
+        files_updated, total_changes = updater.update_files(
+            list(tmp_path.rglob("SKILL.md"))
+        )
 
         assert files_updated == 2
         assert total_changes >= 2
@@ -544,10 +546,12 @@ class TestEdgeCases:
         """Scenario: Empty directory with no skill files.
 
         Given an empty directory
-        When update_directory is called
+        When update_files is called
         Then it should return 0 files updated.
         """
-        files_updated, total_changes = updater.update_directory(tmp_path)
+        files_updated, total_changes = updater.update_files(
+            list(tmp_path.rglob("SKILL.md"))
+        )
 
         assert files_updated == 0
         assert total_changes == 0

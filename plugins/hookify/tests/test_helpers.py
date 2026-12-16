@@ -1,8 +1,7 @@
 """Tests for hookify helper utilities.
 
-Covers all 6 functions in utils/helpers.py: format_rule_name,
-get_project_root, validate_event_type, validate_action_type,
-get_field_for_event, and truncate_text.
+Covers all 4 functions in utils/helpers.py: format_rule_name,
+get_project_root, validate_event_type, and validate_action_type.
 """
 
 from __future__ import annotations
@@ -14,9 +13,7 @@ import pytest
 
 from hookify.utils.helpers import (
     format_rule_name,
-    get_field_for_event,
     get_project_root,
-    truncate_text,
     validate_action_type,
     validate_event_type,
 )
@@ -142,76 +139,3 @@ class TestValidateActionType:
     def test_invalid_actions(self, action: str) -> None:
         """Unknown or mis-cased action types return False."""
         assert validate_action_type(action) is False
-
-
-class TestGetFieldForEvent:
-    """Verify get_field_for_event returns correct field lists."""
-
-    @pytest.mark.parametrize(
-        ("event", "expected"),
-        [
-            ("bash", ["command"]),
-            ("file", ["file_path", "new_text", "old_text", "content"]),
-            ("stop", ["transcript"]),
-            ("prompt", ["user_prompt"]),
-            (
-                "all",
-                [
-                    "command",
-                    "file_path",
-                    "new_text",
-                    "user_prompt",
-                    "transcript",
-                ],
-            ),
-        ],
-    )
-    def test_known_events(self, event: str, expected: list[str]) -> None:
-        """Each event type returns its specific field list."""
-        assert get_field_for_event(event) == expected
-
-    def test_unknown_event_returns_empty(self) -> None:
-        """Unknown event type returns an empty list."""
-        assert get_field_for_event("nonexistent") == []
-
-    def test_empty_string_returns_empty(self) -> None:
-        """Empty string returns an empty list."""
-        assert get_field_for_event("") == []
-
-
-class TestTruncateText:
-    """Verify truncate_text respects max_length and adds ellipsis."""
-
-    def test_short_text_unchanged(self) -> None:
-        """Text within limit is returned as-is."""
-        assert truncate_text("hello", max_length=100) == "hello"
-
-    def test_exact_length_unchanged(self) -> None:
-        """Text at exactly max_length is returned as-is."""
-        text = "a" * 100
-        assert truncate_text(text, max_length=100) == text
-
-    def test_long_text_truncated_with_ellipsis(self) -> None:
-        """Text exceeding max_length is cut and gets '...' suffix."""
-        text = "a" * 150
-        result = truncate_text(text, max_length=100)
-        assert len(result) == 100
-        assert result.endswith("...")
-        assert result == "a" * 97 + "..."
-
-    def test_default_max_length_is_100(self) -> None:
-        """Default max_length is 100 characters."""
-        text = "x" * 200
-        result = truncate_text(text)
-        assert len(result) == 100
-        assert result.endswith("...")
-
-    def test_empty_string(self) -> None:
-        """Empty string returns empty string."""
-        assert truncate_text("", max_length=10) == ""
-
-    def test_small_max_length(self) -> None:
-        """Works correctly with very small max_length."""
-        result = truncate_text("hello world", max_length=5)
-        assert len(result) == 5
-        assert result == "he..."

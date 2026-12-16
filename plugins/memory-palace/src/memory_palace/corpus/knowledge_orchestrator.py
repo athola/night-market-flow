@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
@@ -85,21 +84,6 @@ class KnowledgeOrchestrator:
         self._marginal_filter: MarginalValueFilter | None = None
         if corpus_dir and index_dir:
             self._marginal_filter = MarginalValueFilter(corpus_dir, index_dir)
-
-        # Signal handler for RL integration
-        self._signal_handler: Callable[[str, UsageSignal, dict], None] | None = None
-
-    def set_signal_handler(
-        self,
-        handler: Callable[[str, UsageSignal, dict], None],
-    ) -> None:
-        """Set handler for RL signal emission.
-
-        Args:
-            handler: Callback function(entry_id, signal, context)
-
-        """
-        self._signal_handler = handler
 
     def assess_entry(self, entry: dict[str, Any]) -> QualityAssessment:
         """Assess quality of a knowledge entry.
@@ -252,7 +236,7 @@ class KnowledgeOrchestrator:
         signal: UsageSignal,
         context: dict[str, Any] | None = None,
     ) -> UsageEvent:
-        """Record a usage event and emit RL signal.
+        """Record a usage event.
 
         Args:
             entry_id: ID of the knowledge entry
@@ -263,13 +247,7 @@ class KnowledgeOrchestrator:
             The recorded UsageEvent
 
         """
-        event = self.usage_tracker.record_event(entry_id, signal, context)
-
-        # Emit RL signal if handler configured
-        if self._signal_handler:
-            self._signal_handler(entry_id, signal, context or {})
-
-        return event
+        return self.usage_tracker.record_event(entry_id, signal, context)
 
     def get_maintenance_queue(
         self,
@@ -356,14 +334,6 @@ class KnowledgeOrchestrator:
         # Validate the new entry
         self.decay_model.validate_entry(entry_id)
 
-        # Emit RL signal for new content
-        if self._signal_handler:
-            self._signal_handler(
-                entry_id,
-                UsageSignal.ACCESS,
-                {"action": "ingested", "decision": decision.value},
-            )
-
         return entry_id, decision
 
     def get_statistics(
@@ -403,34 +373,6 @@ class KnowledgeOrchestrator:
             "critical_count": critical_count,
             "average_usage_score": usage_score_sum / n if n else 0.0,
             "average_decay_score": decay_score_sum / n if n else 0.0,
-        }
-
-    def get_entry_history(self, entry_id: str) -> dict[str, Any]:
-        """Get full history for an entry.
-
-        Args:
-            entry_id: ID of the knowledge entry
-
-        Returns:
-            History dictionary with events and validations
-
-        """
-        events = self.usage_tracker.get_events(entry_id)
-        validation_date = self.decay_model.get_validation_date(entry_id)
-
-        return {
-            "usage_events": [
-                {
-                    "signal": e.signal.value,
-                    "timestamp": e.timestamp.isoformat(),
-                    "context": e.context,
-                }
-                for e in events
-            ],
-            "validation_dates": [validation_date.isoformat()]
-            if validation_date
-            else [],
-            "lineage": self.lineage_manager.export_lineage().get(entry_id),
         }
 
     def export_state(self) -> dict[str, Any]:

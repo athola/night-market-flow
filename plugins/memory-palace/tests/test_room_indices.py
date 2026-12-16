@@ -47,39 +47,6 @@ class TestRoomPartitioning:
         assert "entry-1" not in rooms.get("patterns", {})
         assert "entry-2" not in rooms.get("decisions", {})
 
-    def test_search_room_only_returns_room_entries(self, tmp_path: Path) -> None:
-        """Searching a room does not return entries from other rooms."""
-        embeddings_path = tmp_path / "embeddings.yaml"
-        index = EmbeddingIndex(str(embeddings_path), provider="hash")
-
-        index.add_to_room("decisions", "auth-entry", "JWT authentication tokens")
-        index.add_to_room("patterns", "error-entry", "Error handling middleware")
-
-        results = index.search_room("decisions", "authentication", top_k=5)
-
-        result_ids = [entry_id for entry_id, _score in results]
-        assert "auth-entry" in result_ids
-        assert "error-entry" not in result_ids
-
-    def test_search_room_returns_scored_tuples(self, tmp_path: Path) -> None:
-        """Room search returns (entry_id, score) tuples sorted by score."""
-        embeddings_path = tmp_path / "embeddings.yaml"
-        index = EmbeddingIndex(str(embeddings_path), provider="hash")
-
-        index.add_to_room("decisions", "e1", "authentication tokens")
-        index.add_to_room("decisions", "e2", "database migrations")
-
-        results = index.search_room("decisions", "authentication", top_k=5)
-
-        assert len(results) == 2
-        # Each result is (entry_id, score)
-        assert len(results[0]) == 2
-        entry_id, score = results[0]
-        assert isinstance(entry_id, str)
-        assert isinstance(score, float)
-        # Results should be sorted descending by score
-        assert results[0][1] >= results[1][1]
-
     def test_search_across_rooms_includes_room_labels(self, tmp_path: Path) -> None:
         """Cross-room search returns room labels with results."""
         embeddings_path = tmp_path / "embeddings.yaml"
@@ -157,14 +124,6 @@ class TestRoomPartitioning:
         assert stats["decisions"] == 2
         assert stats["patterns"] == 1
 
-    def test_empty_room_search_returns_empty(self, tmp_path: Path) -> None:
-        """Searching an empty room returns empty list."""
-        embeddings_path = tmp_path / "embeddings.yaml"
-        index = EmbeddingIndex(str(embeddings_path), provider="hash")
-
-        results = index.search_room("nonexistent-room", "anything")
-        assert results == []
-
     def test_export_preserves_room_structure(self, tmp_path: Path) -> None:
         """Exporting persists the room-partitioned structure."""
         embeddings_path = tmp_path / "embeddings.yaml"
@@ -212,7 +171,7 @@ class TestRoomPartitioning:
         assert stats["decisions"] == 1
         assert stats["patterns"] == 1
 
-        results = index.search_room("decisions", "anything")
+        results = index.search_across_rooms("anything", rooms=["decisions"])
         assert len(results) == 1
         assert results[0][0] == "e1"
 

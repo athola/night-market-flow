@@ -105,15 +105,6 @@ class SafeDependencyUpdater:
 
         return issues
 
-    def update_directory(self, base_path: Path) -> tuple[int, int]:
-        """Update all skill files in directory.
-
-        Walks the tree once. Use ``update_files`` when the caller
-        already has a materialised list of paths to avoid a second
-        rglob.
-        """
-        return self.update_files(list(base_path.rglob("SKILL.md")))
-
     def update_files(self, skill_files: list[Path]) -> tuple[int, int]:
         """Update each ``SKILL.md`` in *skill_files*.
 

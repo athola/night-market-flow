@@ -170,7 +170,7 @@ class TestASCIIOverview:
 
 
 # ---------------------------------------------------------------------------
-# Tests for Issue #392: journey_replay, temporal_view, algo_informed_er_graph
+# Tests for Issue #392: journey_replay, algo_informed_er_graph
 # ---------------------------------------------------------------------------
 
 
@@ -218,64 +218,6 @@ class TestJourneyReplay:
         renderer = PalaceRenderer(graph)
         result = renderer.journey_replay("e2")
         assert "Note" in result or "note" in result
-
-
-class TestTemporalView:
-    """Temporal view as Mermaid flowchart TD."""
-
-    def _add_temporal_triple(
-        self,
-        graph: KnowledgeGraph,
-        valid_from: str = "",
-        valid_to: str = "",
-    ) -> None:
-        graph.add_triple(
-            subject_id="e1",
-            predicate="relates",
-            object_id="e2",
-            valid_from=valid_from,
-            valid_to=valid_to,
-        )
-
-    def test_no_active_triples_returns_empty(self, graph: KnowledgeGraph) -> None:
-        # Add an expired triple
-        """A moment with nothing valid renders nothing."""
-        self._add_temporal_triple(graph, valid_from="2020-01-01", valid_to="2021-01-01")
-        renderer = PalaceRenderer(graph)
-        result = renderer.temporal_view("p1", "2022-01-01T00:00:00")
-        assert result == ""
-
-    def test_active_triple_renders_flowchart(self, graph: KnowledgeGraph) -> None:
-        # valid_from in past, no expiry (always active)
-        """A triple valid at the given moment is drawn."""
-        self._add_temporal_triple(graph, valid_from="2020-01-01", valid_to="")
-        renderer = PalaceRenderer(graph)
-        result = renderer.temporal_view("p1", "2022-01-01T00:00:00")
-        assert result.startswith("flowchart TD")
-        assert "e1" in result or "e2" in result
-
-    def test_null_valid_from_treated_as_always_active(
-        self, graph: KnowledgeGraph
-    ) -> None:
-        # Empty valid_from means always-valid start
-        """A triple with no start date counts as valid at any moment."""
-        self._add_temporal_triple(graph, valid_from="", valid_to="")
-        renderer = PalaceRenderer(graph)
-        result = renderer.temporal_view("p1", "2022-01-01T00:00:00")
-        assert result.startswith("flowchart TD")
-
-    def test_future_triple_excluded(self, graph: KnowledgeGraph) -> None:
-        # Starts in the far future
-        """A triple that starts later is absent from an earlier moment's view."""
-        self._add_temporal_triple(graph, valid_from="2030-01-01", valid_to="")
-        renderer = PalaceRenderer(graph)
-        result = renderer.temporal_view("p1", "2022-01-01T00:00:00")
-        assert result == ""
-
-    def test_nonexistent_palace_returns_empty(self, graph: KnowledgeGraph) -> None:
-        """An unknown palace renders nothing at any moment."""
-        renderer = PalaceRenderer(graph)
-        assert renderer.temporal_view("no_palace", "2022-01-01T00:00:00") == ""
 
 
 class TestAlgoInformedErGraph:
@@ -341,36 +283,4 @@ class TestPalaceMapBatchEntityFetch:
         assert len(entity_selects) == 1, (
             f"Expected 1 batched entity query, got {len(entity_selects)}: "
             f"{entity_selects}"
-        )
-
-
-# ---------------------------------------------------------------------------
-# MP-002: temporal_view full-table fetch -- must push filter into SQL
-# ---------------------------------------------------------------------------
-
-
-class TestTemporalViewSQLFilter:
-    """temporal_view must filter palace residents via SQL IN clause."""
-
-    def test_temporal_view_uses_sql_in_clause(self, graph: KnowledgeGraph) -> None:
-        """Non-resident triples must be excluded in SQL, not Python."""
-        # Add triple whose subject and object are NOT in palace p1.
-        graph.upsert_entity("outsider_a", "concept", "Outsider A")
-        graph.upsert_entity("outsider_b", "concept", "Outsider B")
-        graph.add_triple("outsider_a", "unrelated", "outsider_b")
-        # Add a valid triple that IS in the palace so we get a non-empty result.
-        graph.add_triple("e1", "relates", "e2")
-
-        executed: list[str] = []
-        graph._conn.set_trace_callback(executed.append)
-        renderer = PalaceRenderer(graph)
-        renderer.temporal_view("p1", "9999-01-01")
-        graph._conn.set_trace_callback(None)
-
-        triple_selects = [s for s in executed if "FROM triples" in s]
-        assert len(triple_selects) == 1
-        sql = triple_selects[0].upper()
-        assert " IN " in sql, (
-            "SQL query should filter by resident IDs using IN clause; "
-            f"actual SQL: {triple_selects[0]!r}"
         )

@@ -180,18 +180,6 @@ class TestUsageTracker:
         score = tracker.get_score("entry-1")
         assert isinstance(score.last_accessed, datetime)
 
-    def test_get_all_scores(self, tracker: UsageTracker) -> None:
-        """Should return scores for all tracked entries."""
-        tracker.record_event("entry-1", UsageSignal.ACCESS)
-        tracker.record_event("entry-2", UsageSignal.CITATION)
-        tracker.record_event("entry-3", UsageSignal.POSITIVE_FEEDBACK)
-
-        all_scores = tracker.get_all_scores()
-        assert len(all_scores) == 3
-        assert any(s.entry_id == "entry-1" for s in all_scores)
-        assert any(s.entry_id == "entry-2" for s in all_scores)
-        assert any(s.entry_id == "entry-3" for s in all_scores)
-
     def test_get_events_for_entry(self, tracker: UsageTracker) -> None:
         """Should retrieve all events for a specific entry."""
         tracker.record_event("entry-1", UsageSignal.ACCESS)
@@ -223,15 +211,6 @@ class TestUsageTracker:
         )
         assert len(recent_events) == 1
         assert recent_events[0].signal == UsageSignal.CITATION
-
-    def test_clear_events(self, tracker: UsageTracker) -> None:
-        """Should allow clearing events for an entry."""
-        tracker.record_event("entry-1", UsageSignal.ACCESS)
-        tracker.record_event("entry-1", UsageSignal.CITATION)
-
-        tracker.clear_events("entry-1")
-        score = tracker.get_score("entry-1")
-        assert score.raw_score == 0.0
 
     def test_decay_factor_integration(self, tracker: UsageTracker) -> None:
         """Should integrate external decay factor into score."""

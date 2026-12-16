@@ -203,21 +203,3 @@ User override - disabled
         assert rule.source == "user"
         assert rule.enabled is False
         assert rule.action == "warn"
-
-    def test_get_bundled_rule_names(self) -> None:
-        """Should return names of all bundled rules."""
-        loader = ConfigLoader()
-        names = loader.get_bundled_rule_names()
-
-        assert "block-force-push" in names
-        assert "warn-print-statements" in names
-        assert len(names) >= 8  # We have 8 bundled rules
-
-    def test_get_rule_status(self) -> None:
-        """Should return status of all rules."""
-        loader = ConfigLoader()
-        status = loader.get_rule_status()
-
-        assert "block-force-push" in status
-        assert status["block-force-push"]["source"] == "bundled"
-        assert status["block-force-push"]["category"] == "git"

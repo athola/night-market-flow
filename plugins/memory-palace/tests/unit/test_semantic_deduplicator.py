@@ -184,28 +184,6 @@ class TestSemanticDeduplicatorFaiss:
         assert result is False
 
     @pytest.mark.unit
-    def test_counter_increments_on_near_duplicate(
-        self, deduplicator: SemanticDeduplicator
-    ) -> None:
-        """Scenario: Near-duplicate counter tracks suppressed entries
-        Given an existing embedding
-        When the same near-duplicate content is submitted twice
-        Then the counter for the matched entry increments each time.
-        """
-        vec = [1.0, 0.0, 0.0, 0.0]
-        existing: dict[str, list[float]] = {"entry-a": vec}
-
-        with patch(
-            "memory_palace.corpus.semantic_deduplicator._hash_to_vector",
-            return_value=vec,
-        ):
-            deduplicator.should_store("dup 1", existing)
-            deduplicator.should_store("dup 2", existing)
-
-        count = deduplicator.get_near_duplicate_count("entry-a")
-        assert count == 2
-
-    @pytest.mark.unit
     def test_threshold_boundary_at_exactly_threshold(
         self, deduplicator: SemanticDeduplicator
     ) -> None:
@@ -365,22 +343,6 @@ class TestSemanticDeduplicatorInternalIndex:
             "completely unrelated topic B with different words"
         )
         assert result is True
-
-    @pytest.mark.unit
-    def test_index_query_counter_incremented(
-        self, deduplicator: SemanticDeduplicator
-    ) -> None:
-        """Scenario: Counter incremented via internal index match
-        Given a vector in the index that matches new content
-        When should_store returns False
-        Then the near-duplicate counter for that entry is incremented.
-        """
-        content = "the quick brown fox"
-        vec = _hash_to_vector(content, 128)
-        deduplicator.add_vector("fox-entry", vec)
-
-        deduplicator.should_store(content)
-        assert deduplicator.get_near_duplicate_count("fox-entry") == 1
 
 
 # ---------------------------------------------------------------------------
