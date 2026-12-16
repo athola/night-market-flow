@@ -45,7 +45,7 @@ class ToolPerformanceAnalyzer:
 
         for tool_name, tool_path in tools.items():
             try:
-                start_time = time.time()
+                start_time = time.perf_counter()
                 # tool_path validated
                 result = subprocess.run(  # nosec B603
                     [str(tool_path), "--help"],
@@ -54,7 +54,7 @@ class ToolPerformanceAnalyzer:
                     text=True,
                     timeout=5,
                 )
-                execution_time = time.time() - start_time
+                execution_time = time.perf_counter() - start_time
 
                 results["tools"][tool_name] = {
                     "execution_time": execution_time,
