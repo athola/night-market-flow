@@ -71,11 +71,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **About 23,000 lines of code only tests reached.** A dead-code pass
   removed 262 functions, methods and classes with no caller outside
-  their own tests, plus the tests that existed only for them. Fourteen
+  their own tests, plus the tests that existed only for them. Eleven
   modules went whole, among them abstract's `skill_versioning.py` and
   `experience_library.py` (ADR-0006 now records this), tome's
-  `memory.py`, and memory-palace's `tier_manager.py` and
-  `migration.py`. Guards with no caller stayed and are listed as gaps
+  `memory.py`, and memory-palace's `tier_manager.py`. Guards with no caller stayed and are listed as gaps
   to wire: egregore's budget, night-run proof and baton clearing,
   hookify's validators, and gauntlet's pass-token issuer.
 
