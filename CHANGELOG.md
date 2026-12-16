@@ -69,7 +69,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/superpowers/` was listed twice in `.gitignore`. The copy
   carrying the ADR-0019 rationale is the one that stayed.
 
+- **About 23,000 lines of code only tests reached.** A dead-code pass
+  removed 262 functions, methods and classes with no caller outside
+  their own tests, plus the tests that existed only for them. Fourteen
+  modules went whole, among them abstract's `skill_versioning.py` and
+  `experience_library.py` (ADR-0006 now records this), tome's
+  `memory.py`, and memory-palace's `tier_manager.py` and
+  `migration.py`. Guards with no caller stayed and are listed as gaps
+  to wire: egregore's budget, night-run proof and baton clearing,
+  hookify's validators, and gauntlet's pass-token issuer.
+
 ### Fixed
+
+- **gauntlet blast radius never scored flow participation.**
+  `trace_flows` computed flows without storing them, and `store_flows`
+  had no caller, so the flows table stayed empty and factor 3 of the
+  risk score was always zero. It now persists, as `detect_communities`
+  already did.
+- **Durations measured on the wall clock.** A tool timed at -2.611s
+  failed `test_compare_tool_performance` under pre-commit load. Every
+  in-process duration in abstract, conjure and sanctum now uses
+  `time.perf_counter()`.
+- **memory-palace degraded mode logged a warning on every hook run.**
+  The `AutonomyStateStore` fallback stub lacked `record_decision`. A
+  contract test now holds the stub to the real class.
 
 - **Six defects the documentation pass surfaced and left standing.**
   Each was reported without a fix at the time. Each now has a guard.
