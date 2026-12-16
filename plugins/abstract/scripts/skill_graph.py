@@ -228,9 +228,7 @@ def _resolve_dep_to_skill_ref(
     return None
 
 
-def extract_frontmatter_skill_refs(
-    skill_md: Path, default_plugin: str
-) -> set[tuple[str, str]]:
+def _fm_refs_from_text(text: str, default_plugin: str) -> set[tuple[str, str]]:
     """Extract skill references declared in frontmatter dep arrays.
 
     Two fields contribute, with different bare-name semantics:
@@ -245,13 +243,6 @@ def extract_frontmatter_skill_refs(
     File-path entries (e.g. ``modules/usage.md``) are filtered out
     everywhere.
     """
-    return _fm_refs_from_text(
-        skill_md.read_text(encoding="utf-8", errors="replace"), default_plugin
-    )
-
-
-def _fm_refs_from_text(text: str, default_plugin: str) -> set[tuple[str, str]]:
-    """Extract frontmatter dep refs from already-read SKILL.md text."""
     fm = _parse_frontmatter(text)
     refs: set[tuple[str, str]] = set()
     for field_name, allow_bare in _FRONTMATTER_DEP_FIELDS:

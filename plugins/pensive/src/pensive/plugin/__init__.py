@@ -36,15 +36,6 @@ class PensivePlugin:
 class PluginLoader:
     """Deprecated: use discover_plugins() directly."""
 
-    def __init__(self) -> None:
-        self._plugins: dict[str, Any] = {}
-
-    def register(self, name: str, plugin: Any) -> None:
-        self._plugins[name] = plugin
-
-    def get_all(self) -> dict[str, Any]:
-        return self._plugins
-
     def discover_plugins(self, path: str) -> list[Any]:
         return discover_plugins(path)
 

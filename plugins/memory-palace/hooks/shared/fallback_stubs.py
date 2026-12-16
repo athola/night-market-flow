@@ -78,11 +78,11 @@ class AutonomyStateStore:
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         """Initialize no-op autonomy state store stub."""
 
-    def load_profile(self, *args: Any, **kwargs: Any) -> AutonomyProfile:
-        return AutonomyProfile()
-
     def build_profile(self, *args: Any, **kwargs: Any) -> AutonomyProfile:
         return AutonomyProfile()
+
+    def record_decision(self, *args: Any, **kwargs: Any) -> None:
+        """No-op: degraded mode keeps no autonomy metrics."""
 
 
 class ResearchTelemetryEvent:
