@@ -201,9 +201,12 @@ jobs:
 
   publish-clawhub:
     needs: build-and-release
+    # Without a status function, a skipped countdown would skip this job too.
     if: >-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
-      || (github.event_name == 'workflow_dispatch' && inputs.publish_clawhub)
+      !cancelled() &&
+      needs.build-and-release.result == 'success' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+      || (github.event_name == 'workflow_dispatch' && inputs.publish_clawhub))
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.build-and-release.outputs.version }}
@@ -258,8 +261,11 @@ jobs:
 
   publish-awesome-lists:
     needs: build-and-release
+    # Without a status function, a skipped countdown would skip this job too.
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.publish_awesome
+      !cancelled() &&
+      needs.build-and-release.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' && inputs.publish_awesome)
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.build-and-release.outputs.version }}
