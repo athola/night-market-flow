@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **conjure**: a GLM delegation reports the tools it was refused and the
   session it ran in, and fails when a refusal left no answer. The CLI
   exits 0 and says `success` in that case (ADR-0038).
+- **conjure**: `--read-only` and `--write` set what a delegate may touch,
+  and a provider that cannot promise the mode refuses it. The executor
+  reports which files git saw change during the run. `auto` cannot grant
+  write access. `--resume` continues a session by id.
 - **imbue**: `vow_no_hook_bypass.py` flags a git command that turns the
   hooks off, such as `git commit --no-verify` (ADR-0036).
 - **egregore**: a change that removes tests or assertions fails its

@@ -101,6 +101,10 @@ _EPOCH_MILLISECOND_FLOOR = 100_000_000_000
 AUTH_METHODS = frozenset({"api_key", "cli", "none"})
 
 
+#: What a caller may let a delegate do, and the field naming the flags for it.
+ACCESS_FIELDS = {"read": "read_only_args", "write": "write_args"}
+
+
 @dataclass(frozen=True)
 class ServiceConfig:
     """Configuration for a delegation service.
@@ -173,6 +177,17 @@ class ServiceConfig:
     # delegation_envelope. Set where exit 0 was seen over a refused tool.
     # The executor then asks for JSON whenever the caller named no format.
     envelope: str | None = None
+    # Flags that hold a run to reading, and flags that let it edit the
+    # workspace. None means no flag is known to do it, so the request is
+    # refused: an unkept promise is worse than none. () means the CLI has no
+    # file tools to hold back.
+    read_only_args: tuple[str, ...] | None = None
+    write_args: tuple[str, ...] | None = None
+    # Mode used when the caller names none. Set for a CLI whose own default
+    # in print mode is to edit files and run commands unasked.
+    default_access: str | None = None
+    # Flag that continues an earlier session by id.
+    resume_flag: str | None = None
     temperature_flag: str | None = "--temperature"
     inline_files: bool = False
     # Prompt on stdin rather than argv. execve caps a single argument at
@@ -272,6 +287,11 @@ class ServiceConfig:
                 )
             if self.output_format_flag is None or self.output_format_is_boolean:
                 self._refuse("envelope needs an output_format_flag that takes a value")
+        if self.default_access is not None:
+            try:
+                self.access_args(self.default_access)
+            except ValueError as exc:
+                self._refuse(f"default_access: {exc}")
         # credential_issues and the doctor both skip an api_key provider
         # that names no variable, so it reads as configured.
         if self.auth_method == "api_key" and not self.auth_env_var:
@@ -280,6 +300,17 @@ class ServiceConfig:
         for name in ("readiness_expect", "readiness_hint"):
             if getattr(self, name) and not self.readiness_probe:
                 self._refuse(f"{name} is never checked without a readiness_probe")
+
+    def access_args(self, access: str) -> tuple[str, ...]:
+        """Return the flags for ``access``, or refuse what cannot be promised."""
+        if access not in ACCESS_FIELDS:
+            raise ValueError(
+                f"unknown access {access!r}; expected one of {sorted(ACCESS_FIELDS)}"
+            )
+        args: tuple[str, ...] | None = getattr(self, ACCESS_FIELDS[access])
+        if args is None:
+            raise ValueError(f"{self.name} cannot promise a {access} run")
+        return args
 
     def _refuse(self, reason: str) -> None:
         raise ValueError(f"{self.name!r}: {reason}")
@@ -480,6 +511,7 @@ SERVICES: dict[str, ServiceConfig] = {
         # `mmx text chat --help` documents "--temperature <n> Sampling
         # temperature (0.0, 1.0]". Declaring None dropped it silently.
         temperature_flag="--temperature",
+        read_only_args=(),
         inline_files=True,
         install_hint="npm install -g mmx-cli",
         login_hint="mmx auth login",
@@ -515,6 +547,12 @@ SERVICES: dict[str, ServiceConfig] = {
         # Measured 2026-12-27: a refused Write exits 0 with subtype
         # "success". Only permission_denials in the JSON result names it.
         envelope="claude",
+        # Attached with "=": --tools takes a list and would read the prompt
+        # as one more name. Alone it leaves every MCP connector reachable,
+        # some of which write, and --strict-mcp-config drops those.
+        read_only_args=("--tools=Read,Grep,Glob", "--strict-mcp-config"),
+        write_args=("--permission-mode", "acceptEdits"),
+        resume_flag="--resume",
         temperature_flag=None,
         env={
             "ANTHROPIC_BASE_URL": "https://api.z.ai/api/anthropic",
@@ -576,6 +614,9 @@ SERVICES: dict[str, ServiceConfig] = {
         output_format_flag="--json",
         output_format_is_boolean=True,
         inline_files=True,
+        # From the codex docs. No codex was installed to measure either.
+        read_only_args=("--sandbox", "read-only"),
+        write_args=("--sandbox", "workspace-write"),
         auth_probe=("login", "status"),
         install_hint="npm install -g @openai/codex",
         login_hint="codex login",
@@ -624,6 +665,7 @@ SERVICES: dict[str, ServiceConfig] = {
         # ollama 0.13.1: "--format string  Response format (e.g. json)".
         # --output-format exits 1 on "unknown flag".
         output_format_flag="--format",
+        read_only_args=(),
         inline_files=True,
         stdin_prompt=True,
         auth_probe=(),

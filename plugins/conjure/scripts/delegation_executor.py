@@ -42,6 +42,7 @@ from scripts.delegation_services import (
     resolve_env_overlay,
 )
 from scripts.delegation_verify import verify_service
+from scripts.delegation_workspace import changed_paths, snapshot
 from scripts.provider_ledger import ProviderLedger
 from scripts.usage_log_rotation import MAX_LOG_BYTES, append_line, read_lines
 
@@ -143,6 +144,10 @@ class ExecutionResult:
     # which is weaker than none happened.
     denied_actions: tuple[str, ...] = ()
     session_id: str | None = None
+    # The mode the run was given, and what git says changed during it. None
+    # for changed_files means it was not measured.
+    access: str | None = None
+    changed_files: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         """Hold the two rules the comment above states.
@@ -359,6 +364,10 @@ class Delegator:
         if service_name == "minimax" and service.default_model:
             options = {"model": service.default_model, **(options or {})}
 
+        access = _access(service, options)
+        if access is not None:
+            command.extend(service.access_args(access))
+
         # Add options. Every flag spelling comes from the service config, so a
         # CLI that names things differently needs only a data change.
         if options:
@@ -381,6 +390,10 @@ class Delegator:
                         f"supports {_BOOLEAN_FORMAT!r} and not "
                         f"{options['output_format']!r}"
                     )
+            if "resume" in options:
+                if service.resume_flag is None:
+                    raise ValueError(f"{service.name} cannot resume a session by id")
+                command.extend([service.resume_flag, options["resume"]])
             if "temperature" in options and service.temperature_flag:
                 command.extend(
                     [service.temperature_flag, str(options["temperature"])],
@@ -491,6 +504,8 @@ class Delegator:
                 duration=time.perf_counter() - start_time,
                 service=service_name,
             )
+        access = _access(service, options)
+        before = snapshot(Path.cwd()) if access else None
         execution_result = self._launch_process(
             LaunchSpec(
                 cmd=command,
@@ -506,6 +521,12 @@ class Delegator:
                 ),
             )
         )
+        if access:
+            execution_result = replace(
+                execution_result,
+                access=access,
+                changed_files=changed_paths(before, snapshot(Path.cwd())),
+            )
         self.log_usage(service_name, command, execution_result, prompt=prompt)
         return execution_result
 
@@ -655,6 +676,18 @@ class Delegator:
                         Attempt(service=service_name, reason="total timeout reached")
                     )
                     break
+            if (
+                requirements.get("read_only")
+                and self.services[service_name].read_only_args is None
+            ):
+                attempts.append(
+                    Attempt(
+                        service=service_name,
+                        reason="cannot promise a read-only run",
+                    )
+                )
+                continue
+
             # A caller that already knows a service is up says so, and is
             # taken at its word. Probing it anyway would spend a subprocess
             # to re-learn what the caller just said, on every task, now that
@@ -744,12 +777,17 @@ class Delegator:
         service_name: str,
         requirements: dict[str, Any],
     ) -> dict[str, Any]:
-        """Resolve the model a stated requirement asks this service for."""
+        """Resolve the options a stated requirement asks this service for.
+
+        Read-only is the one mode reachable from here. Write access is a
+        decision about a named provider, so the chain cannot grant it.
+        """
+        options = {"access": "read"} if requirements.get("read_only") else {}
         for requirement in ("large_context", "fast_response"):
             if requirements.get(requirement):
                 model = _smart_delegate_model(self.services[service_name], requirement)
-                return {"model": model} if model else {}
-        return {}
+                return {**options, "model": model} if model else options
+        return options
 
     def candidate_order(self) -> list[str]:
         """Return registered service names in declared preference order.
@@ -827,6 +865,11 @@ def _calculate_rates(summary: dict[str, Any]) -> None:
         service_data["avg_duration"] = (
             service_data["total_duration"] / reqs if reqs > 0 else 0
         )
+
+
+def _access(service: ServiceConfig, options: dict[str, Any] | None) -> str | None:
+    """Resolve the mode a run gets: the caller's, else the service's own."""
+    return (options or {}).get("access") or service.default_access
 
 
 def _reads_envelope(service: ServiceConfig, options: dict[str, Any] | None) -> bool:
@@ -938,6 +981,19 @@ def _run_notes(result: ExecutionResult) -> list[str]:
             f"Tools refused: {', '.join(result.denied_actions)}. "
             "Check for work the answer describes and did not do."
         )
+    if result.access and result.changed_files is None:
+        notes.append("File changes were not measured: not inside a git repository.")
+    elif result.access == "read" and result.changed_files:
+        notes.append(
+            "Files changed during a read-only run, by the delegate or by "
+            f"something else: {', '.join(result.changed_files)}"
+        )
+    elif result.access == "write":
+        notes.append(
+            f"Files changed while it ran: {', '.join(result.changed_files)}"
+            if result.changed_files
+            else "No tracked or untracked file changed while it ran."
+        )
     if result.session_id:
         notes.append(f"Session: {result.session_id}")
     return notes
@@ -973,6 +1029,22 @@ def _create_parser() -> argparse.ArgumentParser:
     parser.add_argument("--files", nargs="+", help="Files to include")
     parser.add_argument("--model", help="Model to use")
     parser.add_argument("--format", help="Output format")
+    access = parser.add_mutually_exclusive_group()
+    access.add_argument(
+        "--read-only",
+        dest="access",
+        action="store_const",
+        const="read",
+        help="Hold the run to reading; refused if the provider cannot promise it",
+    )
+    access.add_argument(
+        "--write",
+        dest="access",
+        action="store_const",
+        const="write",
+        help="Let a named service edit this workspace; not available with auto",
+    )
+    parser.add_argument("--resume", help="Session id to continue")
     parser.add_argument("--timeout", type=int, default=300, help="Timeout in seconds")
     parser.add_argument(
         "--total-timeout",
@@ -1016,9 +1088,12 @@ def main() -> None:
         parser.error("service and prompt are required for delegation execution")
 
     if args.service == "auto":
+        if args.access == "write" or args.resume:
+            parser.error("--write and --resume need a named service")
         result = delegator.smart_delegate(
             args.prompt,
             args.files,
+            {"read_only": args.access == "read"},
             timeout=args.timeout,
             total_timeout=args.total_timeout,
         )
@@ -1037,13 +1112,21 @@ def main() -> None:
             options["model"] = args.model
         if args.format:
             options["output_format"] = args.format
-        result = delegator.execute(
-            args.service,
-            args.prompt,
-            args.files,
-            options,
-            args.timeout,
-        )
+        if args.access:
+            options["access"] = args.access
+        if args.resume:
+            options["resume"] = args.resume
+        try:
+            result = delegator.execute(
+                args.service,
+                args.prompt,
+                args.files,
+                options,
+                args.timeout,
+            )
+        except ValueError as exc:
+            # An option this service cannot honor. The message names both.
+            parser.error(str(exc))
 
     if not _print_result(result):
         raise SystemExit(1)
