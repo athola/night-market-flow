@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any
@@ -231,6 +233,29 @@ class ChallengeResult(str, Enum):
         return self.value
 
 
+class Confidence(str, Enum):
+    """How sure the developer said they were, before seeing the result."""
+
+    SURE = "sure"
+    UNSURE = "unsure"
+
+    def __str__(self) -> str:
+        """Serialize as the raw string value."""
+        return self.value
+
+
+class Withheld(str, Enum):
+    """Why a right answer earns no credit."""
+
+    GUESS = "guess"
+    HINT = "hint"
+    REASON = "reason"  # right answer, but the stated reason does not support it
+
+    def __str__(self) -> str:
+        """Serialize as the raw string value."""
+        return self.value
+
+
 class ChallengeType(str, Enum):
     """Fixed set of challenge exercise types."""
 
@@ -319,6 +344,7 @@ class Challenge:
     hints: list[str] = field(default_factory=list)
     scope_files: list[str] = field(default_factory=list)
     options: list[str] | None = None
+    category: str = "uncategorized"
 
     def __post_init__(self) -> None:
         """Reject a difficulty outside the supported 1-4 scale."""
@@ -337,6 +363,7 @@ class Challenge:
             "options": self.options,
             "hints": self.hints,
             "scope_files": self.scope_files,
+            "category": self.category,
         }
 
     @classmethod
@@ -353,6 +380,7 @@ class Challenge:
             hints=data.get("hints", []),
             scope_files=data.get("scope_files", []),
             options=data.get("options"),
+            category=data.get("category", "uncategorized"),
         )
 
 
@@ -367,13 +395,40 @@ class AnswerRecord:
     difficulty: int  # 1-4
     result: ChallengeResult
     answered_at: str = ""
+    confidence: Confidence | None = None
+    withheld: Withheld | None = None
 
     def __post_init__(self) -> None:
-        """Reject a difficulty outside the supported 1-4 scale."""
+        """Reject a difficulty off the 1-4 scale or an id that is not text."""
         _check_difficulty(self.difficulty)
+        for name in ("challenge_id", "knowledge_entry_id", "category"):
+            if not isinstance(getattr(self, name), str):
+                raise TypeError(f"{name} must be a string")
+
+    def answered_time(self) -> dt.datetime | None:
+        """Return ``answered_at`` as an aware time, None when it is unreadable.
+
+        History files are edited and merged by hand, and the commit gate
+        reads them: raising here would deny every commit. The answer still
+        counts toward accuracy.
+        """
+        if not isinstance(self.answered_at, str):
+            return None
+        try:
+            # Python 3.9 cannot parse the "Z" suffix.
+            at = dt.datetime.fromisoformat(self.answered_at.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)
+
+    def earned_credit(self) -> bool:
+        """Return True for a pass the developer reached unaided."""
+        return self.result == "pass" and self.withheld is None
 
     def score(self) -> float:
-        """Return a numeric score: pass=1.0, partial=0.5, fail=0.0."""
+        """Return pass=1.0, partial=0.5, fail=0.0, and 0.0 when withheld."""
+        if self.withheld is not None:
+            return 0.0
         if self.result == "pass":
             return 1.0
         if self.result == "partial":
@@ -390,6 +445,8 @@ class AnswerRecord:
             "difficulty": self.difficulty,
             "result": self.result,
             "answered_at": self.answered_at,
+            "confidence": self.confidence,
+            "withheld": self.withheld,
         }
 
     @classmethod
@@ -403,7 +460,19 @@ class AnswerRecord:
             difficulty=data["difficulty"],
             result=ChallengeResult(data["result"]),
             answered_at=data["answered_at"],
+            confidence=Confidence(data["confidence"])
+            if data.get("confidence")
+            else None,
+            withheld=Withheld(data["withheld"]) if data.get("withheld") else None,
         )
+
+
+def first_attempts(history: Iterable[AnswerRecord]) -> list[AnswerRecord]:
+    """Return the first answer to each challenge; later ones are retries."""
+    first: dict[str, AnswerRecord] = {}
+    for record in history:
+        first.setdefault(record.challenge_id, record)
+    return list(first.values())
 
 
 @dataclass
@@ -416,14 +485,15 @@ class DeveloperProgress:
     streak: int = 0
 
     def overall_accuracy(self) -> float:
-        """Return mean score across all answer records."""
-        if not self.history:
+        """Return the mean score of first answers, 0.0 when there are none."""
+        records = first_attempts(self.history)
+        if not records:
             return 0.0
-        return sum(r.score() for r in self.history) / len(self.history)
+        return sum(r.score() for r in records) / len(records)
 
     def category_accuracy(self, category: str) -> float:
-        """Return mean score for a specific knowledge category."""
-        records = [r for r in self.history if r.category == category]
+        """Return the mean first-answer score for one knowledge category."""
+        records = [r for r in first_attempts(self.history) if r.category == category]
         if not records:
             return 0.0
         return sum(r.score() for r in records) / len(records)

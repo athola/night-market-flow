@@ -338,9 +338,9 @@ class TestDeveloperProgress:
         dp = DeveloperProgress(
             developer_id="dev-1",
             history=[
-                _make_answer("pass"),
-                _make_answer("fail"),
-                _make_answer("partial"),
+                _make_answer("pass", challenge_id="q1"),
+                _make_answer("fail", challenge_id="q2"),
+                _make_answer("partial", challenge_id="q3"),
             ],
         )
         assert abs(dp.overall_accuracy() - 0.5) < 1e-9
@@ -349,9 +349,9 @@ class TestDeveloperProgress:
         dp = DeveloperProgress(
             developer_id="dev-1",
             history=[
-                _make_answer("pass", category="business_logic"),
-                _make_answer("fail", category="business_logic"),
-                _make_answer("pass", category="architecture"),
+                _make_answer("pass", challenge_id="q4", category="business_logic"),
+                _make_answer("fail", challenge_id="q5", category="business_logic"),
+                _make_answer("pass", challenge_id="q6", category="architecture"),
             ],
         )
         assert abs(dp.category_accuracy("business_logic") - 0.5) < 1e-9
@@ -361,7 +361,10 @@ class TestDeveloperProgress:
     def test_to_dict_from_dict_roundtrip(self):
         dp = DeveloperProgress(
             developer_id="dev-1",
-            history=[_make_answer("pass"), _make_answer("fail")],
+            history=[
+                _make_answer("pass", challenge_id="q7"),
+                _make_answer("fail", challenge_id="q8"),
+            ],
             streak=3,
         )
         restored = DeveloperProgress.from_dict(dp.to_dict())

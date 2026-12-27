@@ -93,6 +93,7 @@ def bank_problem_to_challenge(problem: BankProblem) -> Challenge:
         hints=problem.hints,
         scope_files=[],
         options=None,
+        category=problem.category,
     )
 
 

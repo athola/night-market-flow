@@ -3,17 +3,29 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 # sys.path must be extended before gauntlet imports so this script works
 # when invoked directly (not via the installed package).
 _SCRIPTS_DIR = Path(__file__).parent
 sys.path.insert(0, str(_SCRIPTS_DIR.parent / "src"))
 
-from gauntlet.models import AnswerRecord  # noqa: E402 - path set above
+from gauntlet.knowledge_store import KnowledgeStore  # noqa: E402 - path set above
+from gauntlet.models import (  # noqa: E402 - path set above
+    AnswerRecord,
+    DeveloperProgress,
+    first_attempts,
+)
 from gauntlet.progress import ProgressTracker  # noqa: E402 - path set above
+from gauntlet.retention import (  # noqa: E402 - path set above
+    Status,
+    calibration,
+    retention_by_entry,
+)
 
 _ALL_CATEGORIES = [
     "business_logic",
@@ -86,12 +98,81 @@ def _record_answer(tracker: ProgressTracker, developer: str, raw: str) -> int:
         return 1
 
     progress = tracker.get_or_create(developer)
-    tracker.record_answer(progress, record)
+    counted = tracker.record_answer(progress, record)
+    note = "" if counted else " as a retry, not scored"
     print(
-        f"recorded {record.result} on {record.category} "
+        f"recorded {record.result} on {record.category}{note} "
         f"(streak {progress.streak}, {len(progress.history)} total)"
     )
     return 0
+
+
+def _stats(gauntlet_dir: Path, progress: DeveloperProgress) -> dict[str, Any]:
+    """Summarize *progress*; None means no evidence, which is not zero."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    scored = {r.category for r in first_attempts(progress.history)}
+    categories = [*_ALL_CATEGORIES, *sorted(scored - set(_ALL_CATEGORIES))]
+    standings = retention_by_entry(progress.history)
+    entry_ids = {entry.id for entry in KnowledgeStore(gauntlet_dir).load()}
+    counts = dict.fromkeys((s.value for s in Status), 0)
+    for standing in standings.values():
+        counts[standing.status.value] += 1
+    counts[Status.UNTESTED.value] = len(entry_ids - standings.keys())
+    # Review probes and bank problems have standings too, but no entry the
+    # engine could draw, so listing them would ask for an impossible retest.
+    due = sorted(
+        (e for e in entry_ids & standings.keys() if standings[e].is_due(now)),
+        key=lambda e: (-standings[e].overdue(now), e),
+    )
+    return {
+        "developer_id": progress.developer_id,
+        "accuracy": round(progress.overall_accuracy(), 3) if scored else None,
+        "streak": progress.streak,
+        "total_challenges": len(progress.history),
+        "last_session": max(progress.last_seen.values(), default="never"),
+        "by_category": {
+            cat: round(progress.category_accuracy(cat), 3) if cat in scored else None
+            for cat in categories
+        },
+        "untested_categories": [c for c in _ALL_CATEGORIES if c not in scored],
+        "retention": counts,
+        "due_for_retest": due,
+        "holding_entries": sorted(
+            entry_id for entry_id, s in standings.items() if s.status is Status.HOLDING
+        ),
+        "sure_but_wrong": sorted(
+            entry_id for entry_id, s in standings.items() if s.sure_but_wrong
+        ),
+        "calibration": calibration(progress.history),
+    }
+
+
+def _percent(value: float | None) -> str:
+    return "untested" if value is None else f"{value:.1%}"
+
+
+def _print_text(stats: dict[str, Any]) -> None:
+    print(f"Developer : {stats['developer_id']}")
+    print(f"Accuracy  : {_percent(stats['accuracy'])} (first answers)")
+    print(f"Streak    : {stats['streak']}")
+    print(f"Total     : {stats['total_challenges']}")
+    print(f"Last seen : {stats['last_session']}")
+    print("\nBy category:")
+    for cat, accuracy in stats["by_category"].items():
+        print(f"  {cat:<20} {_percent(accuracy)}")
+    print("\nEntries:")
+    for status, count in stats["retention"].items():
+        print(f"  {status:<20} {count}")
+    for title, key in (
+        ("Due for a retest", "due_for_retest"),
+        ("Sure but wrong", "sure_but_wrong"),
+        ("Holding", "holding_entries"),
+    ):
+        if stats[key]:
+            print(f"\n{title}: {', '.join(stats[key])}")
+    for level, row in stats["calibration"].items():
+        if row["answers"]:
+            print(f"\nWhen {level}: right {row['right']} of {row['answers']}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -104,41 +185,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.record is not None:
         return _record_answer(tracker, args.developer, args.record)
 
-    progress = tracker.get_or_create(args.developer)
-
-    overall = progress.overall_accuracy()
-    total = len(progress.history)
-    streak = progress.streak
-    last_seen = max(progress.last_seen.values()) if progress.last_seen else "never"
-    category_stats = {
-        cat: round(progress.category_accuracy(cat), 3) for cat in _ALL_CATEGORIES
-    }
-
+    stats = _stats(args.gauntlet_dir, tracker.get_or_create(args.developer))
     if args.format == "json":
-        print(
-            json.dumps(
-                {
-                    "developer_id": progress.developer_id,
-                    "accuracy": round(overall, 3),
-                    "streak": streak,
-                    "total_challenges": total,
-                    "last_session": last_seen,
-                    "by_category": category_stats,
-                },
-                indent=2,
-            )
-        )
+        print(json.dumps(stats, indent=2))
     else:
-        print(f"Developer : {progress.developer_id}")
-        print(f"Accuracy  : {overall:.1%}")
-        print(f"Streak    : {streak}")
-        print(f"Total     : {total}")
-        print(f"Last seen : {last_seen}")
-        print()
-        print("By category:")
-        for cat, acc in category_stats.items():
-            print(f"  {cat:<20} {acc:.1%}")
-
+        _print_text(stats)
     return 0
 
 

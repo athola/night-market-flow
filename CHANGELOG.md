@@ -7,8 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **gauntlet**: entries come back for a retest. A pass counts toward
+  `holding` only when it comes 12 hours or more after the last exposure,
+  and a knowledge entry is not asked as the same type twice running.
+  `/gauntlet-progress` lists what is due, what is holding, what the
+  developer was sure about and got wrong, and what is untested
+  (ADR-0035).
+- **gauntlet**: `answer_evaluator.py` takes `--record`, `--developer`,
+  `--confidence` and `--withhold`. A guess, a hinted answer, or a right
+  answer with an unsupported reason earns no credit.
+- **imbue**: `proof-of-work` reports a first run apart from later ones
+  and names what was not tested. `assisted-mastery` fades help on
+  unaided work from a later session.
+
+### Changed
+
+- **gauntlet**: only the first answer to a challenge is scored, so an
+  accuracy that counted retries can drop. In `progress_tracker.py
+  --format json`, a figure with no answers behind it is `null` instead
+  of `0.0`.
+- **sanctum**: `/pr-review --interactive` records confidence and
+  withheld credit with each probe.
+
 ### Fixed
 
+- **gauntlet**: the challenge loop records its answers. No command did,
+  so adaptive selection had no history to adapt to.
+- **gauntlet**: an untested category reads as untested instead of 0%,
+  and `challenge_engine.py --format text` no longer prints the hint
+  under the question.
 - **Release workflow**: `publish-clawhub` and `publish-awesome-lists` now
   run when the release countdown is off. The skipped countdown job made
   GitHub skip both, as it did on the v2.0.0 tag.

@@ -112,6 +112,20 @@ the agent is most confident.
 | npryce/adr-tools | architecture decision records | decision journal |
 | andrewvaughan/agent-council | multi-persona vote with recorded tradeoffs | war-room |
 
+## Thread E: performance with help is not knowledge
+
+Added 2026-12-27. Each figure was read from the paper or its abstract.
+
+| Study | Finding | Limit |
+|-------|---------|-------|
+| Shen & Tamkin 2026, RCT, 52 developers (arXiv 2601.20245v3) | Developers who learned a library with AI scored lower on a quiz (d = 0.738, p = 0.01), with no clear speedup | Immediate quiz, so it says nothing about retention |
+| Bastani et al., PNAS 2025, nearly 1,000 school students (doi 10.1073/pnas.2422633122) | Practice grades rose 48% with plain GPT-4, then exam grades fell 17% once it was removed. A tutor with guardrails did not show the drop | Mathematics, not programming. The article carries a correction not read here |
+| Pedersen et al. 2025, 13 endoscopists (doi 10.1055/a-2858-7084) | Gains seen while AI was on did not remain after removal: no upskilling or deskilling was observed | Small, not randomized, another field |
+
+The third row is why this page does not say that AI use causes skill
+loss. The evidence conflicts. The three agree on something narrower:
+results produced with the aid do not tell you what remains without it.
+
 ## What this means for night-market
 
 This codebase already implements most of the verification spine:

@@ -303,7 +303,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/gauntlet-extract` | gauntlet | Rebuild the knowledge base from the current codebase |
 | `/gauntlet-graph` | gauntlet | Build, search, and query the code knowledge graph |
 | `/gauntlet-onboard` | gauntlet | Start or resume a guided onboarding path |
-| `/gauntlet-progress` | gauntlet | Show challenge accuracy stats, weak areas, and streak |
+| `/gauntlet-progress` | gauntlet | Show challenge accuracy stats, weak areas, streak, and retests due |
 | `/git-catchup` | sanctum | Git repository catchup |
 | `/harden` | pensive | Active codebase hardening with NIST/CWE-cited findings and concrete remediation proposals |
 | `/hookify` | hookify | Create behavioral rules to prevent unwanted actions |

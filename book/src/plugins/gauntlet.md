@@ -25,10 +25,20 @@ understanding through adaptive challenges.
 
 - `/gauntlet` - Run an ad-hoc challenge session
 - `/gauntlet-extract` - Rebuild the knowledge base
-- `/gauntlet-progress` - Show accuracy stats and streak
+- `/gauntlet-progress` - Show accuracy, retests due, and what is untested
 - `/gauntlet-onboard` - Start or resume onboarding
 - `/gauntlet-curate` - Add or edit a knowledge annotation
 - `/gauntlet-graph` - Build, search, and query the code knowledge graph
+
+## Measuring Progress
+
+Only the first answer to a challenge is scored. A guess, a hinted
+answer, or a right answer with an unsupported reason earns no credit.
+An entry moves from `open` to `retesting` to `holding` on passes at
+least 12 hours apart. It returns after 7 days, then every 30 days once
+it holds. Entries nobody has asked about are reported as `untested`.
+[ADR-0035](../../../docs/adr/0035-knowledge-is-measured-cold.md) has the
+evidence and its limits.
 
 ## ML Scoring
 

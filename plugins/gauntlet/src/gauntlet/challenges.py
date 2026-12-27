@@ -15,6 +15,7 @@ from gauntlet.models import (
     ChallengeType,
     DeveloperProgress,
     KnowledgeEntry,
+    first_attempts,
 )
 from gauntlet.problem_bank import bank_problem_to_challenge
 
@@ -79,6 +80,7 @@ def _from_entry(
         answer=entry.detail if answer is None else answer,
         hints=[hint],
         scope_files=_scope(entry),
+        category=entry.category,
     )
 
 
@@ -110,6 +112,7 @@ def _generate_multiple_choice(entry: KnowledgeEntry) -> Challenge:
         options=options,
         hints=[f"Look at the module: {entry.module}"],
         scope_files=_scope(entry),
+        category=entry.category,
     )
 
 
@@ -188,20 +191,34 @@ _ALL_TYPES = list(CHALLENGE_TYPES.keys())
 # ---------------------------------------------------------------------------
 
 
-def select_challenge_type(progress: DeveloperProgress) -> str:
+def select_challenge_type(
+    progress: DeveloperProgress, entry_id: str | None = None
+) -> str:
     """Weighted random selection of challenge type.
 
     Unseen types get weight 3.0.
     Seen types get ``max(0.5, 2.0 - accuracy * 2.0)``.
+    The type last used on *entry_id* gets 0, so a retest asks for the idea
+    a different way instead of the same answer again.
     """
+    last_type = next(
+        (
+            r.challenge_type
+            for r in reversed(progress.history)
+            if r.knowledge_entry_id == entry_id
+        ),
+        None,
+    )
     by_type: dict[str, list] = {}
-    for r in progress.history:
+    for r in first_attempts(progress.history):
         by_type.setdefault(r.challenge_type, []).append(r)
 
     weights: list[float] = []
     for ctype in _ALL_TYPES:
         records = by_type.get(ctype, [])
-        if not records:
+        if ctype == last_type:
+            weights.append(0.0)
+        elif not records:
             weights.append(3.0)
         else:
             accuracy = sum(r.score() for r in records) / len(records)

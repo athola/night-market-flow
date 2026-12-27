@@ -99,8 +99,9 @@ Pick the category from what the hunk changed, not from which file
 contains it. A new retry wrapper in a data module is
 `error_handling`.
 
-Difficulty runs 1 to 4. Read the current level before the session
-and ask at that level:
+Difficulty runs 1 to 4. Read the reviewer's history before the
+session. Start at 2 in a category with no history, and go one harder
+or easier than usual where the accuracy is high or low:
 
 ```bash
 python3 plugins/gauntlet/scripts/progress_tracker.py .gauntlet \
@@ -109,6 +110,11 @@ python3 plugins/gauntlet/scripts/progress_tracker.py .gauntlet \
 
 If `plugins/gauntlet/scripts/progress_tracker.py` is absent (a marketplace
 install, not a checkout), skip this step and say so.
+
+In `by_category`, `null` means nobody has asked. Report that category
+as untested, never as weak. `sure_but_wrong` lists what the reviewer
+was confident about and missed, which makes it the best place to
+probe when the diff touches it.
 
 ## Recording Answers
 
@@ -125,7 +131,8 @@ python3 plugins/gauntlet/scripts/progress_tracker.py .gauntlet \
     "challenge_type": "explain_why",
     "category": "error_handling",
     "difficulty": 3,
-    "result": "partial"
+    "result": "partial",
+    "confidence": "sure"
   }'
 ```
 
@@ -143,6 +150,14 @@ Field notes:
   data flow, `spot_bug` for failure modes, `impact_prediction` for
   blast radius.
 - `result`: from the scoring table above.
+- `confidence`: `sure` or `unsure`, as the reviewer put it before you
+  answered. Omit it when they did not say. Do not infer it from tone.
+- `withheld`: `guess`, `hint` or `reason`, when a `pass` was a guess,
+  followed your hint, or rested on a reason that does not hold. The
+  pass then earns no credit. Omit it otherwise.
+
+Send the first answer to each probe. A second record under the same
+`challenge_id` is kept as a retry and scores nothing.
 
 The tracker stamps `answered_at` itself. Do not send it.
 

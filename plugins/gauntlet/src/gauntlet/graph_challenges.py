@@ -101,6 +101,7 @@ def _impact_prediction(
         type=ChallengeType.IMPACT_PREDICTION,
         knowledge_entry_id=f"graph:{node.qualified_name}",
         difficulty=difficulty,
+        category="dependency",
         prompt=(
             f"If you change `{name}` in `{node.file_path}`, "
             f"what other code is affected? "
@@ -138,6 +139,7 @@ def _dependency_trace(
         type=ChallengeType.DEPENDENCY_TRACE,
         knowledge_entry_id=f"graph:{node.qualified_name}",
         difficulty=difficulty,
+        category="dependency",
         prompt=(
             f"Name the functions or modules that call `{name}`. "
             f"How many callers does it have?"

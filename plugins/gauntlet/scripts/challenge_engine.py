@@ -19,10 +19,19 @@ from gauntlet.challenges import (  # noqa: E402 - path set above
     select_challenge_type,
 )
 from gauntlet.graph import GraphStore  # noqa: E402 - path set above
-from gauntlet.graph_challenges import generate_graph_challenges  # noqa: E402 - path set above
+from gauntlet.graph_challenges import (  # noqa: E402 - path set above
+    generate_graph_challenges,
+)
 from gauntlet.knowledge_store import KnowledgeStore  # noqa: E402 - path set above
-from gauntlet.models import Challenge, DeveloperProgress, Difficulty  # noqa: E402 - path set above
-from gauntlet.problem_bank import filter_problems, load_bank  # noqa: E402 - path set above
+from gauntlet.models import (  # noqa: E402 - path set above
+    Challenge,
+    DeveloperProgress,
+    Difficulty,
+)
+from gauntlet.problem_bank import (  # noqa: E402 - path set above
+    filter_problems,
+    load_bank,
+)
 from gauntlet.progress import ProgressTracker  # noqa: E402 - path set above
 from gauntlet.providers.in_loop import (  # noqa: E402 - path set above
     register_in_loop_provider_if_inside_claude_code,
@@ -94,7 +103,7 @@ def _knowledge_challenge(
     tracker = ProgressTracker(gauntlet_dir)
     progress: DeveloperProgress = tracker.get_or_create(args.developer)
     entry = tracker.select_entry(progress, entries)
-    challenge_type = args.challenge_type or select_challenge_type(progress)
+    challenge_type = args.challenge_type or select_challenge_type(progress, entry.id)
     return generate_challenge(entry, challenge_type), ""
 
 
@@ -163,7 +172,8 @@ def main(argv: list[str] | None = None) -> int:
             for i, opt in enumerate(challenge.options):
                 print(f"  {chr(ord('A') + i)}) {opt}")
         if challenge.hints:
-            print(f"\nHint: {challenge.hints[0]}")
+            # Not printed: an answer given after a hint earns no credit.
+            print("\nA hint is available on request.")
 
     return 0
 

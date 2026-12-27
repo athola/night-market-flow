@@ -54,6 +54,18 @@ can do the previous step unaided. This is the apprenticeship
 fading model: support is withdrawn on purpose as competence grows,
 the opposite of permanent dependence.
 
+### What counts as unaided
+
+Work done with the agent present says little about what the human can
+do alone, and an answer given right after an explanation measures
+reading. Fade on evidence that has neither: work the human did in a
+later session, with no hint and no draft from the agent.
+
+Where the project uses gauntlet, `/gauntlet-progress` already measures
+this for knowledge of the code. An entry marked `holding` was answered
+correctly twice, at least 12 hours apart, with no hint. An entry marked
+`untested` is no reason to fade and no reason to keep helping: ask.
+
 ## Dropping a Tier on Confusion
 
 Borrowed from aviation's "children of the magenta" lesson: when the

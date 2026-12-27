@@ -157,7 +157,7 @@ def generate_challenge_for_files(
     tracker = ProgressTracker(gauntlet_dir)
     progress = tracker.get_or_create(developer_id)
     entry = tracker.select_entry(progress, entries)
-    challenge_type = select_challenge_type(progress)
+    challenge_type = select_challenge_type(progress, entry.id)
     return generate_challenge(entry, challenge_type)
 
 

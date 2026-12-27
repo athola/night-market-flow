@@ -171,7 +171,8 @@ was tested in the actual environment. Research known issues and
 consider edge cases. Capture evidence in a reproducible format and
 confirm that all acceptance criteria are met. The completion statement
 must detail the specific tests run and their results, citing evidence
-for each claim.
+for each claim. It also says how many runs it took to get there, and
+names what was not tested.
 
 ## Supporting Modules
 
@@ -216,6 +217,8 @@ when its evidence exists, whichever way it was recorded.
       response, backed by a real command invocation and its output.
 - [ ] All acceptance criteria are explicitly stated and each has been
       verified by running, not by inspection.
+- [ ] The completion statement names what was not tested, or says that
+      nothing was left out.
 - [ ] Any blocker is documented with the exact failure output and the
       next concrete step to unblock it.
 - [ ] The final response does not contain any "should work", "looks

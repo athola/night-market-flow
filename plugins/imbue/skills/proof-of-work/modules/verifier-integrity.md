@@ -130,6 +130,26 @@ exited 0 on a false contract it reported only as `Not confirmed`, and
 its `diffbehavior` missed a mutant that the test above caught in 0.1 s.
 Measurements: `docs/knowledge-corpus/formal-verification.md`.
 
+## Guard 8: report the first run apart from the last
+
+A check rerun until it is green has answered a different question from
+one that passed the first time. Retries hide flakiness and repair by
+trial, so the report carries both: "passed on the third run, after two
+fixes" or "passed on the first run".
+
+- **One pass of a nondeterministic check is a sample.** Across 60,000
+  agent trajectories, the single-run pass rate moved by 2.2 to 6.0
+  points depending on which run was picked (arXiv 2602.07150). Run such
+  a check several times and give the count.
+- **Say what no check exercised.** Agents saturate the tests they can
+  see while a gap to held-out tests remains (SpecBench, arXiv
+  2605.21384). An untested path is unknown, so list it as untested.
+- **When reviewing your own work, look for the defect.** Asking agents
+  to find the bug instead of judging success cut calibration error by
+  28% to 35% in two of three models (arXiv 2602.06948). They stayed
+  overconfident, so this sharpens a self-check and does not replace an
+  independent one.
+
 ## Progress Tracking
 
 - `proof:verifier-integrity-checked`: the completion check has been
@@ -156,6 +176,7 @@ is real evidence exactly where it pays.
      Fake-resistance: [mutation applied] -> [check went RED: yes/no]
      Independence: [executable / who verified, if high-stakes]
      Passing run: [command + output reference]
+     Runs: [first-run result] / [runs until green]
 ```
 
 ## Reusable verifier techniques

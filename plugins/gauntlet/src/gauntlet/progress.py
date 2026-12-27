@@ -14,7 +14,9 @@ from gauntlet.models import (
     AnswerRecord,
     DeveloperProgress,
     KnowledgeEntry,
+    first_attempts,
 )
+from gauntlet.retention import retention_by_entry
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -26,6 +28,9 @@ _SAFE_RE = re.compile(r"[^a-zA-Z0-9_.-]")
 
 # Category accuracy below this counts as "weak" and gets extra selection weight.
 _WEAK_CATEGORY_ACCURACY_THRESHOLD = 0.5
+
+# Matches the unseen bonus: a lapsed entry is as informative as a new one.
+_DUE_BONUS = 2.0
 
 
 def _sanitize(developer_id: str) -> str:
@@ -94,48 +99,60 @@ class ProgressTracker:
         self,
         progress: DeveloperProgress,
         record: AnswerRecord,
-    ) -> None:
+    ) -> bool:
         """Append a result to history, update streak, and auto-save.
 
-        ``record.answered_at`` is stamped with the current UTC time.
+        ``record.answered_at`` is stamped with the current UTC time. Returns
+        False for a retry of a challenge already answered: it is kept, and
+        changes neither the streak nor any score.
         """
+        is_first = all(r.challenge_id != record.challenge_id for r in progress.history)
         record.answered_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
         progress.history.append(record)
         progress.last_seen[record.knowledge_entry_id] = record.answered_at
 
-        if record.result == "pass":
-            progress.streak += 1
-        else:
-            progress.streak = 0
+        if is_first:
+            progress.streak = progress.streak + 1 if record.earned_credit() else 0
 
         self.save(progress)
+        return is_first
 
     # ------------------------------------------------------------------
     # Selection
     # ------------------------------------------------------------------
 
     def select_entry(
-        self, progress: DeveloperProgress, entries: list[KnowledgeEntry]
+        self,
+        progress: DeveloperProgress,
+        entries: list[KnowledgeEntry],
+        now: datetime.datetime | None = None,
     ) -> KnowledgeEntry:
         """Weighted random selection of the next knowledge entry.
 
         Weight components per entry:
         - Base weight: 1.0
         - Unseen (not in last_seen): +2.0
+        - Due for a retest (see ``gauntlet.retention``): +2.0
         - Weak category (below average accuracy): proportional bonus
         - Untested category (no history for it): +1.5
         """
         weights: list[float] = []
         seen_ids = set(progress.last_seen.keys())
+        now = now or datetime.datetime.now(datetime.timezone.utc)
+        history = tuple(progress.history)
+        retention = retention_by_entry(history)
 
         by_category: dict[str, list] = {}
-        for r in progress.history:
+        for r in first_attempts(history):
             by_category.setdefault(r.category, []).append(r)
 
         for entry in entries:
             w = 1.0
             if entry.id not in seen_ids:
                 w += 2.0
+            standing = retention.get(entry.id)
+            if standing is not None and standing.is_due(now):
+                w += _DUE_BONUS
 
             cat_records = by_category.get(entry.category, [])
             if not cat_records:

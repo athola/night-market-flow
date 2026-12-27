@@ -43,27 +43,48 @@ so no setup step is needed.
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/challenge_engine.py .gauntlet`
    with the source that fits: the default for codebase knowledge, a
    `--source bank --category <name>` for practice problems, or
-   `--source graph` once a graph has been built
+   `--source graph` once a graph has been built. Add
+   `--developer "$(git config user.email)"`, so selection reads the
+   history step 6 writes. Save the JSON to a scratch file, never to
+   `pending_challenge.json`, which belongs to the commit gate
 
-4. **Present challenge**: show the question with context
+4. **Present challenge**: show the question alone. The JSON also holds
+   the answer, its context and a hint. Ask for three things: the
+   answer, the reason for it, and whether the developer is sure or
+   unsure. "I don't know" is a useful answer and beats a guess.
+   Then wait
 
-5. **Evaluate answer**: score the response (pass/partial/fail)
+5. **Judge the reason**: before revealing anything, check that the
+   stated reason supports the answer. If it would fit another option
+   as well, the answer is right for the wrong reason
 
-6. **Record result**: update developer progress and streak
+6. **Score and record**: one command does both. Its first answer to a
+   challenge is the one that counts
 
-7. **On pass**: when the challenge came from the pre-commit gate,
-   score it with the command below, which writes the one-time token
+   ```bash
+   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/answer_evaluator.py \
+     <challenge.json> "<answer>" --record .gauntlet --confidence sure
+   ```
+
+   Add `--withhold guess`, `--withhold hint` or `--withhold reason`
+   when the answer was a guess, followed a hint, or had a reason that
+   does not support it. Leave `--confidence` out if none was stated
+
+7. **For a pre-commit gate challenge**: use the command below instead.
+   It records the answer too, and a pass writes the one-time token
    that releases the commit of the staged files. Under `--gate` the
    script scores `.gauntlet/state/pending_challenge.json` and ignores
-   the file argument. Show next challenge if in session.
+   the file argument. It takes `--confidence` and `--withhold` as well
 
    ```bash
    python3 ${CLAUDE_PLUGIN_ROOT}/scripts/answer_evaluator.py \
      .gauntlet/state/pending_challenge.json "<answer>" --gate
    ```
 
-8. **On fail**: show correct answer with explanation. Present a
-   new challenge.
+8. **On fail**: show the correct answer with its explanation, then
+   present a new challenge. The missed entry comes back for a retest
+   after at least 12 hours, as a different question type unless
+   `--type` is given
 
 ## Scoring
 
@@ -72,14 +93,35 @@ so no setup step is needed.
 | Pass | 1.0 | +1 |
 | Partial | 0.5 | reset |
 | Fail | 0.0 | reset |
+| Pass with credit withheld | 0.0 | reset |
+| Retry of the same challenge | not scored | unchanged |
+
+## Retention
+
+An answer given minutes after the explanation measures reading, so
+only a pass at least 12 hours after the last exposure moves an entry
+forward. `/gauntlet-progress` reports where each entry stands:
+
+| Status | Meaning | Comes back |
+|--------|---------|------------|
+| untested | Never asked. Says nothing about strength | Favored in selection |
+| open | Last scored answer earned no credit | 12 hours after last exposure |
+| retesting | One cold pass | 7 days later |
+| holding | Two or more cold passes | 30 days later |
+
+The evidence for this, and its limits, are in
+`docs/adr/0035-knowledge-is-measured-cold.md`.
 
 ## Exit Criteria
 
 - [ ] `.gauntlet/knowledge.json` exists and is readable before a
   challenge is generated; if missing, the skill surfaces the error
   and suggests running `gauntlet:extract`
-- [ ] Each challenge attempt results in a score (1.0/0.5/0.0) written
-  to the developer's progress store and a streak update applied
+- [ ] Each answer appears in `.gauntlet/progress/<developer>.json`,
+  written by `answer_evaluator.py`, with credit withheld for a guess,
+  a hint or an unsupported reason
+- [ ] No hint or answer is shown before the first answer is given,
+  unless the developer asks for a hint
 - [ ] `.gauntlet/state/pending_challenge.json` is evaluated before
   generating a new challenge when it exists; the file is removed
   or updated after evaluation

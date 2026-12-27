@@ -271,3 +271,27 @@ class TestConsumersWired:
         assert "## Exit Criteria" in text
         head = text.split("## Exit Criteria", 1)[1]
         assert head.count("- [ ]") >= 3
+
+
+class TestProbesUseTheSharedScoringRules:
+    """Feature: a probe is scored the way a gauntlet challenge is (ADR-0035)."""
+
+    @pytest.mark.unit
+    def test_the_documented_fields_are_ones_the_record_accepts(self) -> None:
+        """
+        Scenario: The module and the record schema agree
+        Given the fields the module tells a reviewer to send
+        Then gauntlet's AnswerRecord defines each of them
+        """
+        text = _read(MODULE)
+        models = _read(GAUNTLET_PROGRESS.with_name("models.py"))
+        for field in ("confidence", "withheld"):
+            assert f"- `{field}`:" in text
+            assert f"    {field}: " in models
+
+    @pytest.mark.unit
+    def test_null_accuracy_is_explained(self) -> None:
+        """
+        Scenario: An untested category is not read as a weak one
+        """
+        assert "`null` means nobody has asked" in _read(MODULE)

@@ -57,7 +57,7 @@ active recall and spaced repetition.
 |---------|-------------|
 | `/gauntlet` | 5-question challenge session |
 | `/gauntlet-extract` | Rebuild knowledge base |
-| `/gauntlet-progress` | Show accuracy stats and streak |
+| `/gauntlet-progress` | Show accuracy, retests due, and what is untested |
 | `/gauntlet-onboard` | Guided 5-stage onboarding path |
 | `/gauntlet-curate` | Add a knowledge annotation |
 | `/gauntlet-graph` | Build, search, and query the code knowledge graph |
@@ -132,7 +132,8 @@ The plugin uses a three-layer design:
 4. **Challenge engine** (active recall): generates six exercise
    types (multiple choice, code completion, trace, explain-why,
    spot-the-bug, dependency map) from the knowledge base.
-   Adaptive weighting targets weak categories and unseen entries.
+   Adaptive weighting targets weak categories, unseen entries, and
+   entries due for a retest.
 5. **Integration points** (habit formation): a pre-commit hook
    gates commits behind a challenge, slash commands run on-demand
    sessions, skills support guided onboarding, and an agent query
@@ -198,6 +199,10 @@ python3 scripts/challenge_engine.py .gauntlet/ --developer you@example.com
 # Score an answer
 python3 scripts/answer_evaluator.py challenge.json "my answer"
 
+# Score an answer and record it for later selection
+python3 scripts/answer_evaluator.py challenge.json "my answer" \
+  --record .gauntlet/ --developer you@example.com --confidence sure
+
 # Show progress stats
 python3 scripts/progress_tracker.py .gauntlet/ --developer you@example.com
 
@@ -212,4 +217,28 @@ python3 scripts/progress_tracker.py .gauntlet/ --developer you@example.com \
 challenge loop reads, so its answers steer later challenge selection.
 `/pr-review --interactive` uses it to record comprehension probes
 raised during code review. The tracker stamps `answered_at`, so
-callers omit it.
+callers omit it. A record may also carry `confidence` (`sure` or
+`unsure`) and `withheld` (`guess`, `hint` or `reason`), which gives a
+right answer no credit.
+
+With `--format json`, a category or an accuracy with no answers behind
+it is `null`, never `0.0`.
+
+## How Progress Is Measured
+
+- **The first answer counts.** A retry of the same challenge is kept in
+  the history and changes no score.
+- **Unearned passes earn nothing.** That covers a guess, an answer that
+  followed a hint, and a right answer whose reason does not support it.
+- **Only a cold pass advances an entry**, at least 12 hours after the
+  last exposure. It is retested after 7 days, then every 30 days once
+  two cold passes hold.
+- **A knowledge entry is not asked as the same type twice running.**
+  `--type` overrides this, and it does not cover bank or graph
+  challenges, which have no entry to vary.
+- **Untested is its own state.** It is never shown as 0%.
+
+[ADR-0035](../../docs/adr/0035-knowledge-is-measured-cold.md) records
+the evidence for each rule. The intervals are a convenience: no study
+found there supports these exact numbers. Whether any of this improves
+retention in a codebase has not been measured.
