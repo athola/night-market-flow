@@ -98,6 +98,12 @@ If any step produces **FAIL**, the command reports all failures and exits
 with non-zero status. When called from `/fix-pr`, it halts before Step 6
 (Complete / Gate 3). Pass `--skip-validate` to `/fix-pr` to bypass.
 
+INCONCLUSIVE means the step reached no result: the command ran no test,
+timed out, or its tool is missing. Read the output for the count, because
+`cargo test <name>` exits 0 when the name matches nothing. Never count it
+as PASS, and give the reason in the evidence column. A revert-test that
+ran no test has not shown its guard is genuine.
+
 ## Output Format
 
 ```markdown
