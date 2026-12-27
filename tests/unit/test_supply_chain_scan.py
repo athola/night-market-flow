@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -487,3 +488,48 @@ class TestWhereCompromisesActuallyLand:
         )
         blocklist = {"Bad_Pkg": SAMPLE_BLOCKLIST["badpkg"]}
         assert len(scan_lockfiles(tmp_path, blocklist)) == 1
+
+
+class TestStaleBlocklist:
+    """A blocklist nobody updates passes everything published since."""
+
+    @staticmethod
+    def _root(tmp_path: Path, meta: dict) -> Path:
+        path = tmp_path / "plugins/leyline/skills/supply-chain-advisory"
+        path.mkdir(parents=True)
+        entry = {"versions": ["9"], "severity": "critical", "description": "bad"}
+        (path / "known-bad-versions.json").write_text(
+            json.dumps({"_meta": meta, "badpkg": [entry]})
+        )
+        return tmp_path
+
+    @pytest.mark.parametrize(
+        ("meta", "expected"),
+        [
+            ({"last_updated": "2026-01-01"}, "115 days"),
+            ({}, "no last_updated"),
+            ({"last_updated": "soon"}, "no last_updated"),
+        ],
+        ids=["old", "missing", "unreadable"],
+    )
+    def test_an_old_or_undated_list_is_named(
+        self, tmp_path: Path, meta: dict, expected: str
+    ) -> None:
+        root = self._root(tmp_path, meta)
+        assert expected in _mod.staleness(root, date(2026, 4, 26))
+
+    def test_a_recent_list_is_quiet(self, tmp_path: Path) -> None:
+        root = self._root(tmp_path, {"last_updated": "2026-01-01"})
+        assert _mod.staleness(root, date(2026, 3, 1)) == ""
+
+    def test_age_warns_and_does_not_fail(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A gate that fails on a calendar date breaks work that changed nothing."""
+        root = self._root(tmp_path, {"last_updated": "2020-01-01"})
+        monkeypatch.setattr(_mod, "__file__", str(root / "scripts" / "x.py"))
+        assert _mod.main() == 0
+        assert "WARNING" in capsys.readouterr().out

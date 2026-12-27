@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Known compromised PyPI package versions. Used by supply-chain-advisory skill and SessionStart hook.",
-    "last_updated": "2026-03-27",
+    "last_updated": "2026-12-27",
     "format": "package_name -> list of { versions, date, description, indicators, source }"
   },
   "litellm": [
@@ -11,6 +11,36 @@
       "description": "Compromised maintainer credentials via Trivy supply chain attack. Credential stealer harvesting env vars, SSH keys, cloud credentials, k8s tokens, db passwords.",
       "indicators": ["litellm_init.pth", "modified proxy_server.py"],
       "source": "https://docs.litellm.ai/blog/security-update-march-2026",
+      "severity": "critical"
+    }
+  ],
+  "lightning": [
+    {
+      "versions": ["2.6.2", "2.6.3"],
+      "date": "2026-04-30",
+      "description": "Malicious release (CVE-2026-44484, GHSA-w37p-236h-pfx3).",
+      "indicators": [],
+      "source": "https://osv.dev/vulnerability/MAL-2026-3201",
+      "severity": "critical"
+    }
+  ],
+  "mistralai": [
+    {
+      "versions": ["2.4.6"],
+      "date": "2026-05-12",
+      "description": "Malicious release (GHSA-wx9m-wx4f-4cmg).",
+      "indicators": [],
+      "source": "https://osv.dev/vulnerability/MAL-2026-3608",
+      "severity": "critical"
+    }
+  ],
+  "guardrails-ai": [
+    {
+      "versions": ["0.10.1"],
+      "date": "2026-05-12",
+      "description": "Malicious release (CVE-2026-45758, GHSA-xmpw-2vmm-p4p6).",
+      "indicators": [],
+      "source": "https://osv.dev/vulnerability/MAL-2026-3607",
       "severity": "critical"
     }
   ]

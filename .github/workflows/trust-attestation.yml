@@ -6,15 +6,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
-  attestations: write
 
 jobs:
   attest:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      attestations: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"

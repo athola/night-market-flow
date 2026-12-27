@@ -13,6 +13,9 @@ on:
       - 'plugins/scribe/data/languages/*.yaml'
       - 'plugins/scribe/src/scribe/**'
 
+permissions:
+  contents: read
+
 jobs:
   slop-check:
     runs-on: ubuntu-latest
@@ -22,6 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0  # the ratchet needs the merge base with the target branch
 
       - name: Set up Python

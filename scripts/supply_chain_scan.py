@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 
@@ -22,9 +23,29 @@ class BlocklistMissingError(RuntimeError):
     """
 
 
+BLOCKLIST = "plugins/leyline/skills/supply-chain-advisory/known-bad-versions.json"
+
+#: Days before the list is called stale. It once went nine months untouched
+#: and missed three packages in that time.
+STALE_AFTER_DAYS = 90
+
+
+def staleness(root: Path, today: date) -> str:
+    """Return why the list may be out of date, or "" when it is recent."""
+    meta = json.loads((root / BLOCKLIST).read_text()).get("_meta", {})
+    try:
+        updated = date.fromisoformat(meta.get("last_updated", ""))
+    except ValueError:
+        return "the blocklist has no last_updated date"
+    age = (today - updated).days
+    if age <= STALE_AFTER_DAYS:
+        return ""
+    return f"the blocklist was last updated {age} days ago"
+
+
 def load_blocklist(root: Path) -> dict:
     """Load the known-bad-versions blocklist."""
-    path = root / "plugins/leyline/skills/supply-chain-advisory/known-bad-versions.json"
+    path = root / BLOCKLIST
     if not path.exists():
         raise BlocklistMissingError(path)
     data = json.loads(path.read_text())
@@ -130,6 +151,12 @@ def main() -> int:
         return 1
 
     exit_code = 0
+
+    # A warning only: failing on a calendar date would break a change that
+    # touched nothing here.
+    stale = staleness(root, datetime.now(timezone.utc).date())
+    if stale:
+        print(f"  WARNING: {stale}, so newer compromises are not checked.")
 
     print(">>> Checking lockfiles against known-bad versions blocklist...")
     lockfile_findings = scan_lockfiles(root, blocklist)

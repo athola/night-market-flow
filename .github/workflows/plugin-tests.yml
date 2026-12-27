@@ -63,6 +63,9 @@ concurrency:
   group: plugin-tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   discover:
     name: discover plugin suites
@@ -72,6 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           # The pull request's base commit must be local to diff against it.
           fetch-depth: 0
 
@@ -124,6 +128,8 @@ jobs:
         plugin: ${{ fromJSON(needs.discover.outputs.plugins) }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v7.1.0

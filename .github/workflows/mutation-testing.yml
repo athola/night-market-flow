@@ -11,6 +11,9 @@ on:
     # Weekly on Sundays at midnight
     - cron: '0 0 * * 0'
 
+permissions:
+  contents: read
+
 jobs:
   mutation-test:
     runs-on: ubuntu-latest
@@ -28,6 +31,8 @@ jobs:
           fi
 
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v7.1.0

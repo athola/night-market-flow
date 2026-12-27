@@ -51,6 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           sparse-checkout: plugins/herald/scripts
 
       - name: Hold the release for the pause window
@@ -80,6 +81,8 @@ jobs:
       agent_count: ${{ steps.build.outputs.agent_count }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v7.1.0
         with:
