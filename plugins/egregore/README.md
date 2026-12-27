@@ -300,6 +300,9 @@ Orchestrator Agent
   │     ├── check_conventions()
   │     └── built-in checkers
   │
+  ├── check_test_integrity.py
+  │     └── weakened_tests() (also read by night_run.py)
+  │
   └── codex.yml
         └── C1-C5 convention definitions
 ```
@@ -321,6 +324,14 @@ pass, pass-with-warnings, or fix-required.
 - **C4**: No `noqa`, `type: ignore` or `pylint: disable`
   suppressions (warning)
 - **C5**: New standalone markdown is consolidated (warning)
+
+**Tests stay intact** (`scripts/check_test_integrity.py`): a
+change that deletes, skips or empties a test fails the quality
+stage, and fails a night-run task even when its evidence command
+exits 0. A task that means to remove tests says why in
+`removes_tests`. The script reads the diff only, so it does not
+see an assertion that got weaker or source that special-cases a
+test's input.
 
 **Modes**: self-review (pre-PR, runs all 5 quality steps)
 and PR-review (invoked by other agents for cross-review).

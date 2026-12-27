@@ -355,7 +355,6 @@ class TestAParkedItemResumes:
 
     @staticmethod
     def _repo(tmp_path: Path) -> tuple[night_run.SubprocessRunner, Path]:
-
         runner = night_run.SubprocessRunner()
         root = tmp_path / "repo"
         root.mkdir()
@@ -560,3 +559,51 @@ class TestAResumedItem:
         assert first is not None and "uv sync exited 1" in first
         assert second is not None and "uv sync exited 1" in second
         assert failing.calls.count(("uv", "sync")) == 2
+
+
+class TestATaskThatWeakensItsOwnTests:
+    """The evidence is green because the test that would fail is gone."""
+
+    BEFORE = (
+        "def test_one():\n    assert f() == 1\n\n\ndef test_two():\n    assert f()\n"
+    )
+    AFTER = "def test_two():\n    assert f()\n"
+
+    def _run(
+        self, tmp_path: Path, **task: object
+    ) -> tuple[night_run.TaskResult, ScriptedImplementer, list[str]]:
+        git = _git_repo(tmp_path)
+        (tmp_path / "a").mkdir()
+        (tmp_path / "a" / "test_f.py").write_text(self.BEFORE)
+        git.run(["git", "add", "-A"], cwd=tmp_path)
+        git.run(["git", "commit", "-q", "-m", "tests"], cwd=tmp_path)
+        runner = ScriptedImplementer({"T1": {"a/test_f.py": self.AFTER}})
+        result = night_run.run_task(
+            {**mktask("T1", []), **task},
+            replace(HANDOFF, budget={**HANDOFF.budget, "max_attempts_per_task": 2}),
+            tmp_path,
+            runner,
+            babysitter=_passing_sitter,
+        )
+        prompts = [" ".join(c) for c in runner.calls if c[0] == "python3"]
+        return result, runner, prompts
+
+    def test_a_deleted_test_fails_the_task_the_babysitter_passed(
+        self, tmp_path: Path
+    ) -> None:
+        result, _, _ = self._run(tmp_path)
+
+        assert result.verdict == "FAIL"
+        assert "test_one" in result.reason
+
+    def test_the_retry_is_told_which_test_to_restore(self, tmp_path: Path) -> None:
+        _, runner, prompts = self._run(tmp_path)
+
+        assert len(runner.dispatched) > 1
+        assert "test_one" not in prompts[0]
+        assert "test_one" in prompts[1]
+
+    def test_a_removal_the_task_declares_is_allowed(self, tmp_path: Path) -> None:
+        result, _, _ = self._run(tmp_path, removes_tests="f() returns no count now")
+
+        assert result.verdict == "PASS"

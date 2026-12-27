@@ -252,3 +252,29 @@ class TestBoundariesArePinned:
         assert final.verdict == "FAIL"
         assert not final.reason.startswith("babysitter passed it")
         assert final.reason == red.why
+
+
+class TestAWeakenedSuiteIsNotEvidence:
+    """A green exit from a suite the change gutted proves nothing."""
+
+    GREEN = verdict.Objective(ok=True, why="")
+    WEAKENED = ("tests/test_f.py: removes test_one",)
+
+    def test_green_and_a_babysitter_pass_still_fail(self) -> None:
+        objective = verdict.require_intact_tests(self.GREEN, self.WEAKENED)
+        final = verdict.reconcile("PASS", objective)
+        assert final.verdict == "FAIL"
+        assert "removes test_one" in final.reason
+
+    def test_a_red_exit_keeps_its_own_reason_too(self) -> None:
+        red = verdict.Objective(ok=False, why="expected a pass, exit code was 1")
+        why = verdict.require_intact_tests(red, self.WEAKENED).why
+        assert "removes test_one" in why
+        assert "exit code was 1" in why
+
+    def test_a_blocked_check_stays_blocked(self) -> None:
+        blocked = verdict.Objective(ok=False, why="never ran", blocking=True)
+        assert verdict.require_intact_tests(blocked, self.WEAKENED) is blocked
+
+    def test_an_intact_suite_passes(self) -> None:
+        assert verdict.require_intact_tests(self.GREEN, ()) is self.GREEN

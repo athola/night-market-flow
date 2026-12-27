@@ -77,14 +77,27 @@ When mode is "self-review":
    ```
 
    If it exits 0 and lists files, the branch only deletes
-   files. No convention reads a deleted file, so record "pass"
-   with `why` set to "deletions only, 0 files checked" and
-   continue. If it exits nonzero, `<base>` is wrong: correct it
+   files. No convention reads a deleted file, so the verdict of
+   this check is "deletions only, 0 files checked" and step 2
+   decides. If it exits nonzero, `<base>` is wrong: correct it
    and rerun step 1. If it exits 0 and lists nothing, the
    branch has no changes, which is not a pass.
-2. Invoke mapped skills on the changed files
-3. Collect all findings
-4. Calculate verdict
+2. Check that the branch did not weaken its own tests:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_test_integrity.py" \
+     --base <base>
+   ```
+
+   Exit 1 is fix-required: `weakened` names each test the branch
+   deletes, skips or empties. Restore them. When the work item
+   itself asks for the removal, pass its own words with
+   `--declared "<reason>"` and record them in `why`. A reason
+   that appears only in the branch's commits is not a
+   declaration. Exit 2 is never a pass.
+3. Invoke mapped skills on the changed files
+4. Collect all findings
+5. Calculate verdict
 
 ### Auto-Fix Loop
 
@@ -166,8 +179,11 @@ When mode is "pr-review":
 1. Fetch PR diff: `gh pr diff <number> --name-only`
 2. Pipe that list into `conventions.py --step code-review -`
 3. Read the findings from its JSON output
-4. Invoke `pensive:unified-review` on the diff
-5. Collect all findings
+4. Pipe `gh pr diff <number>` into
+   `check_test_integrity.py --diff -`. Each entry in `weakened`
+   is a blocking finding unless the linked issue asks for it
+5. Invoke `pensive:unified-review` on the diff
+6. Collect all findings
 
 ### Posting Reviews
 
@@ -218,6 +234,8 @@ accordingly before running checks.
 - [ ] `conventions.py --step <step>` ran and its exit code and
       JSON verdict are recorded, with `files_checked` above 0, or
       the deletion list that explains "no files to check"
+- [ ] `check_test_integrity.py` exited 0, or its `weakened` list is
+      in the findings
 - [ ] All mapped skills invoked
 - [ ] Verdict calculated and recorded in manifest
 - [ ] For PR-review: GitHub review posted

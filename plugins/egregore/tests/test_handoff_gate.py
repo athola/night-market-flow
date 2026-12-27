@@ -1293,3 +1293,28 @@ class TestPlanFallbackIsARealBool:
         )
         result = gate.check_item(write_item(tmp_path, **{"handoff.md": handoff}))
         assert result.state == "READY", result.problems
+
+
+class TestADeclaredTestRemovalStatesItsReason:
+    """``removes_tests`` turns off a check, so it cannot be a bare flag."""
+
+    @staticmethod
+    def _tasks(value: str) -> str:
+        return GOOD_TASKS.replace(
+            "    title: Attribute timeouts in the failure classifier\n",
+            "    title: Attribute timeouts in the failure classifier\n"
+            f"    removes_tests: {value}\n",
+        )
+
+    @pytest.mark.parametrize("value", ["true", '""', '"  "', "[test_a]", "1"])
+    def test_a_declaration_without_a_reason_is_refused(
+        self, tmp_path: Path, value: str
+    ) -> None:
+        item = write_item(tmp_path, **{"tasks.md": self._tasks(value)})
+        result = gate.check_item(item)
+        assert result.state == "INCOHERENT"
+        assert any("removes_tests" in p for p in result.problems)
+
+    def test_a_reason_is_accepted(self, tmp_path: Path) -> None:
+        item = write_item(tmp_path, **{"tasks.md": self._tasks('"the parser is gone"')})
+        assert gate.check_item(item).state == "READY"

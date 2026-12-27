@@ -19,6 +19,9 @@ tasks:
     title: The smallest change that turns T1 green
     files: [path/to/source.py]
     change: What to change.
+    # Only when this task means to delete or skip a test. Without it, a
+    # change that does so fails however green the evidence is.
+    # removes_tests: "total() is gone, see issue 12"
     evidence:
       command: uv run pytest path/to/test_file.py::test_name -q
       expect: pass

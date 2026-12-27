@@ -501,6 +501,12 @@ def _check_tasks(
                 f"task {tid} declares expect: fail with no evidence.match; "
                 "a nonzero exit alone includes a check that never ran"
             )
+        removes = task.get("removes_tests")
+        if removes is not None and not (isinstance(removes, str) and removes.strip()):
+            problems.append(
+                f"task {tid} declares removes_tests with no reason; say why the "
+                "tests go, because this turns off the check that they stay"
+            )
         for dep in task.get("depends_on") or []:
             if dep not in task_ids:
                 problems.append(f"task {tid} depends on unknown task {dep!r}")

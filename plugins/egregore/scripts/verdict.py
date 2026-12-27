@@ -24,6 +24,12 @@ wording of the reason and whether ``dissent`` is set, and the evidence
 selects the verdict. ``reconcile`` is written in that shape so the rule
 is legible from the control flow rather than from this paragraph.
 
+**A green suite the change weakened is not green.** An implementer whose
+task allows it to edit a test file can delete the test that fails. The
+babysitter's objection to that was recorded as dissent and overruled by
+the exit code the deletion produced. :func:`require_intact_tests` reads
+the diff instead, and only the task itself can declare a removal.
+
 **A check that was supposed to fail and did not is blocking.** This is
 Guard 2 of ``Skill(imbue:proof-of-work)`` module ``verifier-integrity``:
 a check proven able to go red is the only kind whose green means
@@ -32,7 +38,7 @@ anything. Nothing downstream may proceed on an unproven guard.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -129,6 +135,22 @@ def objective_check(
         )
 
     return Objective(ok=True, why="")
+
+
+def require_intact_tests(objective: Objective, weakened: Sequence[str]) -> Objective:
+    """Fail an objective whose suite the change itself weakened.
+
+    ``weakened`` is what ``check_test_integrity`` found in the diff. A
+    blocking objective is returned as it is, because no retry can fix it.
+    """
+    if not weakened or objective.blocking:
+        return objective
+    why = (
+        "the change weakens the tests that judge it, so their result proves "
+        f"nothing: {'; '.join(weakened)}. Restore them. Only the task can "
+        "declare a removal, in `removes_tests`."
+    )
+    return Objective(ok=False, why=f"{why} {objective.why}".strip())
 
 
 def reconcile(

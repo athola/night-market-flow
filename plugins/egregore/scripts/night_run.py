@@ -68,6 +68,7 @@ import scope
 import verdict as verdict_mod
 import window as window_mod
 import worktree_git as wt
+from check_test_integrity import weakened_tests
 from worktree_git import Completed, GitFailed, Runner
 
 #: Marker the delegation executor emits when no provider answered.
@@ -320,6 +321,11 @@ def _judge_attempt(
         timeout=_command_timeout(handoff),
     )
     _raise_if_usage_limited(observed)
+    diff = wt.review_diff(runner, workdir)
+    # The handoff was written before the implementer started, so a reason
+    # there is the author's. One in the diff would be the implementer's.
+    declared = str(task.get("removes_tests") or "").strip()
+    weakened = [] if declared else weakened_tests(diff)
     objective = verdict_mod.objective_check(
         evidence,
         exit_code=observed.returncode,
@@ -328,15 +334,20 @@ def _judge_attempt(
         cap=int(handoff.scope.get("max_diff_lines", 200)),
         implementer_output=implementer_output,
     )
+    objective = verdict_mod.require_intact_tests(objective, weakened)
     if objective.blocking:
         return observed, verdict_mod.reconcile("BLOCKED", objective), None
     sitter_verdict, sitter_reason, next_instruction = babysitter(
         task=task,
-        diff=wt.review_diff(runner, workdir),
+        diff=diff,
         test_output=observed.output,
         test_exit=observed.returncode,
     )
     final = verdict_mod.reconcile(sitter_verdict, objective, sitter_reason)
+    if weakened and final.verdict == "FAIL":
+        # A babysitter that passed the change has nothing to correct, and
+        # the next attempt would start from the same weakened tests.
+        next_instruction = f"{objective.why}\n{next_instruction or ''}".strip()
     return observed, final, next_instruction
 
 
