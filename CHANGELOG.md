@@ -22,6 +22,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and names what was not tested. `assisted-mastery` fades help on
   unaided work from a later session.
 
+- **imbue**: `vow_no_hook_bypass.py` flags a git command that turns the
+  hooks off, such as `git commit --no-verify` (ADR-0036).
+- **egregore**: a change that removes tests or assertions fails its
+  objective check unless the task declares `removes_tests`.
+- **abstract**: `hook_validator.py` rejects a handler that cannot run (an
+  unknown type, an empty command, a text timeout) and names a misspelled
+  field. `validate_plugin.py` runs the same checks.
+- **CI**: the lockfile scan runs in the security workflow and warns when
+  its blocklist is over 90 days old. `lightning`, `mistralai` and
+  `guardrails-ai` releases are on the list.
+
 ### Changed
 
 - **gauntlet**: only the first answer to a challenge is scored, so an
@@ -31,8 +42,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **sanctum**: `/pr-review --interactive` records confidence and
   withheld credit with each probe.
 
+- **abstract**: `/create-skill`, `/create-hook` and `/create-command` ask
+  for a behavior that fails, where a missing file used to count as RED, and
+  look for something to extend first. The pressure-testing module tells
+  authors to hide that it is a test and to run a control.
+- **minister**, **parseltongue**: a release gate with no evidence is
+  "missing", not a pass. A speedup is compared with run-to-run spread.
+- **CI**: every workflow states a read-only token scope, the jobs that
+  write ask for it, and no checkout leaves the token on disk.
+- The `markitdown-mcp` server is pinned to a version.
+
 ### Fixed
 
+- **conserve**: the permission hook no longer approves commands that print
+  secrets, and judges the words the shell passes.
+- **memory-palace**: enabling and disabling keeps the user's settings.
+- **leyline**: the suppression guard no longer points agents at the config
+  file, and recognizes more ways to silence a tool.
+- **imbue**: the package guard reads `npm -g install`, `bun`, `uvx`,
+  `pnpm dlx`, `pipx run` and split lines, and no longer reads commit
+  messages and heredoc text as commands.
+- **gauntlet**, **egregore**: state files are replaced in one rename, so a
+  killed process cannot leave a truncated one.
 - **gauntlet**: the challenge loop records its answers. No command did,
   so adaptive selection had no history to adapt to.
 - **gauntlet**: an untested category reads as untested instead of 0%,
