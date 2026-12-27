@@ -37,6 +37,10 @@ requirement, not a restatement of the implementation.
 - Cross-check the spec with an independent signal: a differential
   example, a second phrasing of the requirement, or human review. The
   higher the blast radius, the more this matters.
+- Name a wrong implementation the criterion would reject. If you cannot,
+  the criterion says nothing, however cleanly it passes. In one
+  reproduced Dafny pipeline 99.1% of samples verified and 94.7% stated
+  no postcondition at all (arXiv 2611.05590).
 - Watch for the tautology: a test derived from the implementation
   ("assert the function returns what the function returns") verifies
   nothing. The check must be derivable from the requirement without
@@ -150,6 +154,31 @@ fixes" or "passed on the first run".
   overconfident, so this sharpens a self-check and does not replace an
   independent one.
 
+## Guard 9: tell no result apart from a result
+
+A command that ran no test, timed out or could not start has said
+nothing about the code. Report that as no result, never as a pass and
+never as a failure. Proof checkers keep the cases apart: Rattle's checker
+exits 0 for accepted, 1 for refused and 3 for a limit it met.
+
+- **Count what ran.** `cargo test <typo>` runs zero tests and exits 0.
+  So do `go test -run <typo>`, `jest --passWithNoTests`, and a pytest run
+  that skips every test. `node --test` with a name pattern that matches
+  nothing reports the file as one passing test, so the count can lie too.
+  Assert on text only a real run prints, such as the test's own name.
+- **Take the verdict from a fresh run.** Go prints `(cached)` when it
+  replays an old result, and `-count=1` turns that off. Reusing pipeline
+  stages by their declared dependencies reused a stale one in 3.3% of
+  38,083 commits (arXiv 2610.27672).
+- **List what the result takes on trust.** Name each skipped test, mocked
+  service and waived check beside the verdict, or say there are none.
+  Rocq's `Print Assumptions` does this for a proof.
+- **A hang is worth one retry with a changed cause.** The change may have
+  introduced it. Raising the limit until it passes is Guard 8's problem.
+
+Egregore's night run applies this in
+`plugins/egregore/scripts/verdict.py`, function `no_result`.
+
 ## Progress Tracking
 
 - `proof:verifier-integrity-checked`: the completion check has been
@@ -177,6 +206,8 @@ is real evidence exactly where it pays.
      Independence: [executable / who verified, if high-stakes]
      Passing run: [command + output reference]
      Runs: [first-run result] / [runs until green]
+     Ran: [how many tests or cases executed]
+     Rests on: [skips, mocks, waived checks, or "none"]
 ```
 
 ## Reusable verifier techniques
