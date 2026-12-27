@@ -85,6 +85,17 @@ cheap, fake-resistant verifier that fits an agent loop today. See
 states are unrepresentable (`prefer-invariants-over-fallbacks`) is the
 same move at compile time.
 
+Apply Guard 2 to the search as well as to the check. A fuzzer that finds
+nothing and a fuzzer that cannot see print the same line. Plant a bug in
+the target, confirm the run reports it, and report how much of the target
+ran. `Skill(pensive:bug-review-playbook)` module `fuzz-harness.md` has
+the steps.
+
+Two properties need no expected answers. Inputs that mean the same must
+get the same verdict, and an imitation must agree with the program it
+imitates. Rewriting one denied shell command forty ways showed what each
+guard here missed (`tests/test_guard_command_forms.py`).
+
 ## Guard 5: repair from the verifier's localized feedback
 
 When a real check fails, the error is high-value context. Feed the

@@ -11,7 +11,7 @@ details follow in the next section.
 
 ## API Inventory
 
-The ecosystem includes 136 CLI commands, 202 modular
+The ecosystem includes 136 CLI commands, 203 modular
 skills, 58 specialized agents, and 13 Python packages
 with public APIs. We also maintain 59 executable hooks.
 
@@ -21,7 +21,7 @@ with public APIs. We also maintain 59 executable hooks.
 | archetypes | 2.0.0 | 0 | 15 | 0 | No | - |
 | attune | 2.0.0 | 11 | 14 | 2 | No | - |
 | cartograph | 2.0.0 | 1 | 7 | 1 | No | - |
-| conjure | 2.0.0 | 0 | 11 | 0 | No | quota-tracker, usage-logger, delegator |
+| conjure | 2.0.0 | 0 | 12 | 0 | No | quota-tracker, usage-logger, delegator |
 | conserve | 2.0.0 | 6 | 12 | 5 | No | - |
 | egregore | 2.0.0 | 5 | 4 | 2 | No | - |
 | gauntlet | 2.0.0 | 6 | 7 | 1 | Yes | - |

@@ -34,6 +34,10 @@ estimated_tokens: 200
     assert the property and fuzz inputs instead of pinning a few
     hand-picked cases. Property-based tests cover cases you did not
     enumerate and resist the "passes but does not test" failure.
+    Hypothesis loads its `ci` profile when it sees a CI environment
+    (fixed seed, no deadline, no database), so CI does not search. Pin
+    each input that once failed with `@example`, and let the random
+    search run locally.
 12. **Prove the test can fail** - A test that stays green when the
     behavior breaks is not evidence. Break the behavior on purpose
     (revert/mutation) and confirm the test goes red. See

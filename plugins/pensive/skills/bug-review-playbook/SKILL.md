@@ -29,6 +29,7 @@ modules:
 - modules/change-lenses.md
 - modules/defect-documentation.md
 - modules/fix-preparation.md
+- modules/fuzz-harness.md
 - modules/language-detection.md
 ---
 
@@ -70,6 +71,8 @@ Load additional context as needed:
 - **Language Detection**: `@include modules/language-detection.md` - Manifest heuristics, expertise framing, version constraints
 - **Defect Documentation**: `@include modules/defect-documentation.md` - Severity classification, root cause analysis, static analyzers
 - **Fix Preparation**: `@include modules/fix-preparation.md` - Minimal patches, idiomatic patterns, test coverage
+- **Fuzz Harness**: `@include modules/fuzz-harness.md` -
+  Planted bugs, reach, sanitizer options, triage of false crashes
 
 ## Workflow
 
@@ -87,7 +90,7 @@ Note version constraints (MSRV, Python versions, Node engines).
 
 Identify reproduction methods:
 - Unit/integration test suites
-- Fuzzing tools
+- Fuzzing tools (`modules/fuzz-harness.md`, for a parser or a guard)
 - Manual reproduction commands
 
 Document exact commands:

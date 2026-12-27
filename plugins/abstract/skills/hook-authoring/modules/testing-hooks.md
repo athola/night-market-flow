@@ -52,6 +52,23 @@ async def test_graceful_failure():
     assert result is None
 ```
 
+### A Crash Looks Like Consent
+
+A command hook that raises exits 1, and Claude Code continues without it.
+One that wraps `main` in `except Exception` exits 0. A guard that crashed
+on some input and a guard that approved it look the same, so test that
+hostile text gets a decision, and do not stop at the exit code.
+
+Text worth a test: half an emoji (`"\ud83d"`, which Python cannot write
+as UTF-8), a null byte in a path, a 300-character file name, and a
+transcript cut in the middle of a line. In this repository
+`make fuzz-hooks ONLY=<path>` searches for more, and reports exceptions a
+broad handler swallowed.
+
+A guard on shell commands also needs every spelling of the command:
+quoted, in `$(...)`, after `if`, in `eval`. Parse it with a vendored copy
+of `leyline.shell_command` instead of matching the raw string.
+
 ## Security Test Checklist
 
 - [ ] API keys redacted from logs

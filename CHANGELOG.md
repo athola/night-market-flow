@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `make fuzz-hooks` runs every registered Python hook on varied payloads
+  and reports crashes, including those a broad handler hides. It exits 2
+  when it misses a planted bug. Saved inputs replay in the root test suite
+  (ADR-0039).
+- **pensive**: `bug-review-playbook` has a `fuzz-harness` module on making
+  bugs visible, measuring reach, and sorting real crashes from false ones.
 - **gauntlet**: entries come back for a retest. A pass counts toward
   `holding` only when it comes 12 hours or more after the last exposure,
   and a knowledge entry is not asked as the same type twice running.
@@ -75,6 +81,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **imbue**: the package guard reads commands with the shared shell parser.
+  It missed an install inside `eval`, `if`, `for`, a brace group, a
+  function, or behind a quoted name, and it denied `pip install $PKG`.
+- **leyline**: the commit detector finds a commit in backticks, in a
+  substitution, in a function or `case` arm, and after a redirection. A
+  quoted `&&` in a heredoc message no longer ends the message, which hid
+  emoji from the commit guard. Text in a `cat <<EOF` document is not a
+  command.
+- **imbue**: the Iron Law audit takes commit order from git. A clock that
+  stepped back between two commits reversed its verdict.
+- **memory-palace**: a page, query or prompt cut inside an emoji is stored.
+  It crashed the hook and the capture was lost.
+- **leyline**, **imbue**, **conserve**: `noqa_guard`, `tdd_bdd_gate` and
+  `checkout_guard` answer for a path no file can have.
 - **egregore**: when the watchdog stops relaunching, it names the tools
   the last session was refused. That session had exited 0 as a success.
 - **conjure**: the executor prints the whole answer. It cut a successful
