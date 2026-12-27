@@ -5,15 +5,17 @@ Scans Edit and Write tool inputs for inline lint suppression
 comments across multiple languages:
 
 - Python: ``# noqa``, ``# type: ignore``, ``# pylint: disable``,
-  ``# ruff: noqa``, ``# flake8: noqa``, ``# pyright: ignore``
-- Rust: ``#[allow(...)]`` and ``#![allow(...)]``
+  ``# ruff: noqa``, ``# flake8: noqa``, ``# mypy: ignore-errors``,
+  ``# pyright: ignore`` and ``# pyright: basic``
+- Rust: ``#[allow(...)]``, ``#[expect(...)]`` and their ``#![...]`` forms
 - JavaScript/TypeScript: ``eslint-disable``, ``@ts-ignore``,
-  ``@ts-expect-error``
+  ``@ts-expect-error``, ``@ts-nocheck``, ``biome-ignore``
 - Go: ``//nolint``
 
-Policy: inline suppressions hide issues from reviewers. Use
-project-level config files instead (pyproject.toml per-file-ignores,
-.eslintrc, Cargo.toml, etc.).
+Policy: an agent does not decide that a finding does not count. It fixes
+the code, or says the rule is wrong and lets the user choose. The refusal
+once named per-file-ignores as the way out, which moved the suppression
+to a place that covers more code and that this hook does not read.
 
 Only suppressions the edit adds are refused. One already in the file is
 not the editor's to answer for, and refusing every edit near it blocks
@@ -33,18 +35,27 @@ from typing import Any
 # Each tuple: (compiled pattern, label for the message)
 _PATTERNS: list[tuple[re.Pattern[str], str]] = [
     # Python
-    (re.compile(r"#\s*noqa\b"), "# noqa"),
+    (re.compile(r"#\s*noqa\b", re.IGNORECASE), "# noqa"),
     (re.compile(r"#\s*type:\s*ignore"), "# type: ignore"),
     (re.compile(r"#\s*pylint:\s*disable"), "# pylint: disable"),
     # File-level forms silence every line in the file.
-    (re.compile(r"#\s*(?:ruff|flake8):\s*noqa\b"), "# ruff/flake8: noqa"),
-    (re.compile(r"#\s*pyright:\s*ignore"), "# pyright: ignore"),
+    (
+        re.compile(r"#\s*(?:ruff|flake8):\s*noqa\b", re.IGNORECASE),
+        "# ruff/flake8: noqa",
+    ),
+    (re.compile(r"#\s*mypy:\s*(?:ignore-errors|disable-error-code)"), "# mypy: ignore"),
+    (
+        re.compile(r"#\s*pyright:\s*(?:ignore|basic|report\w+\s*=\s*(?:false|none))"),
+        "# pyright: ignore",
+    ),
     # Rust: outer #[allow] and the crate- or module-wide inner #![allow]
-    (re.compile(r"#!?\[allow\("), "#[allow(...)]"),
+    (re.compile(r"#!?\[(?:allow|expect)\("), "#[allow(...)]"),
     # JavaScript / TypeScript
     (re.compile(r"(?://|/\*)\s*eslint-disable"), "eslint-disable"),
-    (re.compile(r"//\s*@ts-ignore"), "@ts-ignore"),
-    (re.compile(r"//\s*@ts-expect-error"), "@ts-expect-error"),
+    (re.compile(r"(?://|/\*)\s*@ts-ignore"), "@ts-ignore"),
+    (re.compile(r"(?://|/\*)\s*@ts-expect-error"), "@ts-expect-error"),
+    (re.compile(r"(?://|/\*)\s*@ts-nocheck"), "@ts-nocheck"),
+    (re.compile(r"(?://|/\*)\s*biome-ignore"), "biome-ignore"),
     # Go
     (re.compile(r"//\s*nolint"), "//nolint"),
 ]
@@ -344,9 +355,9 @@ def main() -> None:
 
     msg = (
         "BLOCKED: inline lint suppression comments are not allowed.\n"
-        "Fix the issue directly, or add the rule to the project\n"
-        "config file (pyproject.toml per-file-ignores, .eslintrc,\n"
-        "Cargo.toml, etc.).\n\n"
+        "Fix the code the rule points at. If the rule is wrong here,\n"
+        "say so and let the user decide. Do not turn it off in a config\n"
+        "file instead: that hides more code than the comment would.\n\n"
         "Detected suppressions:\n" + "\n".join(hits)
     )
     print(

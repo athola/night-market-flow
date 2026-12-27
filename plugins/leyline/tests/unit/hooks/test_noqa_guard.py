@@ -466,3 +466,59 @@ class TestEditOnAlreadySuppressedLine:
         started = time.perf_counter()
         _mod.added_suppressions(new, old)
         assert time.perf_counter() - started < 1.0
+
+
+class TestFileWideAndRenamedForms:
+    """Spellings the tools honor that once passed the guard."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "x = 1  #" + " NOQA",
+            "x = 1  #" + "NoQA: E501",
+            "#" + " mypy: ignore-errors",
+            "#" + ' mypy: disable-error-code="attr-defined"',
+            "#" + " pyright: basic",
+            "#" + " pyright: reportMissingImports=false",
+            "//" + " @ts-nocheck",
+            "/*" + " @ts-ignore */",
+            "{/*" + " @ts-expect-error */}",
+            "//" + " biome-ignore lint/suspicious/noExplicitAny: x",
+            "#" + "[expect(dead_code)]",
+            "#" + "![expect(clippy::all)]",
+        ],
+    )
+    def test_the_spelling_is_refused(self, line: str) -> None:
+        assert len(_hits(line + "\n")) == 1
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "#" + " pyright: strict",
+            "#" + " mypy: strict-optional",
+            "#[expected]",
+            "assert_eq!(expect(1), 1);",
+            "# the biome-ignored files",
+        ],
+    )
+    def test_a_stricter_or_unrelated_line_passes(self, line: str) -> None:
+        assert _hits(line + "\n") == []
+
+
+@pytest.mark.unit
+def test_the_refusal_does_not_send_the_agent_to_the_config_file() -> None:
+    """A per-file-ignores entry hides more than the comment it replaces."""
+    done = subprocess.run(
+        [sys.executable, str(_HOOK_PATH)],
+        input=json.dumps(
+            {"tool_name": "Edit", "tool_input": {"new_string": f"x = 1  {_NOQA}\n"}}
+        ),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    reason = json.loads(done.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "per-file-ignores" not in reason
+    assert "let the user decide" in reason
