@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from memory_palace._vendored_leyline_atomic_file import write_atomic
 from memory_palace.corpus.index_analytics import (
     cluster_by_domain,
     corpus_stats,
@@ -138,6 +139,12 @@ class _CLIBase:
         raise NotImplementedError
 
 
+#: Grants ``enable`` once added that reach every project. ``find`` alone can
+#: run ``-delete`` and ``-exec``. ``disable`` names any it finds and leaves
+#: them, because it cannot tell its own from the user's.
+_FORMER_BROAD_GRANTS = frozenset({"Bash(mkdir*)", "Bash(ls*)", "Bash(find*)"})
+
+
 class _LifecycleMixin(_CLIBase):
     """Plugin enable/disable and status reporting."""
 
@@ -159,6 +166,16 @@ class _LifecycleMixin(_CLIBase):
             return any(plugin_dir_str in perm for perm in allow_list)
         except (json.JSONDecodeError, KeyError):
             return False
+
+    def _save_claude_config(self, config: dict[str, Any]) -> None:
+        """Replace the user's settings whole, or leave them as they were.
+
+        The path is resolved first: a rename onto a symlink would replace
+        the link that a dotfile manager put there.
+        """
+        write_atomic(
+            self.claude_config.resolve(), json.dumps(config, indent=2), mode=None
+        )
 
     def enable_plugin(self) -> None:
         """Enable the Memory Palace plugin.
@@ -191,13 +208,9 @@ class _LifecycleMixin(_CLIBase):
 
         plugin_dir_str = str(self.plugin_dir)
         memory_palace_perms = [
-            f"Bash({plugin_dir_str}/tools/palace_manager.py*)",
-            f"Bash({plugin_dir_str}/tools/memory_palace_cli.py*)",
+            f"Bash({plugin_dir_str}/scripts/memory_palace_cli.py*)",
             f"Read({plugin_dir_str}/**)",
             f"Write({plugin_dir_str}/**)",
-            "Bash(mkdir*)",
-            "Bash(ls*)",
-            "Bash(find*)",
         ]
 
         for perm in memory_palace_perms:
@@ -207,8 +220,7 @@ class _LifecycleMixin(_CLIBase):
         permissions["allow"] = allow_list
         config["permissions"] = permissions
 
-        with open(self.claude_config, "w", encoding="utf-8") as f:
-            json.dump(config, f, indent=2)
+        self._save_claude_config(config)
 
         # Create palace directory
         palaces_dir = Path.home() / "memory-palaces"
@@ -243,10 +255,16 @@ class _LifecycleMixin(_CLIBase):
             permissions["allow"] = allow_list
             config["permissions"] = permissions
 
-            with open(self.claude_config, "w", encoding="utf-8") as f:
-                json.dump(config, f, indent=2)
+            self._save_claude_config(config)
 
             self.print_success("Memory Palace plugin disabled!")
+            left = [perm for perm in allow_list if perm in _FORMER_BROAD_GRANTS]
+            if left:
+                self.print_warning(
+                    f"Left in {self.claude_config}: {', '.join(left)}. Earlier "
+                    "versions added these for every project. Remove them if you "
+                    "did not add them yourself."
+                )
 
         except (json.JSONDecodeError, KeyError):
             self.print_error("Error updating configuration")
