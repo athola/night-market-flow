@@ -12,9 +12,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from abstract.hook_events import (  # noqa: E402 - sys.path set on the line above
-    HOOK_EVENTS,
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hook_validator import (  # noqa: E402 - sys.path set on the line above
+    validate_json_hook,
 )
 
 # Constants
@@ -303,7 +303,7 @@ class PluginValidator:
             )
 
     def _validate_hooks_json(self) -> None:
-        """Check the auto-loaded hooks.json: event names and script paths.
+        """Check the auto-loaded hooks.json: its handlers and script paths.
 
         An unknown event never fires, and a missing script fails on every
         event it is registered for, so the first is a warning and the
@@ -331,11 +331,10 @@ class PluginValidator:
                 f"name, got {type(found).__name__}",
             )
             return
+        checked = validate_json_hook(hooks_json)
+        self.issues["critical"].extend(f"hooks.json: {e}" for e in checked["errors"])
+        self.issues["warnings"].extend(f"hooks.json: {w}" for w in checked["warnings"])
         for event, groups in events.items():
-            if event not in HOOK_EVENTS:
-                self.issues["warnings"].append(
-                    f"hooks.json: unknown event type '{event}'",
-                )
             for group in groups if isinstance(groups, list) else []:
                 handlers = group.get("hooks") if isinstance(group, dict) else None
                 for handler in handlers if isinstance(handlers, list) else []:

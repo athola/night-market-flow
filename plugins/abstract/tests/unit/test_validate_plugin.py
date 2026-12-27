@@ -207,7 +207,7 @@ class TestHookEventTypes:
         """Known event types produce no warnings."""
         v = PluginValidator(plugin_with_hooks)
         v.validate()
-        assert not any("unknown event type" in msg for msg in v.issues["warnings"])
+        assert not any("Unknown event type" in msg for msg in v.issues["warnings"])
 
     def test_unknown_event_type_warns(self, plugin_with_hooks: Path) -> None:
         """An unrecognized event type produces a warning."""
@@ -222,9 +222,32 @@ class TestHookEventTypes:
         v.validate()
 
         assert any(
-            "unknown event type" in msg and "FakeEvent" in msg
+            "Unknown event type" in msg and "FakeEvent" in msg
             for msg in v.issues["warnings"]
         )
+
+
+class TestHookHandlers:
+    """The plugin validator applies the handler checks, not only the hook CLI."""
+
+    @staticmethod
+    def _validated(plugin: Path, handler: dict) -> PluginValidator:
+        document = {"hooks": {"PreToolUse": [{"hooks": [handler]}]}}
+        (plugin / "hooks" / "hooks.json").write_text(json.dumps(document))
+        v = PluginValidator(plugin)
+        v.validate()
+        return v
+
+    def test_a_handler_that_cannot_run_is_critical(
+        self, plugin_with_hooks: Path
+    ) -> None:
+        v = self._validated(plugin_with_hooks, {"type": "command"})
+        assert any("missing 'command'" in msg for msg in v.issues["critical"])
+
+    def test_a_misspelled_field_warns(self, plugin_with_hooks: Path) -> None:
+        handler = {"type": "command", "command": "x", "timeOut": 5}
+        v = self._validated(plugin_with_hooks, handler)
+        assert any("'timeout'" in msg for msg in v.issues["warnings"])
 
 
 class TestHooksJsonShape:

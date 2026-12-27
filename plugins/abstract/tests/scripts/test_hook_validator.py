@@ -88,6 +88,63 @@ class TestValidateHookAction:
         assert any("missing 'type' field" in w for w in result["warnings"])
         assert result["valid"] is True
 
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("action", "fragment"),
+        [
+            ({"type": "comand", "command": "x"}, "unknown type 'comand'"),
+            ({"type": "command", "command": "  "}, "missing 'command' field"),
+            ({"type": "command", "command": 3}, "missing 'command' field"),
+            ({"type": "http"}, "missing 'url' field"),
+            ({"type": "prompt"}, "missing 'prompt' field"),
+            ({"type": "agent"}, "missing 'prompt' field"),
+            ({"type": "mcp_tool", "server": "s"}, "missing 'tool' field"),
+            ({"type": "command", "command": "x", "timeout": "10"}, "'timeout'"),
+            ({"type": "command", "command": "x", "timeout": True}, "'timeout'"),
+            ({"type": "command", "command": "x", "timeout": 0}, "'timeout'"),
+        ],
+    )
+    def test_a_handler_that_cannot_run_is_an_error(self, action, fragment) -> None:
+        """Each of these passed the validator with no message at all."""
+        result = _make_result()
+        _validate_hook_action("PreToolUse", 0, 0, action, result)
+        assert any(fragment in e for e in result["errors"]), result
+        assert result["valid"] is False
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("extra", "fragment"),
+        [
+            ({"timeOut": 5}, "did you mean 'timeout'"),
+            ({"matcher": "Bash"}, "unknown field 'matcher'"),
+            ({"url": "http://x"}, "unknown field 'url'"),
+        ],
+    )
+    def test_a_field_the_type_does_not_have_warns(self, extra, fragment) -> None:
+        """A misspelled timeout leaves the ten-minute default in force."""
+        result = _make_result()
+        action = {"type": "command", "command": "x", **extra}
+        _validate_hook_action("PreToolUse", 0, 0, action, result)
+        assert any(fragment in w for w in result["warnings"]), result
+        assert result["valid"] is True
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "action",
+        [
+            {"type": "command", "command": "x", "args": ["a"], "asyncRewake": True},
+            {"type": "command", "command": "x", "shell": "bash", "onFailure": "block"},
+            {"type": "http", "url": "https://x", "headers": {}, "timeout": 2.5},
+            {"type": "mcp_tool", "server": "s", "tool": "t", "input": {}},
+            {"type": "prompt", "prompt": "p", "model": "m", "statusMessage": "s"},
+            {"type": "agent", "prompt": "p", "if": "Bash(git *)", "once": True},
+        ],
+    )
+    def test_every_documented_shape_is_quiet(self, action) -> None:
+        result = _make_result()
+        _validate_hook_action("PreToolUse", 0, 0, action, result)
+        assert result == _make_result()
+
 
 # ---------------------------------------------------------------------------
 # Tests: _validate_hooks_array

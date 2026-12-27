@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import difflib
 import json
 import re
 import sys
@@ -91,6 +92,23 @@ EXPECTED_CALLBACKS = {
 }
 
 
+#: Fields every handler type takes, from the hook handler tables of
+#: code.claude.com/docs/en/hooks.
+_COMMON_FIELDS = frozenset({"type", "if", "timeout", "statusMessage", "once"})
+
+#: Per type, the text fields it cannot run without and the ones it may add.
+HANDLER_FIELDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
+    "command": (
+        ("command",),
+        frozenset({"args", "async", "asyncRewake", "shell", "onFailure"}),
+    ),
+    "http": (("url",), frozenset({"headers", "allowedEnvVars", "onFailure"})),
+    "mcp_tool": (("server", "tool"), frozenset({"input", "onFailure"})),
+    "prompt": (("prompt",), frozenset({"model"})),
+    "agent": (("prompt",), frozenset({"model"})),
+}
+
+
 def _validate_hook_action(
     event_type: str,
     idx: int,
@@ -98,26 +116,53 @@ def _validate_hook_action(
     hook_action: dict,
     result: ValidationResult,
 ) -> None:
-    """Validate a single hook action."""
+    """Validate a single hook action.
+
+    A handler that cannot run is an error. A field its type does not have is
+    a warning, because the reference does not say what the harness does with
+    one.
+    """
+    where = f"{event_type}[{idx}].hooks[{hook_idx}]"
     if not isinstance(hook_action, dict):
+        result["errors"].append(f"{where}: must be an object")
+        result["valid"] = False
+        return
+    if "type" not in hook_action:
+        result["warnings"].append(f"{where}: missing 'type' field")
+        return
+    handler_type = hook_action["type"]
+    if handler_type not in HANDLER_FIELDS:
         result["errors"].append(
-            f"{event_type}[{idx}].hooks[{hook_idx}]: must be an object",
+            f"{where}: unknown type {handler_type!r}, expected one of "
+            f"{', '.join(HANDLER_FIELDS)}",
         )
         result["valid"] = False
         return
 
-    # Check for 'type' field
-    if "type" not in hook_action:
-        result["warnings"].append(
-            f"{event_type}[{idx}].hooks[{hook_idx}]: missing 'type' field",
-        )
-
-    # Check for 'command' field if type is 'command'
-    if hook_action.get("type") == "command" and "command" not in hook_action:
-        result["errors"].append(
-            f"{event_type}[{idx}].hooks[{hook_idx}]: missing 'command' field",
-        )
+    required, optional = HANDLER_FIELDS[handler_type]
+    problems = [
+        f"missing {field!r} field"
+        for field in required
+        if not isinstance(hook_action.get(field), str) or not hook_action[field].strip()
+    ]
+    timeout = hook_action.get("timeout", 1)
+    # bool is an int, and ``true`` is not a number of seconds.
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+        problems.append(f"'timeout' must be a number of seconds, got {timeout!r}")
+    elif timeout <= 0:
+        problems.append(f"'timeout' must be above zero, got {timeout!r}")
+    if problems:
+        result["errors"].extend(f"{where}: {problem}" for problem in problems)
         result["valid"] = False
+
+    known = _COMMON_FIELDS | optional | set(required)
+    by_lower = {field.lower(): field for field in known}
+    for field in sorted(set(hook_action) - known):
+        near = difflib.get_close_matches(field.lower(), by_lower, n=1)
+        hint = f", did you mean {by_lower[near[0]]!r}?" if near else ""
+        result["warnings"].append(
+            f"{where}: unknown field {field!r} for type {handler_type!r}{hint}",
+        )
 
 
 def _validate_hooks_array(
