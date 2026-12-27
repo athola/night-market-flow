@@ -170,3 +170,24 @@ def test_the_stop_names_the_tools_the_last_session_was_refused(
     ]
     assert len(stop) == 1
     assert (said in stop[0]) if said else ("refused" not in stop[0])
+
+
+def test_an_earlier_sessions_refusal_is_not_blamed_on_the_last_one(
+    tmp_path: Path,
+) -> None:
+    """The log only grows, and a session that crashes prints no result."""
+    egregore_dir, launches, env = _setup(tmp_path)
+    stub = tmp_path / "bin" / "claude"
+    refusal = json.dumps({"permission_denials": [{"tool_name": "Write"}]})
+    stub.write_text(
+        f"{stub.read_text()}[ \"$(wc -l < '{launches}')\" -eq 1 ] && "
+        f"printf '%s\\n' '{refusal}'\nexit 1\n"
+    )
+
+    for _ in range(4):
+        _tick(egregore_dir, launches, env)
+
+    log = (egregore_dir / "watchdog.log").read_text()
+    assert '"tool_name": "Write"' in log
+    assert "Not relaunching" in log
+    assert "was refused" not in log

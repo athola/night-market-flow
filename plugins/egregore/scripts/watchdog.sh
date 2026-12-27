@@ -250,8 +250,9 @@ check_progress() {
   esac
   if [ "${stalled}" -ge "${max_stalled}" ]; then
     # A session refused its tools exits 0 and calls itself a success. Its
-    # JSON result in this log is the only place the refusal is named.
-    refused="$(grep -F '"permission_denials"' "${LOG}" 2>/dev/null | tail -n 1 |
+    # JSON result in this log is the only place the refusal is named. Read
+    # only what followed the last relaunch, or an earlier refusal is reported.
+    refused="$(awk '/Z: Relaunching egregore session / { found = "" } /"permission_denials"/ { found = $0 } END { print found }' "${LOG}" 2>/dev/null |
       jq -r '[.permission_denials[]?.tool_name] | unique | join(", ")' 2>/dev/null)" || refused=""
     wlog "Not relaunching: ${stalled} sessions ended without manifest progress${refused:+, and the last one was refused: ${refused}}. Change the manifest or delete ${RELAUNCH_STATE} to resume."
     exit 0
