@@ -42,8 +42,26 @@ manifest.
 | Swift and Apple | 7 | None | Out of scope |
 | Machine learning | 4 | None | Out of scope |
 | Documents, memory, orchestration, control plane | 5 | scribe, memory-palace, conjure | Covered |
-| Hooks runtime | n/a | Hooks in most plugins | Compared. Source of the vow and the validator checks |
+| Agents (68) | n/a | 58 agents | 30 are reviewers or build fixers for one language or stack, and follow the first row. The rest overlap pensive, sanctum and attune, or serve domains out of scope |
+| Commands (94) | n/a | 136 commands | Same split: per-language build, review and test commands, then planning, sessions, learning and loops, which attune, sanctum, abstract and egregore cover |
+| Hooks (24) | n/a | 103 hooks | Compared one by one, in the next table |
 | Rules, platform configs, translated docs | n/a | `.claude/rules`, `bridge/` | Not taken |
+
+ECC's hooks, by event:
+
+| Event | ECC hook | Here |
+|-------|----------|------|
+| PreToolUse | Shell dispatcher, with a guard against skipping git hooks | Taken as `vow_no_hook_bypass.py` |
+| PreToolUse | Fact-forcing gate before the first edit (file edits and PowerShell) | Not taken: it stops every first edit, and ECC's reported gain rests on two tasks |
+| PreToolUse | Lint configuration protection | Not taken, reason below |
+| PreToolUse | Documentation file warning, compaction hint | scribe and conserve cover these |
+| PreToolUse | Observation and governance capture | abstract and memory-palace log skill runs and sessions |
+| PreToolUse, PostToolUseFailure | MCP health check | Not taken: one MCP server is configured here |
+| PreCompact, SessionStart, SessionEnd | Session save and restore | conserve, sanctum and memory-palace |
+| PostToolUse | Dispatcher for format, quality and build notices | Pre-commit does this at commit time |
+| PostToolUseFailure | Skill run tracker | abstract |
+| Stop | Format and typecheck, `console.log` check | Pre-commit |
+| Stop | Session evaluation, cost tracking, notification, plan canvas | abstract, conserve and sanctum, except the canvas |
 
 ## What the evidence says
 
@@ -58,7 +76,9 @@ manifest.
 
 ## Decision
 
-Take the checks. Each change below had a test that failed first.
+Take the checks. Every change to code or CI below had a test that failed
+first. The guidance changes have contract tests, which hold the text in
+place and do not show that it helps.
 
 **Guards that let something through**
 
@@ -114,6 +134,10 @@ Take the checks. Each change below had a test that failed first.
 - ECC's repository could not be attached to the session. The npm package
   was read without being installed or run, so 36 skills that exist only on
   its main branch are known by name.
+- **The workflow changes have not run in CI.** They were checked by reading
+  each job for what it does with its token.
+- Checking a runner costs about 65 ms, and about 200 ms when the package is
+  not a known one, because the registry is asked on every call.
 - The tome run's code channel was degraded, and Reddit and Lobsters
   refused it.
 - **No one has measured whether these changes improve results.** The tests
