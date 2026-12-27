@@ -363,6 +363,22 @@ def _writes_or_executes(word: str) -> bool:
     )
 
 
+# What the shell leaves alone: an escaped character, or a quoted string.
+_LITERAL_TEXT = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
+# Outside quotes, a brace or a `$` that opens a name, `${`, `$'` or `$"`.
+_ASSEMBLED = re.compile(r"""\{|\$[\w{'"@*#?!$-]""")
+
+
+def _shell_assembles_a_word(command: str) -> bool:
+    """Whether the shell builds a word this hook cannot read from the text.
+
+    `--{output=x,stat}`, `$'--output=x'` and `$FLAG` each become an option
+    that no check on the text sees. A literal keeps its first character,
+    so that the quote in `$'...'` still follows its dollar sign.
+    """
+    return bool(_ASSEMBLED.search(_LITERAL_TEXT.sub(lambda m: m[0][:1], command)))
+
+
 # A process's environment holds the keys `env` would print. The path is
 # matched at the end of the word so that a relative spelling counts.
 _PROCESS_ENVIRONMENT = re.compile(r"(?:^|/)proc/(?:[^/]+/)+environ$")
@@ -373,7 +389,7 @@ _PROCESS_DIRECTORY = re.compile(
 # A data file named for the secret it holds, or a private key, as a path or
 # as the `<rev>:<path>` of a commit. `secrets.py` is code and stays approved.
 _SECRET_FILE = re.compile(
-    r"(?:^|[/:<=])(?:[\w.-]*[.-])?(?:secrets?\.(?:ya?ml|json|toml|ini|txt|enc|properties)"
+    r"(?:^|[/:<=])(?:[\w.-]*[._-])?(?:secrets?\.(?:ya?ml|json|toml|ini|txt|enc|properties)"
     r"|[\w-]+\.(?:pem|key|p12|pfx|jks|keystore))$",
     re.IGNORECASE,
 )
@@ -526,14 +542,14 @@ def _scan_cluster(cluster: str, syntax: _SearchSyntax) -> tuple[bool, bool, bool
 
 def _path_operands(words: list[str]) -> list[str]:
     """Return the operands of a reader or searcher that name files."""
-    head, rest = words[0], words[1:]
+    # The safe patterns match case-insensitively, and macOS runs GIT as git.
+    head, rest = words[0].lower(), words[1:]
     if head in _READERS:
         return [word for word in rest if not word.startswith("-")]
-    # `git diff` and `git log` take a glob pathspec, after `--` or not, and
+    # `git diff`, `git log` and `git show` take a glob pathspec, after `--` or not, and
     # `.env*` reaches the file the deny list names. Revisions are counted
     # too, so a reflog `HEAD@{1}` goes to the dialog as well.
-    # The safe patterns match case-insensitively, and macOS runs GIT as git.
-    if head.lower() == "git" and [w.lower() for w in rest[:1]] in (["diff"], ["log"]):
+    if head == "git" and rest and rest[0].lower() in ("diff", "log", "show"):
         return [word for word in rest[1:] if not word.startswith("-")]
     if head not in _SEARCHERS:
         return []
@@ -556,8 +572,10 @@ def _path_operands(words: list[str]) -> list[str]:
         elif word in _PATTERNLESS_MODES:
             pattern_given = True
         elif word.startswith("--"):
-            pattern_given = (
-                pattern_given or word.split("=", 1)[0] in syntax.pattern_flags
+            # getopt accepts a prefix: `--reg=KEY` supplies the pattern.
+            name = word.split("=", 1)[0]
+            pattern_given = pattern_given or any(
+                flag.startswith(name) for flag in syntax.pattern_flags
             )
         elif word.startswith("-"):
             supplies, takes_value, takes_number = _scan_cluster(word[1:], syntax)
@@ -566,6 +584,12 @@ def _path_operands(words: list[str]) -> list[str]:
             positional.append(word)
     # Without a pattern option, the first positional is the pattern.
     return positional if pattern_given else positional[1:]
+
+
+def _file_named_by(word: str) -> str:
+    """Return the path a word names, without a redirect or spare segments."""
+    path = re.sub(r"^\d*<+", "", word)
+    return _resolve_path(path) if path[:1] in "/~$" else posixpath.normpath(path)
 
 
 def _reaches_a_secret(words: list[str]) -> bool:
@@ -582,8 +606,8 @@ def _reaches_a_secret(words: list[str]) -> bool:
     # A search pattern such as `grep secrets.yml README.md` is not a file.
     files = _path_operands(words) if searching else operands
     if any(
-        _PROCESS_ENVIRONMENT.search(_resolve_path(word)) or _SECRET_FILE.search(word)
-        for word in files
+        _PROCESS_ENVIRONMENT.search(path) or _SECRET_FILE.search(path)
+        for path in map(_file_named_by, files)
     ):
         return True
     # A search of a directory above one reaches every token file below
@@ -591,7 +615,7 @@ def _reaches_a_secret(words: list[str]) -> bool:
     # than the parsed operands, so a recursion flag cannot be missed.
     return searching and any(
         _holds_credential_directory(word)
-        or _PROCESS_DIRECTORY.search(_resolve_path(word)) is not None
+        or _PROCESS_DIRECTORY.search(_file_named_by(word)) is not None
         for word in operands
     )
 
@@ -622,13 +646,21 @@ def check_safe(command: str) -> Decision | None:
     words = _shell_words(candidate)
     if not words or any(_writes_or_executes(word) for word in words[1:]):
         return None
-    if any(_EXPANDING.search(op) for op in _path_operands(words)):
+    # The echo pattern names each variable it allows.
+    if (words[0] != "echo" and _shell_assembles_a_word(candidate)) or any(
+        _EXPANDING.search(op) for op in _path_operands(words)
+    ):
         return None
     if _reaches_a_secret(words):
         return None
 
+    # Quotes hide a word from a pattern on the text: `find . '-delete'`
+    # deletes. So the words the shell passes must be safe as well.
+    passed = " ".join(words)
     for pattern in SAFE_PATTERNS:
-        if re.match(pattern, candidate, re.IGNORECASE):
+        if re.match(pattern, candidate, re.IGNORECASE) and re.match(
+            pattern, passed, re.IGNORECASE
+        ):
             logger.debug("Safe pattern matched: %s", pattern)
             return Decision(PermissionDecision.ALLOW)
     return None

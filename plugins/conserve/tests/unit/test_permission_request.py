@@ -1665,3 +1665,61 @@ class TestSecretsAndAbbreviatedOptionsReachTheDialog:
         decision = evaluate_permission("Bash", {"command": command})
         assert decision is not None
         assert decision.behavior is PermissionDecision.ALLOW
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git diff --outp$'ut'=/tmp/x",
+            "git diff $'--output=/tmp/x'",
+            "git diff --{output=/tmp/x,stat}",
+            "git show {HEAD,--output=/tmp/x}",
+            "git show $REV",
+            "rg {--pre=./run,foo} .",
+            "find . -name x '-delete'",
+            "find . -name x $'-delete'",
+            "find . -name x {-delete,-print}",
+            "find . -name x -del\\ete",
+        ],
+    )
+    def test_an_option_the_shell_assembles_is_not_auto_approved(
+        self, command: str
+    ) -> None:
+        """The text checked must be the text the shell passes."""
+        assert evaluate_permission("Bash", {"command": command}) is None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cat </proc/self/environ",
+            "cat 0</proc/self//environ",
+            "cat ../../proc/self//environ",
+            "cat ../../proc/./self/./environ",
+            "grep --reg=KEY /proc/self/environ",
+            "grep --regexp=KEY config/secrets.yml",
+            "GREP -e KEY /proc/self/environ",
+            "cat client_secret.json",
+            "cat app_secrets.yml",
+        ],
+    )
+    def test_another_spelling_of_a_secret_path_is_the_same_path(
+        self, command: str
+    ) -> None:
+        """Redirects, doubled slashes and case do not change the file read."""
+        assert evaluate_permission("Bash", {"command": command}) is None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "grep -n 'foo$' src/app.py",
+            "grep -E 'a{2}' src/app.py",
+            "grep -rn --include='*.py' foo src",
+            "find . -name '*.py'",
+            "ls *.py",
+            "echo $HOME",
+        ],
+    )
+    def test_quoted_metacharacters_are_still_approved(self, command: str) -> None:
+        """A quoted pattern reaches the tool as written."""
+        decision = evaluate_permission("Bash", {"command": command})
+        assert decision is not None
+        assert decision.behavior is PermissionDecision.ALLOW
