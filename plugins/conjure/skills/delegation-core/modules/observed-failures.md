@@ -3,7 +3,7 @@ name: observed-failures
 description: What each delegation provider returned when probed, the failure shapes a negative sweep produced, and the commands that reproduce them
 parent_skill: conjure:delegation-core
 category: delegation-framework
-estimated_tokens: 1100
+estimated_tokens: 1400
 ---
 
 # Observed Delegation Results and Failure Shapes
@@ -37,12 +37,36 @@ and `OK` is an absence of one.
 Callers that gate on `--verify` should treat it as a way to skip a
 provider rather than as a promise about the one it keeps.
 
-Two truncations decide how much of that reaches the caller.
-`_print_result` cuts a successful stdout at 200 characters and prints a
-failed stderr whole, so a long answer is lost on the quiet path while
-all 123 KB of codex's noise arrives on the loud one.
-Every CLI here puts its diagnosis at the tail, which is the half a
-head-truncation would remove.
+`_print_result` prints a successful stdout and a failed stderr whole.
+A run that timed out or failed after printing something shows that
+partial output as well.
+Every CLI here puts its diagnosis at the tail, so all 123 KB of codex's
+noise arrives with the one line that matters at the end of it.
+
+## A success that did none of the work
+
+Measured on 2026-12-27 with agy 1.6.4 and Claude Code. Each was asked
+in print mode for something it had no permission to do.
+
+| CLI | Asked for | Exit | Own status | Done |
+|-----|-----------|------|------------|------|
+| `agy` | a shell command | 0 | `SUCCESS`, empty response | no |
+| `claude` | a file write | 0 | `subtype: success`, `is_error: false` | no |
+
+Only the JSON result names the refusal: `denied_actions` for agy and
+`permission_denials` for claude.
+A provider with `envelope` set is therefore run with JSON output, and
+`scripts/delegation_envelope.py` reads the answer, the refusals, the
+token count and the session id out of it.
+The caller still gets plain text in `stdout`.
+
+- A refusal with no answer is a failure, and the chain moves on.
+- A refusal beside an answer is an answer with `denied_actions` set.
+- Exit 0 without a readable result is a failure that keeps the text.
+- A caller that passes its own `output_format` gets the raw bytes.
+
+An empty `denied_actions` proves nothing. agy leaves out whatever its
+own deny rules blocked, so check the work itself.
 
 ## What the failure shapes look like
 
@@ -126,10 +150,8 @@ behavior to keep.
 `--format json` is how qwen's rejected credential becomes visible at
 all, and through the command line it becomes less visible instead.
 The envelope front-loads its `system` and `init` entries, so the 401
-sat 1041 bytes into a 2075-byte answer while `_print_result` kept the
-first 200 and exited 0.
-The error is in the result the Python caller receives, and not in the
-line the shell caller reads.
+sat 1041 bytes into a 2075-byte answer under exit 0.
+Read to the end of a JSON answer before believing it.
 
 Two smaller asymmetries are worth knowing before debugging one.
 `verify_service` answers an unknown service with a named issue while

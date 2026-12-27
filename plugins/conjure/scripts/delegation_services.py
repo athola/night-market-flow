@@ -17,6 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from scripts.delegation_envelope import ENVELOPE_KINDS
 from scripts.quota_tracker import (
     DEFAULT_CODEX_LIMITS,
     DEFAULT_GEMINI_LIMITS,
@@ -168,6 +169,10 @@ class ServiceConfig:
     # "json" as a positional and both providers take the prompt
     # positionally, so the request used to be dropped in silence.
     output_format_is_boolean: bool = False
+    # Dialect of the JSON result this CLI prints about its own run, read by
+    # delegation_envelope. Set where exit 0 was seen over a refused tool.
+    # The executor then asks for JSON whenever the caller named no format.
+    envelope: str | None = None
     temperature_flag: str | None = "--temperature"
     inline_files: bool = False
     # Prompt on stdin rather than argv. execve caps a single argument at
@@ -260,6 +265,13 @@ class ServiceConfig:
         # for machine-readable output is dropped without a word.
         if self.output_format_is_boolean and self.output_format_flag is None:
             self._refuse("output_format_is_boolean needs an output_format_flag")
+        if self.envelope is not None:
+            if self.envelope not in ENVELOPE_KINDS:
+                self._refuse(
+                    f"envelope {self.envelope!r} is not one of {sorted(ENVELOPE_KINDS)}"
+                )
+            if self.output_format_flag is None or self.output_format_is_boolean:
+                self._refuse("envelope needs an output_format_flag that takes a value")
         # credential_issues and the doctor both skip an api_key provider
         # that names no variable, so it reads as configured.
         if self.auth_method == "api_key" and not self.auth_env_var:
@@ -500,6 +512,9 @@ SERVICES: dict[str, ServiceConfig] = {
         env_unset=("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"),
         subcommand=("-p",),
         prompt_flag=None,
+        # Measured 2026-12-27: a refused Write exits 0 with subtype
+        # "success". Only permission_denials in the JSON result names it.
+        envelope="claude",
         temperature_flag=None,
         env={
             "ANTHROPIC_BASE_URL": "https://api.z.ai/api/anthropic",

@@ -969,9 +969,6 @@ class TestDocumentedInstallsMatchProvenance:
         assert divergent == []
 
 
-RESULT_STDOUT_TRUNCATION = 200
-
-
 def _result(*, success: bool, stdout: str = "", stderr: str = "") -> ExecutionResult:
     """Build an ExecutionResult carrying only what _print_result reads."""
     return ExecutionResult(
@@ -984,48 +981,34 @@ def _result(*, success: bool, stdout: str = "", stderr: str = "") -> ExecutionRe
     )
 
 
-class TestPrintResultTruncatesOnlyTheQuietPath:
-    """What a caller sees is not what the CLI wrote, and the cut is uneven.
+class TestPrintResultLosesNothing:
+    """What a caller sees is what the CLI wrote, on both paths.
 
-    Dogfooded through the executor on 2026-08-22. `_print_result` cuts a
-    successful stdout at 200 characters and prints a failed stderr whole:
-
-        codex "Reply with: pong" -> exit 1, 123571 bytes of stderr, all
-            of it printed, 594 lines of unrelated skill-load errors
-            ahead of the sentence that names the failure
-        glm  "Reply with: pong" -> exit 0, "pong", well under the cut
-
-    Both halves matter and pull opposite ways. A provider that answers
-    at length loses the tail of its answer, while a provider that fails
-    noisily delivers every byte. Every CLI in the registry puts its
-    diagnosis last, which is the half a head-truncation removes.
+    A successful stdout was cut at 200 characters while a failed stderr
+    printed whole, so a long answer arrived without its end and still said
+    "Success". Probed on 2026-08-22, codex answered a four-word prompt with
+    123571 bytes of stderr whose last line names the failure, so neither
+    stream can be cut from the head without losing the useful part.
 
     These pass an ExecutionResult straight to the printer, so the suite
     stays hermetic while the numbers stay the source.
     """
 
     @pytest.mark.bdd
-    def test_a_long_successful_answer_is_cut_at_two_hundred_characters(
+    def test_a_long_successful_answer_reaches_the_caller_whole(
         self,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         """GIVEN a delegation that succeeded with a long answer.
 
         WHEN the executor prints the result
-        THEN only the first 200 characters of stdout reach the caller
-
-        Documented in modules/observed-failures.md. A provider answering at
-        length loses its tail, so a caller needing the whole answer must
-        read `ExecutionResult.stdout` rather than the printed line.
+        THEN every character of it reaches the caller
         """
-        answer = "".join(str(index % 10) for index in range(500))
+        answer = "".join(str(index % 10) for index in range(5000))
 
         _print_result(_result(success=True, stdout=answer))
 
-        printed = capsys.readouterr().out
-        assert answer[:RESULT_STDOUT_TRUNCATION] in printed
-        assert answer[RESULT_STDOUT_TRUNCATION:] not in printed
-        assert answer not in printed
+        assert answer in capsys.readouterr().out
 
     @pytest.mark.bdd
     def test_a_failed_delegation_prints_every_byte_of_stderr(

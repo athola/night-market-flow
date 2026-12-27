@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
+from scripts.delegation_envelope import read_envelope
 from scripts.delegation_prompt import (
     MAX_INLINE_CONTEXT_BYTES,
     _delivered_prompt,
@@ -101,6 +102,8 @@ class LaunchSpec:
     start_time: float
     env: dict[str, str] | None = None
     stdin_input: str | None = None
+    # Set when stdout will be the CLI's JSON result rather than its answer.
+    envelope: str | None = None
 
 
 @dataclass(frozen=True)
@@ -136,6 +139,10 @@ class ExecutionResult:
     # None on every result that carries an answer, so a caller tests this
     # field rather than inferring intent from an exit code.
     fallback_reason: str | None = None
+    # Tools the CLI says it was refused. Empty means none were reported,
+    # which is weaker than none happened.
+    denied_actions: tuple[str, ...] = ()
+    session_id: str | None = None
 
     def __post_init__(self) -> None:
         """Hold the two rules the comment above states.
@@ -379,6 +386,9 @@ class Delegator:
                     [service.temperature_flag, str(options["temperature"])],
                 )
 
+        if _reads_envelope(service, options):
+            command.extend([str(service.output_format_flag), "json"])
+
         full_prompt = (
             delivered
             if delivered is not None
@@ -410,7 +420,7 @@ class Delegator:
                 env=spec.env,
                 input=spec.stdin_input,
             )
-            return ExecutionResult(
+            finished = ExecutionResult(
                 success=result.returncode == 0,
                 stdout=result.stdout,
                 stderr=result.stderr,
@@ -419,10 +429,15 @@ class Delegator:
                 tokens_used=estimate_tokens(spec.files or [], spec.prompt),
                 service=spec.service_name,
             )
-        except subprocess.TimeoutExpired:
+            return _unwrap(finished, spec.envelope) if spec.envelope else finished
+        except subprocess.TimeoutExpired as e:
+            # run() leaves bytes here even under text=True.
+            partial = e.stdout or ""
+            if isinstance(partial, bytes):
+                partial = partial.decode(errors="replace")
             return ExecutionResult(
                 success=False,
-                stdout="",
+                stdout=partial,
                 stderr=f"Command timed out after {spec.timeout} seconds",
                 exit_code=124,
                 duration=time.perf_counter() - spec.start_time,
@@ -486,6 +501,9 @@ class Delegator:
                 start_time=start_time,
                 env=child_env,
                 stdin_input=delivered if service.stdin_prompt else None,
+                envelope=(
+                    service.envelope if _reads_envelope(service, options) else None
+                ),
             )
         )
         self.log_usage(service_name, command, execution_result, prompt=prompt)
@@ -811,6 +829,36 @@ def _calculate_rates(summary: dict[str, Any]) -> None:
         )
 
 
+def _reads_envelope(service: ServiceConfig, options: dict[str, Any] | None) -> bool:
+    """Report whether the executor asks for, and unwraps, the JSON result.
+
+    A caller that named a format gets the CLI's own bytes in that format.
+    """
+    return bool(service.envelope) and "output_format" not in (options or {})
+
+
+def _unwrap(result: ExecutionResult, envelope: str) -> ExecutionResult:
+    """Replace a raw JSON result with the answer and the verdict inside it."""
+    reading = read_envelope(envelope, result.stdout)
+    failure = reading.failure
+    if failure is None and reading.denied and not reading.answer.strip():
+        failure = f"no answer: {', '.join(reading.denied)} was refused"
+    stderr = result.stderr
+    # A nonzero exit already explained itself on stderr, and that line is
+    # nearer the cause than "no readable result".
+    if failure and (result.success or not stderr.strip()):
+        stderr = f"{failure}\n{stderr}".rstrip()
+    return replace(
+        result,
+        success=result.success and failure is None,
+        stdout=reading.answer,
+        stderr=stderr,
+        tokens_used=reading.tokens or result.tokens_used,
+        denied_actions=reading.denied,
+        session_id=reading.session_id,
+    )
+
+
 def _answered(result: ExecutionResult) -> bool:
     """Report whether a provider produced something a caller can use.
 
@@ -825,9 +873,11 @@ def _answered(result: ExecutionResult) -> bool:
 
 def _failure_reason(result: ExecutionResult) -> str:
     """Describe why a provider that ran did not answer."""
-    if result.success:
-        return "exit 0 with an empty answer"
     detail = result.stderr.strip().splitlines()
+    if result.success:
+        # The CLI may have said why on the other stream.
+        said = f": {detail[0]}" if detail else ""
+        return f"exit 0 with an empty answer{said}"
     summary = detail[0] if detail else "no stderr"
     return f"exit {result.exit_code}: {summary}"
 
@@ -880,12 +930,34 @@ def _report_fallback(result: ExecutionResult) -> None:
         print(f"  {attempt.service}: {attempt.reason}", file=sys.stderr)
 
 
+def _run_notes(result: ExecutionResult) -> list[str]:
+    """List what the caller should know beside the answer."""
+    notes = []
+    if result.denied_actions:
+        notes.append(
+            f"Tools refused: {', '.join(result.denied_actions)}. "
+            "Check for work the answer describes and did not do."
+        )
+    if result.session_id:
+        notes.append(f"Session: {result.session_id}")
+    return notes
+
+
 def _print_result(result: ExecutionResult) -> bool:
-    """Print execution result and report whether it succeeded."""
+    """Print execution result and report whether it succeeded.
+
+    The answer goes out whole. The caller at the other end of this pipe has
+    no other way to read it, and cutting it reported success over an answer
+    missing its end. Notes about the run go to stderr.
+    """
     if result.success:
-        print(f"Success: {result.stdout[:200] if result.stdout else 'No output'}")
+        print(f"Success: {result.stdout or 'No output'}")
     else:
         print(f"Failed: {result.stderr}")
+        if result.stdout.strip():
+            print(f"Output before it failed:\n{result.stdout}")
+    for note in _run_notes(result):
+        print(note, file=sys.stderr)
     return result.success
 
 
