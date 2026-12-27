@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Release workflow**: `publish-clawhub` and `publish-awesome-lists` now
+  run when the release countdown is off. The skipped countdown job made
+  GitHub skip both, as it did on the v2.0.0 tag.
+
 ## [2.0.0] - 2026-12-23
 
 The project is now Night Market Flow, and its skills work with any coding

@@ -52,6 +52,23 @@ def test_the_build_waits_for_the_window_and_stops_when_it_does_not_pass(
     assert "failure" not in build["if"]
 
 
+@pytest.mark.parametrize("name", ["publish-clawhub", "publish-awesome-lists"])
+def test_publish_jobs_run_after_a_skipped_countdown(jobs: dict, name: str) -> None:
+    """GIVEN the countdown was skipped and the build succeeded
+    WHEN a publish job's condition is evaluated
+    THEN the skip does not carry over, and a failed build still stops it.
+
+    GitHub applies an implicit success() to any condition without a status
+    function, and success() is false when any ancestor job was skipped. The
+    v2.0.0 tag run skipped publish-clawhub this way.
+    """
+    condition = " ".join(jobs[name]["if"].split())
+    assert condition.startswith(
+        "!cancelled() && needs.build-and-release.result == 'success' && ("
+    )
+    assert condition.endswith(")")
+
+
 def test_countdown_can_read_issues_and_outlasts_the_longest_window(
     jobs: dict,
 ) -> None:
