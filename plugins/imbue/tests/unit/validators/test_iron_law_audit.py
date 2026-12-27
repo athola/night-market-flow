@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,7 @@ SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "iron_law_audit.sh"
 VALIDATOR = SCRIPT.parents[1] / "validators" / "iron_law.py"
 
 
-def _git(repo: Path, *args: str) -> None:
+def _git(repo: Path, *args: str, **extra_env: str) -> None:
     subprocess.run(
         ["git", "-C", str(repo), *args],
         check=True,
@@ -31,16 +32,17 @@ def _git(repo: Path, *args: str) -> None:
             "GIT_COMMITTER_EMAIL": "t@example.com",
             "PATH": "/usr/bin:/bin",
             "HOME": str(repo),
+            **extra_env,
         },
     )
 
 
-def _commit(repo: Path, path: str, message: str) -> None:
+def _commit(repo: Path, path: str, message: str, **extra_env: str) -> None:
     target = repo / path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(f"# {message}\n")
     _git(repo, "add", path)
-    _git(repo, "commit", "-q", "-m", message)
+    _git(repo, "commit", "-q", "-m", message, **extra_env)
 
 
 @pytest.fixture
@@ -74,6 +76,24 @@ def test_implementation_first_branch_is_a_violation(repo: Path) -> None:
     _commit(repo, "tests/test_widget.py", "test after")
     result = _run(repo)
     assert result.returncode == 1, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        ("tests/test_widget.py", "src/widget.py", 0),
+        ("src/widget.py", "tests/test_widget.py", 1),
+    ],
+)
+def test_a_clock_that_steps_back_does_not_reorder_commits(
+    repo: Path, first: str, second: str, expected: int
+) -> None:
+    """The second commit is dated before the first, as after a clock sync."""
+    now = int(time.time())
+    _commit(repo, first, "first", GIT_COMMITTER_DATE=f"@{now} +0000")
+    _commit(repo, second, "second", GIT_COMMITTER_DATE=f"@{now - 2} +0000")
+    result = _run(repo)
+    assert result.returncode == expected, result.stdout + result.stderr
 
 
 def test_the_base_is_found_without_being_named(repo: Path) -> None:

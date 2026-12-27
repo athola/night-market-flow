@@ -116,11 +116,8 @@ def _first_touches(
 ) -> tuple[dict[str, tuple[str, int]], dict[str, int]]:
     """Return each file's first-touch (sha, ts) and its commit position.
 
-    Order is chronological by ``ts``, and the sort is stable, so commits
-    sharing a ``ts`` keep the order given.
+    *commits* are oldest first.
     """
-    # Sort defensively in case caller passed unordered commits.
-    commits = sorted(commits, key=lambda c: c.get("ts", 0))
     first_touch: dict[str, tuple[str, int]] = {}
     position: dict[str, int] = {}
     for index, c in enumerate(commits):
@@ -151,14 +148,21 @@ def _evidence(
     }
 
 
-def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
+def analyze_commit_order(
+    commits: list[dict[str, Any]], *, in_order: bool = False
+) -> dict[str, Any]:
     """Analyse commit ordering for Iron Law compliance.
 
     *commits* is a list of {"sha", "ts", "files"} dicts.  Order is
     chronological by ``ts``, and commits sharing a ``ts`` keep the order
     given, so two commits made in the same second are still ordered.
+    With *in_order* the list is already oldest first and ``ts`` is only
+    reported: git knows which commit came first even when the clock
+    stepped back between two of them.
     Returns a verdict dict.
     """
+    if not in_order:
+        commits = sorted(commits, key=lambda c: c.get("ts", 0))
     first_touch, position = _first_touches(commits)
     impl_files = [f for f in first_touch if not _is_test_path(f) and f.endswith(".py")]
 
@@ -222,7 +226,7 @@ def parse_git_log(text: str) -> list[dict[str, Any]]:
     """Return ``{sha, ts, files}`` records from ``git log`` output.
 
     *text* is the output of ``git`` with :data:`GIT_LOG_ARGS` and a range.
-    ``ts`` is the committer time, the order the commits landed in.
+    Records keep git's order, oldest first. ``ts`` is the committer time.
     """
     commits: list[dict[str, Any]] = []
     for block in text.split(_COMMIT_MARK)[1:]:
@@ -282,7 +286,7 @@ def main(argv: list[str] | None = None) -> None:
                 "Check the range: the base branch may not exist, or "
                 "the branch has no commits of its own.",
             )
-        _finish(analyze_commit_order(commits))
+        _finish(analyze_commit_order(commits, in_order=True))
 
     try:
         raw = sys.stdin.read()
