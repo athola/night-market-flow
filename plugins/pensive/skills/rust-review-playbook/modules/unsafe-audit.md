@@ -133,6 +133,7 @@ fn check_read_header() {
     let len: usize = kani::any();
     kani::assume(len <= 10);
     let buf = [0u8; 10];
+    kani::cover!(len == 10); // reports whether any input gets here
     read_header(&buf, len);
 }
 ```
@@ -140,7 +141,7 @@ fn check_read_header() {
 Install with `cargo install --locked kani-verifier`, then
 `cargo kani setup`, and run `cargo kani`.
 
-Read a successful run with two limits in mind:
+Read a successful run with three limits in mind:
 
 - Every `kani::assume` is part of the spec. An assume that excludes the
   dangerous inputs proves nothing about them, the same way a weakened
@@ -148,6 +149,12 @@ Read a successful run with two limits in mind:
 - Loops unroll only to the `#[kani::unwind(N)]` bound. Too low a bound
   fails an unwinding assertion, and no bound can leave Kani running
   without a result.
+
+- A success can be vacuous. When no input satisfies the assumes, every
+  check holds because none is reached. `kani::cover!` shows whether a
+  point is reachable, but a cover that fails leaves the run successful
+  unless it is run with `--fail-uncoverable`. Read `UNDETERMINED` as no
+  result: Kani met something it does not support.
 
 Suggest a harness in the review. Do not block on one: Kani is not
 installed by default, and the reviewed crate may not build under it.
