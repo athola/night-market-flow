@@ -340,8 +340,42 @@ _CHAIN_CHARS = re.compile(r"[;|&`(\n\r>]|\$\(")
 # `git diff --no-index` reads any two paths outside the repo,
 # `ag --pager CMD` pipes results through CMD, and `rg --hostname-bin CMD`
 # runs CMD to fill in hyperlinks.
-_WRITE_OR_EXEC_OPTIONS = re.compile(
-    r"(^|\s)--(output|pre|ext-diff|no-index|pager|hostname-bin)(=|\s|$)"
+_WRITE_OR_EXEC_OPTIONS = (
+    "--output",
+    "--pre",
+    "--ext-diff",
+    "--no-index",
+    "--pager",
+    "--hostname-bin",
+)
+
+
+def _writes_or_executes(word: str) -> bool:
+    """Whether a shell word is one of those options, or a prefix of one.
+
+    git accepts any unambiguous prefix, so `--outpu=FILE` writes FILE. An
+    ambiguous prefix counts too, which only shows a dialog for a command
+    git would reject anyway.
+    """
+    name = word.split("=", 1)[0]
+    return len(name) > len("--") and any(
+        option.startswith(name) for option in _WRITE_OR_EXEC_OPTIONS
+    )
+
+
+# A process's environment holds the keys `env` would print. The path is
+# matched at the end of the word so that a relative spelling counts.
+_PROCESS_ENVIRONMENT = re.compile(r"(?:^|/)proc/(?:[^/]+/)+environ$")
+# A directory whose recursive search reaches one.
+_PROCESS_DIRECTORY = re.compile(
+    r"(?:^|/)proc(?:/(?:self|thread-self|\d+)(?:/task(?:/\d+)?)?)?/?$"
+)
+# A data file named for the secret it holds, or a private key, as a path or
+# as the `<rev>:<path>` of a commit. `secrets.py` is code and stays approved.
+_SECRET_FILE = re.compile(
+    r"(?:^|[/:<=])(?:[\w.-]*[.-])?(?:secrets?\.(?:ya?ml|json|toml|ini|txt|enc|properties)"
+    r"|[\w-]+\.(?:pem|key|p12|pfx|jks|keystore))$",
+    re.IGNORECASE,
 )
 
 
@@ -534,6 +568,34 @@ def _path_operands(words: list[str]) -> list[str]:
     return positional if pattern_given else positional[1:]
 
 
+def _reaches_a_secret(words: list[str]) -> bool:
+    """Whether a command names a secret, or searches a directory holding one.
+
+    Readers of a credential directory are denied outright. Any other
+    command naming one (`ls ~/.aws`, `cp ~/.kube/config /tmp`) goes to the
+    dialog, as do a process's environment and a file named as a secret.
+    """
+    operands = words[1:]
+    if any(_names_credential_path(word) for word in operands):
+        return True
+    searching = words[0].lower() in _SEARCHERS
+    # A search pattern such as `grep secrets.yml README.md` is not a file.
+    files = _path_operands(words) if searching else operands
+    if any(
+        _PROCESS_ENVIRONMENT.search(_resolve_path(word)) or _SECRET_FILE.search(word)
+        for word in files
+    ):
+        return True
+    # A search of a directory above one reaches every token file below
+    # it: grep with -r, rg and ag by default. Every word is checked rather
+    # than the parsed operands, so a recursion flag cannot be missed.
+    return searching and any(
+        _holds_credential_directory(word)
+        or _PROCESS_DIRECTORY.search(_resolve_path(word)) is not None
+        for word in operands
+    )
+
+
 def check_safe(command: str) -> Decision | None:
     """Check if command matches safe patterns.
 
@@ -554,22 +616,15 @@ def check_safe(command: str) -> Decision | None:
 
     # Commands with chaining, substitution or an output redirect (`>`
     # writes a file) never get auto-approved.
-    if _CHAIN_CHARS.search(candidate) or _WRITE_OR_EXEC_OPTIONS.search(candidate):
+    if _CHAIN_CHARS.search(candidate):
         return None
 
     words = _shell_words(candidate)
-    if not words or any(_EXPANDING.search(op) for op in _path_operands(words)):
+    if not words or any(_writes_or_executes(word) for word in words[1:]):
         return None
-    # Readers there are denied outright. Any other command naming one
-    # (`ls ~/.aws`, `cp ~/.kube/config /tmp`) goes to the dialog.
-    if any(_names_credential_path(word) for word in words[1:]):
+    if any(_EXPANDING.search(op) for op in _path_operands(words)):
         return None
-    # A search of a directory above one reaches every token file below
-    # it: grep with -r, rg and ag by default. Every word is checked rather
-    # than the parsed operands, so a recursion flag cannot be missed.
-    if words[0].lower() in _SEARCHERS and any(
-        _holds_credential_directory(word) for word in words[1:]
-    ):
+    if _reaches_a_secret(words):
         return None
 
     for pattern in SAFE_PATTERNS:

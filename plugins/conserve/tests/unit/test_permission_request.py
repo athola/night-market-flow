@@ -1588,3 +1588,80 @@ class TestDangerousPatternsStayNarrow:
         for body in ("~/" + "../a" * 5000, "~/" + "a/" * 5000, "~ " * 5000 + "x"):
             check_dangerous("rm -rf " + body + "!;")
         assert time.perf_counter() - started < 1.0
+
+
+class TestSecretsAndAbbreviatedOptionsReachTheDialog:
+    """A command that prints a secret or writes a file is never auto-approved.
+
+    No deny is asserted: each one may be what the user wants, so the
+    dialog decides.
+    """
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cat /proc/self/environ",
+            "head -c 900 /proc/self/environ",
+            "cat /proc/1/environ",
+            "cat /proc/self/../self/environ",
+            "cat /proc/self/task/1/environ",
+            "grep -a KEY /proc/self/environ",
+            "grep -ra KEY /proc/self",
+        ],
+    )
+    def test_a_process_environment_is_not_auto_approved(self, command: str) -> None:
+        """It holds the same keys as ``env``, which already asks."""
+        assert evaluate_permission("Bash", {"command": command}) is None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git show HEAD~1:config/secrets.yml",
+            "git show HEAD:secrets.json",
+            "cat config/secrets.yml",
+            "head secret.toml",
+            "cat certs/server.key",
+            "cat server.pem",
+            "git diff -- config/secrets.yaml",
+        ],
+    )
+    def test_a_file_named_as_a_secret_is_not_auto_approved(self, command: str) -> None:
+        """The name says what the file holds, in the tree or in a commit."""
+        assert evaluate_permission("Bash", {"command": command}) is None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git diff --outpu=/tmp/x",
+            "git diff --outp /tmp/x",
+            "git diff '--output=/tmp/x'",
+            "git diff --no-inde a b",
+            "git log -p --ext-dif",
+        ],
+    )
+    def test_an_abbreviated_option_is_the_option(self, command: str) -> None:
+        """Git accepts any unambiguous prefix of a long option."""
+        assert evaluate_permission("Bash", {"command": command}) is None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cat /proc/cpuinfo",
+            "cat /proc/self/status",
+            "cat src/secrets.py",
+            "cat docs/secrets.md",
+            "git show HEAD:src/app.py",
+            "grep -rn environ src",
+            "grep -n secrets.yml README.md",
+            "git log --pretty=oneline",
+            "git diff --patch",
+            "git diff --name-only -- src",
+            "rg --pretty foo src",
+            "cat keyboard.py",
+        ],
+    )
+    def test_routine_reads_are_still_approved(self, command: str) -> None:
+        """The narrower approval must not bring the dialog back for these."""
+        decision = evaluate_permission("Bash", {"command": command})
+        assert decision is not None
+        assert decision.behavior is PermissionDecision.ALLOW
