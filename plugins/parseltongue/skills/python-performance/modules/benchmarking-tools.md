@@ -44,3 +44,24 @@ def test_list_comprehension(benchmark):
 
 # Run: pytest --benchmark-compare
 ```
+
+## Tell a Change from Noise
+
+Two timings always differ. Before reporting a speedup, measure how much the
+same code differs from itself:
+
+1. Run the old version several times, and note the spread between runs.
+2. Run the new version as many times, alternating with the old one so that
+   a busy machine slows both.
+3. Compare the medians. A difference smaller than the spread is no result.
+
+```bash
+# --benchmark-autosave keeps each run, and compare prints the spread
+# (StdDev, IQR) next to the medians.
+pytest --benchmark-autosave
+pytest --benchmark-compare --benchmark-compare-fail=median:10%
+```
+
+Give the run count and the spread with the number: "median 41 ms to 33 ms,
+10 runs each, spread 2 ms". A single `time.perf_counter()` pair, as in the
+decorator above, shows where time goes and cannot support a comparison.
