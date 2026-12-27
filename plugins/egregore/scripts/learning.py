@@ -9,6 +9,8 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
+from _vendored_leyline_atomic_file import write_atomic
+
 #: Minimum success rate to label a pattern as SUCCESS vs CAUTION.
 SUCCESS_THRESHOLD: float = 0.5
 
@@ -192,7 +194,7 @@ def save_patterns(patterns: list[LearnedPattern], path: Path) -> None:
     """Save learned patterns to JSON."""
     path.parent.mkdir(parents=True, exist_ok=True)
     data = [p.to_dict() for p in patterns]
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    write_atomic(path, json.dumps(data, indent=2) + "\n", mode=None)
 
 
 def load_patterns(path: Path) -> list[LearnedPattern]:

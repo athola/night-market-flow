@@ -10,6 +10,7 @@ import random
 import re
 from pathlib import Path
 
+from gauntlet._vendored_leyline_atomic_file import write_atomic
 from gauntlet.models import (
     AnswerRecord,
     DeveloperProgress,
@@ -89,7 +90,7 @@ class ProgressTracker:
         """Persist *progress* to disk."""
         self._progress_dir.mkdir(parents=True, exist_ok=True)
         path = self._path_for(progress.developer_id)
-        path.write_text(json.dumps(progress.to_dict(), indent=2))
+        write_atomic(path, json.dumps(progress.to_dict(), indent=2), mode=None)
 
     # ------------------------------------------------------------------
     # Recording

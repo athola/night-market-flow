@@ -10,6 +10,8 @@ import json
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
+from _vendored_leyline_atomic_file import write_atomic
+
 
 @dataclass
 class OverseerConfig:
@@ -103,7 +105,7 @@ def save_config(cfg: EgregoreConfig, path: Path) -> None:
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     data = asdict(cfg)
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    write_atomic(path, json.dumps(data, indent=2) + "\n", mode=None)
 
 
 def _filter_fields(cls: type, data: dict) -> dict:

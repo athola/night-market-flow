@@ -82,6 +82,7 @@ VENDORED: dict[str, list[str]] = {
         "plugins/conserve/hooks/shared/_vendored_leyline_atomic_file.py",
         "plugins/conserve/scripts/_vendored_leyline_atomic_file.py",
         "plugins/egregore/scripts/_vendored_leyline_atomic_file.py",
+        "plugins/gauntlet/src/gauntlet/_vendored_leyline_atomic_file.py",
         "plugins/herald/hooks/_vendored_leyline_atomic_file.py",
         "plugins/memory-palace/src/memory_palace/_vendored_leyline_atomic_file.py",
         "plugins/minister/src/minister/_vendored_leyline_atomic_file.py",

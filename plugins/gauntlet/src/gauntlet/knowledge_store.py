@@ -15,6 +15,7 @@ try:
 except ImportError:
     _YAML_AVAILABLE = False
 
+from gauntlet._vendored_leyline_atomic_file import write_atomic
 from gauntlet.models import KnowledgeEntry
 
 
@@ -80,7 +81,7 @@ class KnowledgeStore:
         """Write entries to knowledge.json."""
         self._dir.mkdir(parents=True, exist_ok=True)
         payload = [e.to_dict() for e in entries]
-        self._knowledge_path.write_text(json.dumps(payload, indent=2))
+        write_atomic(self._knowledge_path, json.dumps(payload, indent=2), mode=None)
 
     # ------------------------------------------------------------------
     # Query
