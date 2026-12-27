@@ -42,6 +42,7 @@ with 3,000 changed lines and one uncommitted edit.
 | PreToolUse | imbue/guard_scope_ramp.py | 43 ms | 100 ms | 3s |
 | PreToolUse | imbue/vow_no_edit_narration.py | 41 ms | 100 ms | 3s |
 | PreToolUse | imbue/vow_no_emoji_commits.py | 41 ms | 100 ms | 2s |
+| PreToolUse | imbue/vow_no_hook_bypass.py | 40 ms | 100 ms | 2s |
 | PreToolUse | conserve/checkout_guard.py | 41 ms | 100 ms | 1s |
 | PreToolUse | pensive/pr_blast_radius.py | 39 ms | 100 ms | 5s |
 | PreToolUse | sanctum/security_pattern_check.py | 36 ms | 100 ms | 2s |

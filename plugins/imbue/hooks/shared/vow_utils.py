@@ -39,6 +39,7 @@ from shared._vendored_leyline_shell_command import (
     git_commit_message_offset,
     git_commit_offset,
     git_commit_spans,
+    git_invocations,
     is_git_commit,
 )
 
@@ -51,6 +52,7 @@ __all__ = [
     "git_commit_message_offset",
     "git_commit_offset",
     "git_commit_spans",
+    "git_invocations",
     "is_git_commit",
     "lock_fd",
     "read_counter_path",

@@ -66,6 +66,7 @@ def test_removed_hooks_never_blocked(current: dict) -> None:
         ("plugins/abstract/hooks/agent_dispatch_guard.py", "default"),
         ("plugins/imbue/hooks/vow_no_ai_attribution.py", "enforce"),
         ("plugins/imbue/hooks/vow_no_emoji_commits.py", "enforce"),
+        ("plugins/imbue/hooks/vow_no_hook_bypass.py", "enforce"),
         ("plugins/imbue/hooks/tdd_bdd_gate.py", "headless"),
     ],
 )

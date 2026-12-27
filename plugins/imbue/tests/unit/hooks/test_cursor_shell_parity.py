@@ -67,6 +67,11 @@ def _counter(state_dir: Path) -> float:
             {"VOW_SHADOW_MODE": "0"},
         ),
         (
+            "vow_no_hook_bypass.py",
+            "git commit --no-verify -m 'fix: thing'",
+            {"VOW_SHADOW_MODE": "0"},
+        ),
+        (
             "guard_package_hallucination.py",
             "pip install reqeusts",
             {"VOW_SHADOW_MODE": "1"},

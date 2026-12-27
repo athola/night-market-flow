@@ -81,6 +81,72 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_hook_bypass.py\"",
+            "timeout": 2,
+            "if": "Bash(*git *commit*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_hook_bypass.py\"",
+            "timeout": 2,
+            "if": "Bash(*git*--no-v*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_hook_bypass.py\"",
+            "timeout": 2,
+            "if": "Bash(*git *core.*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_hook_bypass.py\"",
+            "timeout": 2,
+            "if": "Bash(*git* am *)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_hook_bypass.py\"",
+            "timeout": 2,
+            "if": "Bash(*SKIP=*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_hook_bypass.py\"",
+            "timeout": 2,
+            "if": "Bash(*HUSKY=*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
             "timeout": 8,
             "if": "Bash(*pip*)"

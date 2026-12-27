@@ -7,6 +7,7 @@ import time
 import pytest
 
 from leyline.shell_command import (
+    git_invocations,
     git_commit_end,
     git_commit_message_offset,
     git_commit_spans,
@@ -390,3 +391,26 @@ def test_a_value_that_holds_an_x_is_not_exec_mode() -> None:
 def test_watch_under_other_wrappers_still_reaches_the_commit() -> None:
     assert is_git_commit("sudo watch -n 5 nice git commit -m x")
     assert is_git_commit("watch watch watch watch watch git commit -m x")
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ("git status", [([], ["status"])]),
+        ("A=1 git push -n", [(["A=1"], ["push", "-n"])]),
+        ("env A=1 git push", [(["A=1"], ["push"])]),
+        ("A=1 bash -c 'B=2 git push'", [(["A=1", "B=2"], ["push"])]),
+        (
+            "git add . && git commit -m 'a b'",
+            [([], ["add", "."]), ([], ["commit", "-m", "a b"])],
+        ),
+        ("echo git push", []),
+        ("cat <<EOF\ngit push\nEOF", []),
+        ("bash <<EOF\ngit push\nEOF", [([], ["push"])]),
+        ("cat <<EOF\nx\nEOF\ngit push", [([], ["push"])]),
+    ],
+)
+def test_git_invocations_are_what_the_shell_passes(
+    command: str, expected: list[tuple[list[str], list[str]]]
+) -> None:
+    assert git_invocations(command) == expected

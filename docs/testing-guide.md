@@ -354,7 +354,8 @@ the three workflows CI runs: `lint.yml`, `typecheck.yml` and
 
 ## Skipping Tests (Emergency Only)
 
-In rare emergencies, you can skip tests.
+In rare emergencies, a person can skip tests. An agent reports the
+failure and leaves the choice to them.
 Use `SKIP=run-plugin-tests git commit -m "WIP:
 tests in progress"` or `git commit --no-verify`. Use this sparingly.
 

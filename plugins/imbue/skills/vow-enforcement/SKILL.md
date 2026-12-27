@@ -101,7 +101,7 @@ Current classification of existing constraints:
 | Constraint | Current Layer | Target Layer | Notes |
 |------------|--------------|--------------|-------|
 | Iron Law (no impl without failing test) | Nen Court | Nen Court | `validators/iron_law.py` audits commit order (#406) |
-| No `--no-verify` | Hard | Hard | Already hook-enforceable |
+| No `--no-verify` | Hard | Hard | `vow_no_hook_bypass.py` reads the words the shell passes |
 | Scope-guard worthiness scoring | Soft | Soft | Requires judgment, not binary |
 | Proof-of-work evidence | Nen Court | Nen Court | `validators/proof_of_work.py` checks `[Ex]` refs and status (#406) |
 | Bounded discovery reads | Hard | Hard | `vow_bounded_reads.py` with `fcntl.flock` for parallel safety (#418) |

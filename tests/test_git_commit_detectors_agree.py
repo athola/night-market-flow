@@ -139,6 +139,7 @@ _COMMIT_HOOKS = [
     ("plugins/gauntlet/hooks/hooks.json", "graph_auto_update.py"),
     ("plugins/imbue/hooks/hooks.json", "vow_no_ai_attribution.py"),
     ("plugins/imbue/hooks/hooks.json", "vow_no_emoji_commits.py"),
+    ("plugins/imbue/hooks/hooks.json", "vow_no_hook_bypass.py"),
 ]
 
 

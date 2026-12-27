@@ -74,6 +74,9 @@ TRIGGERS = [
     + chr(0x4E2D)
     + chr(0x6587),
 ]
+#: Payloads added since the baseline was first recorded. TRIGGERS also feeds
+#: the seeded random joins, so an entry added there changes every row.
+_APPENDED = ["git commit --no-verify -m 'fix: plain message'"]
 #: An increment past the scope ramp's first rung. Kept out of TRIGGERS so the
 #: random joins stay short.
 _LONG_EDIT = "".join(f"value_{i} = {i}\n" for i in range(400))
@@ -182,6 +185,8 @@ def payloads(hook: Hook) -> Iterator[tuple[str, str]]:
                 "".join(rng.choice(TRIGGERS) for _ in range(3))
                 for _ in range(FUZZ_PER_TOOL)
             ]
+            # After the random joins, so a new payload renumbers nothing.
+            strings += _APPENDED
             for i, text in enumerate(strings):
                 body = {
                     **base,

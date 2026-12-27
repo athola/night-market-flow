@@ -520,4 +520,5 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `vow_no_ai_attribution.py` | imbue | PreToolUse | Blocks AI attribution strings (Co-authored-by: Claude, etc.) in commits, and AI footers on PR/MR comments, reviews and bodies |
 | `vow_no_edit_narration.py` | imbue | PreToolUse | Flags text that narrates the edit being made, in inserted content only |
 | `vow_no_emoji_commits.py` | imbue | PreToolUse | Blocks emoji characters in git commit messages |
+| `vow_no_hook_bypass.py` | imbue | PreToolUse | Flags git commands that skip hooks (`--no-verify`, `SKIP=`, `core.hooksPath`) |
 | `web_research_handler.py` | memory-palace | PostToolUse | Web research processing and storage prompting; skips non-2xx error pages (#547) |

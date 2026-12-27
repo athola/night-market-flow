@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import bisect
 import re
+from collections.abc import Iterator
 
 # A segment is read as shell words, left to right, so every word has one
 # reading. It may open with subshell parens, a brace group, a command
@@ -177,8 +178,11 @@ def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
     return None
 
 
-def _segment_commits(segment: str, depth: int = 0) -> bool:
-    """Return True if this one shell segment runs git commit.
+def _segment_git(segment: str, depth: int = 0) -> Iterator[tuple[list[str], list[str]]]:
+    """Yield (assignments, words after ``git``) for each git this segment runs.
+
+    The assignments are the ``NAME=value`` words in front of the command,
+    ``env``'s included. The words are as typed, quotes and all.
 
     A script passed to ``sh -c``, ``bash -c`` or ``eval`` is read as a
     command of its own, but only when the shell is the segment's command:
@@ -186,10 +190,13 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
     """
     # A backslash-newline joins two lines into one command.
     words = _WORD_RE.findall(segment.replace("\\\n", " "))
+    assignments: list[str] = []
     index = 0
     while index < len(words):
         word = _strip_opener(words[index])
         if not word or word in _KEYWORDS or _ASSIGNMENT_RE.match(word):
+            if word and word not in _KEYWORDS:
+                assignments.append(_unquote(word))
             index += 1
             continue
         wrapper = word.rsplit("/", 1)[-1]  # /usr/bin/env is env
@@ -203,40 +210,51 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
         # A misread script must not hide the argv, so check both ways. For
         # watch the argv is the script's own words, already read.
         if script is not None:
-            commits = _commits_anywhere(script, depth + 1)
-            if commits or wrapper == "watch":
-                return commits
+            yield from _script_git(script, depth + 1, assignments)
+            if wrapper == "watch":
+                return
         value_options, operands = _WRAPPERS[wrapper]
         index += 1
         while index < len(words) and words[index].startswith("-"):
             index += 2 if _takes_value(words[index], value_options) else 1
         index += operands
     else:
-        return False
+        return
     # The shell runs 'git', "git" and \git as git, so match what it passes.
     head = _unquote(_strip_opener(words[index]))
     if head in ("eval", *_SHELLS) or head.rsplit("/", 1)[-1] in _SHELLS:
         if depth >= _MAX_SCRIPT_DEPTH:
-            return False
+            return
         script = (
             " ".join(_unquote(word) for word in words[index + 1 :])
             if head == "eval"
             else _shell_script(words, index)
         )
-        return script is not None and _commits_anywhere(script, depth + 1)
-    if not _GIT_RE.fullmatch(head):
-        return False
-    index += 1
-    while index < len(words) and words[index].startswith("-"):
-        index += 2 if words[index] in _GIT_VALUE_OPTIONS else 1
-    return index < len(words) and bool(_COMMIT_RE.match(_unquote(words[index])))
+        if script is not None:
+            yield from _script_git(script, depth + 1, assignments)
+        return
+    if _GIT_RE.fullmatch(head):
+        yield assignments, words[index + 1 :]
 
 
-def _commits_anywhere(command: str, depth: int) -> bool:
-    """Return True if any segment of command runs git commit."""
-    return any(
-        _segment_commits(command[start:end], depth) for start, end in _segments(command)
-    )
+def _script_git(
+    script: str, depth: int, inherited: list[str]
+) -> Iterator[tuple[list[str], list[str]]]:
+    """Yield each git run by a script, with the environment it inherits."""
+    for start, end in _segments(script):
+        for assignments, words in _segment_git(script[start:end], depth):
+            yield inherited + assignments, words
+
+
+def _segment_commits(segment: str) -> bool:
+    """Return True if this one shell segment runs git commit."""
+    for _assignments, words in _segment_git(segment):
+        index = 0
+        while index < len(words) and words[index].startswith("-"):
+            index += 2 if words[index] in _GIT_VALUE_OPTIONS else 1
+        if index < len(words) and _COMMIT_RE.match(_unquote(words[index])):
+            return True
+    return False
 
 
 # `<<EOF`, `<<-EOF`, `<<'EOF'` or `<<"EOF"`, but not a `<<<` here-string.
@@ -310,14 +328,18 @@ def _is_redirection(command: str, index: int) -> bool:
     )
 
 
-def _separators(command: str) -> list[tuple[int, int, str]]:
+def _separators(
+    command: str, bodies: list[tuple[int, int]] | None = None
+) -> list[tuple[int, int, str]]:
     """Return (start, end, kind) for every separator the shell acts on.
 
     One left-to-right pass: a separator inside quotes, a comment or a
     heredoc body is not a code separator. A quote with no closing quote is
     read as a plain character, so the separators after it still split.
+    Each heredoc body's (start, end) is appended to ``bodies`` when given.
     """
     separators: list[tuple[int, int, str]] = []
+    found_bodies = [] if bodies is None else bodies
     pending: list[str] = []
     index = 0
     length = len(command)
@@ -339,7 +361,9 @@ def _separators(command: str) -> list[tuple[int, int, str]]:
             separators.append((index, index + 1, _NEWLINE))
             index += 1
             for delimiter in pending:
+                body_start = index
                 index = _heredoc_body_end(command, index, delimiter, separators)
+                found_bodies.append((body_start, index))
                 if index < length:
                     separators.append((index, index + 1, _NEWLINE))
                     index += 1
@@ -433,3 +457,28 @@ def git_commit_message_offset(command: str) -> int | None:
 def is_git_commit(command: str) -> bool:
     """Return True if any segment of the Bash command runs git commit."""
     return git_commit_offset(command) is not None
+
+
+# A shell on the line that opens a heredoc runs the body: `bash <<EOF`.
+_SHELL_READS_BODY_RE = re.compile(r"(?:^|[\s/;&|(])(?:ba|z|da|k|a)?sh\b[^\n]*<<")
+
+
+def git_invocations(command: str) -> list[tuple[list[str], list[str]]]:
+    """Return (assignments, arguments) for every git a Bash command runs.
+
+    Both are what the shell passes, with the quotes removed. A heredoc
+    body is text unless a shell reads it, so a document or a commit
+    message that quotes a git command runs none.
+    """
+    bodies: list[tuple[int, int]] = []
+    _separators(command, bodies)
+    kept = command
+    for start, end in reversed(bodies):
+        opener = command[command.rfind("\n", 0, max(start - 1, 0)) + 1 : start]
+        if not _SHELL_READS_BODY_RE.search(opener):
+            kept = kept[:start] + kept[end:]
+    return [
+        (assignments, [_unquote(word) for word in words])
+        for start, end in _segments(kept)
+        for assignments, words in _segment_git(kept[start:end])
+    ]

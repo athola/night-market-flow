@@ -390,7 +390,8 @@ remove the reference, or update the type stubs.
 
 ### Skipping Hooks (Emergency)
 
-Use sparingly.
+For a person to run, sparingly. An agent that hits a failing hook fixes
+it or reports it, and imbue's `vow_no_hook_bypass.py` flags these forms.
 
 ```bash
 # Skip all hooks (not recommended)

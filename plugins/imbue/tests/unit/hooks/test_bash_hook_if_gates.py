@@ -37,6 +37,10 @@ from shared.vow_utils import (  # noqa: E402 - same sys.path ordering requiremen
     is_git_commit,
 )
 
+from .test_vow_no_hook_bypass import (  # noqa: E402 - same sys.path ordering requirement
+    BYPASSES,
+)
+
 _HOOKS_JSON = _HOOKS_DIR / "hooks.json"
 _SEGMENT_SEPARATORS = ("&&", "||", ";", "|")
 
@@ -115,6 +119,7 @@ class TestGatesAreRegisteredAsStrings:
         [
             "vow_no_ai_attribution.py",
             "vow_no_emoji_commits.py",
+            "vow_no_hook_bypass.py",
             "guard_package_hallucination.py",
         ],
     )
@@ -175,6 +180,24 @@ class TestCommitVowGates:
         """A gate that admits a commit the hook then ignores is a dead vow."""
         assert _any_gate_matches(script, command)
         assert is_git_commit(command)
+
+
+class TestHookBypassGates:
+    """Feature: every bypass the vow detects reaches it."""
+
+    _SCRIPT = "vow_no_hook_bypass.py"
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    @pytest.mark.parametrize("command", BYPASSES)
+    def test_gate_admits_every_bypass_the_vow_names(self, command):
+        assert _any_gate_matches(self._SCRIPT, command)
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    @pytest.mark.parametrize("command", [*_UNRELATED_COMMANDS, "git push", "git log"])
+    def test_gate_rejects_commands_the_vow_ignores(self, command):
+        assert not _any_gate_matches(self._SCRIPT, command)
 
 
 class TestPackageGuardGates:

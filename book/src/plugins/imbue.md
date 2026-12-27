@@ -87,6 +87,7 @@ Iron Law enforced through proof-of-work validation.
 | `vow_no_ai_attribution.py` | PreToolUse | Blocks AI attribution strings in git commit messages, and AI footers on PR/MR comments, reviews and bodies |
 | `vow_no_edit_narration.py` | PreToolUse (Write/Edit/MultiEdit) | Flags text that narrates the edit being made ("We renamed the handler"); reads inserted content only; warns by default, blocks with `VOW_SHADOW_MODE=0` |
 | `vow_no_emoji_commits.py` | PreToolUse | Blocks emoji characters in git commit messages |
+| `vow_no_hook_bypass.py` | PreToolUse | Flags git commands that skip hooks (`--no-verify`, `SKIP=`, `core.hooksPath`) |
 | `pre-pr-scope-check.sh` | Manual | Checks scope before PR creation |
 | `proof-enforcement.md` | Design | Iron Law TDD compliance enforcement |
 
