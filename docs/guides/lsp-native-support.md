@@ -43,8 +43,8 @@ $ ps aux | grep -E "pyright-langserver|typescript-language-server" | grep -v gre
 
 # Verify language servers installed
 $ which pylsp typescript-language-server
-/home/alext/.local/bin/pylsp
-/home/alext/.nvm/versions/node/v25.2.1/bin/typescript-language-server
+/home/user/.local/bin/pylsp
+/home/user/.nvm/versions/node/v25.2.1/bin/typescript-language-server
 ```
 
 **Result:** LSP is fully operational with 10 active server processes.

@@ -174,7 +174,7 @@ def test_an_astral_character_round_trips_as_utf8() -> None:
         "NEL\x85here",
         "del\x7fchar",
         "sep line para",
-        "nonchar￾￿",
+        "nonchar\ufffe\uffff",
         "lone\ud800surrogate",
     ],
     ids=[

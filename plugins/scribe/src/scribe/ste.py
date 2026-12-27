@@ -141,7 +141,7 @@ _BARE_DOMAIN = re.compile(
     r"\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|ai|edu|gov|co)\b(?:/\S*)?"
 )
 # A path is one thing, and its slashes are not word breaks. Without
-# this, "/home/alext/claude/projects" reads as a four-word noun cluster.
+# this, "/home/user/claude/projects" reads as a four-word noun cluster.
 # The rule also merges "and/or", which counts as one word either way.
 _PATH = re.compile(r"(?<!\S)/?[\w.-]+(?:/[\w.-]+)+")
 # Inline markup carries no prose. Replaced with a space rather than the mask

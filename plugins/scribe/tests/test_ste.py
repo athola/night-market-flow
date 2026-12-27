@@ -490,7 +490,7 @@ def test_inline_html_tags_do_not_join_words_around_them():
 
 
 def test_slash_paths_are_one_token():
-    text = "Store it under /home/alext/claude/projects/foo/bar now."
+    text = "Store it under /home/user/claude/projects/foo/bar now."
     assert find_noun_clusters(text) == []
 
 
