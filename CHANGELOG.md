@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hooks off, such as `git commit --no-verify` (ADR-0036).
 - **egregore**: a change that removes tests or assertions fails its
   objective check unless the task declares `removes_tests`.
+- **egregore**: `proof.md` lists what each verdict takes on trust, such as
+  a task allowed to remove tests (ADR-0037).
+- **imbue**: `verifier-integrity` Guard 9 separates a check with no result
+  from a pass or a failure.
 - **abstract**: `hook_validator.py` rejects a handler that cannot run (an
   unknown type, an empty command, a text timeout) and names a misspelled
   field. `validate_plugin.py` runs the same checks.
@@ -51,9 +55,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI**: every workflow states a read-only token scope, the jobs that
   write ask for it, and no checkout leaves the token on disk.
 - The `markitdown-mcp` server is pinned to a version.
+- **egregore**: a final suite that times out or runs no test ends as
+  `full_suite_inconclusive`, where a timeout used to be `full_suite_red`.
+- **sanctum**: `validate-pr` defines the INCONCLUSIVE result it counts.
+- **spec-kit**: the spec review asks which wrong implementation each
+  requirement rules out.
+- **pensive**: the Kani guidance shows how to find a vacuous success.
 
 ### Fixed
 
+- **egregore**: a night task whose command ran no test is blocked. It
+  passed when the runner exited 0, as `cargo test` does for a name that
+  matches nothing.
+- **egregore**: code that special-cases its test no longer passes the night
+  run. The judge saw it and could only record dissent.
 - **conserve**: the permission hook no longer approves commands that print
   secrets, and judges the words the shell passes.
 - **memory-palace**: enabling and disabling keeps the user's settings.

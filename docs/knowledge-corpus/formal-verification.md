@@ -20,11 +20,18 @@ sources:
   - https://arxiv.org/abs/2610.26464
   - https://arxiv.org/abs/2511.21654
   - https://model-checking.github.io/kani/limitations.html
+  - https://model-checking.github.io/kani/verification-results.html
+  - https://github.com/anthropics/rattle
+  - https://github.com/theorem-labs/oss-verify-proofs
+  - https://arxiv.org/abs/2611.23335
+  - https://arxiv.org/abs/2611.05590
 related_artifacts:
   - plugins/imbue/skills/proof-of-work/modules/verifier-integrity.md
   - plugins/imbue/skills/justify-playbook/SKILL.md
   - plugins/pensive/skills/code-refinement/SKILL.md
   - plugins/conserve/commands/unbloat.md
+  - plugins/egregore/scripts/verdict.py
+  - docs/adr/0037-verdict-discipline-from-proof-checkers.md
 ---
 
 # LLM-Scaled Formal Verification and What Night Market Flow Can Take From It
@@ -36,7 +43,8 @@ inputs.** It is the cheap form of the article's two strongest moves,
 equivalence proofs for rewrites and patch scoping against reward
 hacking. Reader: a maintainer deciding whether imbue, pensive or
 conserve should gain formal-verification steps. Researched 2026-12-04,
-tome session `50259bc3`.
+tome session `50259bc3`. A second pass on 2026-12-27 added Rattle and one
+more idea that transfers: how a proof checker reports its own verdict.
 
 ## What the article claims
 
@@ -149,7 +157,43 @@ reason for the verdict above. The differential test needs no
 hand-written spec, because the old code is the spec. It still needs a
 hand-written input generator, and a narrow one makes it hollow.
 
+## Second pass: Rattle and what a verdict says
+
+[Rattle](https://github.com/anthropics/rattle) (Apache-2.0) is a Rust-like
+language with `requires` and `ensures` contracts. AnTT, a proof checker in
+the same repository, checks the proofs. Its README calls it a research
+preview that is not maintained, runs only on x86-64 Linux, and should not be
+used in production. The verdict on provers above stands.
+
+Its habits are the useful part, and Theorem's enrollment skill shares them:
+
+| Habit | Where it is written | Here |
+|-------|---------------------|------|
+| A limit that was met "says nothing against the text", and has its own exit code | Rattle, AnTT skill | `verdict.no_result` |
+| Never pass by weakening a contract or adding an axiom | Rattle, language skill | `check_test_integrity.py`, ADR-0036 |
+| Break the body on purpose and check that the build fails | Rattle skill, Theorem step 3.4 | Guard 2 |
+| An input must reach every check | Theorem step 3.3, `kani::cover!` | Empty-run check, Guard 9 |
+| Print the axioms beside the verdict | Rattle threat model, Rocq | Assumptions in `proof.md` |
+| Take the verdict of record from an empty cache | AnTT, "what accepted says" | Guard 9 |
+| The development command gives no verdict | Rattle skill | Already so: the driver runs the evidence command itself |
+
+**The two counts of proofs differ.** The article reports 239 entry points in
+123 libraries. The published
+[proofs repository](https://github.com/theorem-labs/oss-verify-proofs)
+counts 105 entry points in 34 libraries, and 801 of its 20,759 statements
+proved with 19,413 open. The article says only a subset is published, so
+these do not contradict each other. Quote each with its source.
+
+Decisions, reproductions and rejected ideas: ADR-0037.
+
 ## Coverage gaps
+
+- The second pass ran an installed tome older than this branch. It had no
+  web channel and ignored the list of named projects. Runner and Kani
+  documentation was fetched separately. Dafny's exit codes and Verus's
+  resource limits were not reached, and nothing here relies on them.
+- Half of Rattle's detailed threat model was read as a summary. A blog post
+  claims its kernel accepted false proofs. That was not checked.
 
 - One function, one codebase. The CrossHair result may not hold for code
   without regexes.
