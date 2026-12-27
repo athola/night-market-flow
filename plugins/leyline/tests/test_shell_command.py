@@ -7,6 +7,7 @@ import time
 import pytest
 
 from leyline.shell_command import (
+    command_invocations,
     git_invocations,
     git_commit_end,
     git_commit_message_offset,
@@ -414,3 +415,103 @@ def test_git_invocations_are_what_the_shell_passes(
     command: str, expected: list[tuple[list[str], list[str]]]
 ) -> None:
     assert git_invocations(command) == expected
+
+
+# The forms below came from rewriting one commit into every spelling the
+# shell treats the same way and asking which ones the parser lost.
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo `git commit -m x`",
+        "echo $(git commit -m x)",
+        'echo "$(git commit -m x)"',
+        'echo "done: `git commit -m x`"',
+        "echo $(true; git commit -m x)",
+        "diff <(git commit -m x) other",
+        "f() { git commit -m x; }; f",
+        "f () { git commit -m x; }; f",
+        "function f { git commit -m x; }; f",
+        "f() ( git commit -m x ); f",
+        "case x in a) git commit -m x;; esac",
+        "X=$(git rev-parse HEAD) git commit -m x",
+        "X=$(date | head) git commit -m x",
+        "2>/dev/null git commit -m x",
+        "> log git commit -m x",
+        "cat <<EOF | sh\ngit commit -m x\nEOF",
+    ],
+)
+def test_a_commit_is_found_wherever_the_shell_would_run_it(command: str) -> None:
+    assert is_git_commit(command)
+    assert any(words[:1] == ["commit"] for _, words in git_invocations(command))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo '$(git commit -m x)'",
+        "echo '`git commit -m x`'",
+        'echo "run \\`git commit\\` next"',
+        "true # (git commit -m x)",
+        "true # `git commit -m x`",
+        "words=(git commit)",
+        "cat > notes.md <<'EOF'\ngit commit -m x\nEOF",
+        "cat > notes.md <<'EOF'\nuse `git commit` (git commit) now\nEOF",
+        "echo \"$(cat <<'EOF'\ngit commit -m x\nEOF\n)\"",
+        "echo $((1 + 2))",
+    ],
+)
+def test_text_that_mentions_a_commit_runs_none(command: str) -> None:
+    assert not is_git_commit(command)
+    assert git_invocations(command) == []
+
+
+def test_a_quoted_separator_in_a_substituted_heredoc_stays_in_the_message() -> None:
+    """The quotes in the heredoc ended the outer string, and the span with it.
+
+    Every guard that reads the span then missed the rest of the message.
+    """
+    message = "$(cat <<'EOF'\nfix: run \"a && b\" first\n\ntrailer\nEOF\n)"
+    command = f'git commit -m "{message}" && git push'
+    [(start, end)] = git_commit_spans(command)
+    assert command[start:end].strip() == f'git commit -m "{message}"'
+
+
+def test_a_process_substitution_is_one_word_of_its_command() -> None:
+    assert command_invocations("diff <(sort 'a b') c") == [
+        ([], ["sort", "a b"]),
+        ([], ["diff", "<(sort a b)", "c"]),
+    ]
+
+
+def test_command_invocations_report_each_command_with_its_own_words() -> None:
+    command = "A=1 sudo -u root pip install 'x y' && (npm i z) > log"
+    assert command_invocations(command) == [
+        (["A=1"], ["pip", "install", "x y"]),
+        ([], ["npm", "i", "z"]),
+    ]
+
+
+@pytest.mark.parametrize(
+    "piece",
+    [
+        '"$(',
+        '"$("',
+        "$(",
+        "`",
+        '"`',
+        "(",
+        "a=(",
+        "<<A\n",
+        "'",
+        '"',
+        "\\",
+        "#(",
+        "f() {",
+    ],
+)
+def test_unbalanced_nesting_is_read_in_linear_time(piece: str) -> None:
+    """A hook that outlives its timeout allows the command."""
+    started = time.perf_counter()
+    is_git_commit(piece * 20_000)
+    git_invocations(piece * 20_000)
+    assert time.perf_counter() - started < 5

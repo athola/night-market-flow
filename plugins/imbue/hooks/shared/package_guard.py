@@ -27,8 +27,17 @@ from __future__ import annotations
 
 import re
 import shlex
+import sys
 import time
 from collections.abc import Callable
+from pathlib import Path
+
+# Tests load this file on its own as well as through `shared`, so the
+# copy is imported through the hooks directory rather than relatively.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from shared._vendored_leyline_shell_command import (  # noqa: E402 - needs the path above
+    command_invocations,
+)
 
 __all__ = [
     "KNOWN_POPULAR",
@@ -220,30 +229,12 @@ def _installer_value_flags(head: str) -> frozenset[str]:
     return frozenset()
 
 
-# Where one shell command ends and the next begins. A subshell or command
-# substitution opener and closer also start a new command, so the install
-# inside "(pip install x)" or "$(pip install x)" heads its own segment.
-_SHELL_SEPARATOR_RE = re.compile(r"&&|\|\||\$\(|[;|&\n()`]")
-# A descriptor duplication ("2>&1", ">&2") holds an "&" that is not a
-# separator. It is removed before the command is split.
-_FD_DUP_RE = re.compile(r"\d*[<>]&\d*-?")
 # A redirection operator; bare, its target is the next token.
-_REDIRECT_RE = re.compile(r"^\d*(?:>>?|<)")
-# Words that run the command after them: "sudo pip install x" fetches x.
-# Their flags and "NAME=value" assignments are skipped with them, and
-# the user, group and directory flags of sudo and env take a value.
-# timeout reads a duration first, and nice and xargs have flags that take
-# a value of their own.
-_COMMAND_PREFIX_RE = re.compile(
-    r"^\s*(?:(?:sudo|env|nohup|time|command|exec)\s+(?:-[ugC]\s+\S+\s+|-\S+\s+)*"
-    r"|timeout\s+(?:-[sk]\s+\S+\s+|-\S+\s+)*\S+\s+"
-    r"|nice\s+(?:-n\s+\S+\s+|-\S+\s+)*"
-    r"|xargs\s+(?:-[adEILnPs]\s+\S+\s+|-\S+\s+)*"
-    r"|[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+"
-)
-# Targets that are local paths or VCS/URL references, never a registry name.
+_REDIRECT_RE = re.compile(r"^(?:\d+|&)?(?:>>?|<)&?")
+# Targets that are local paths, VCS/URL references or shell expansions, never
+# a registry name as written.
 _NON_REGISTRY_RE = re.compile(
-    r"(^[./~])|(^[a-z]+\+)|(://)|(\.git$)|(^\.$)|(^[^@].*/)|(\.(whl|zip|tar\.gz|tgz)$)"
+    r"(^[./~])|(^[a-z]+\+)|(://)|(\.git$)|(^\.$)|(^[^@].*/)|(\.(whl|zip|tar\.gz|tgz)$)|[$`]|(^[<>]\()"
 )
 
 # Curated known-popular packages per ecosystem. Two jobs:
@@ -396,54 +387,8 @@ def typo_distance(a: str, b: str) -> int:
     return rows[-1][-1]
 
 
-_SHELL_WRAPPER_RE = re.compile(
-    r"(?:^|(?<=\s))(?:\S*/)?(?:ba|z|da|k)?sh"
-    r"(?:\s+[-+]o\s+\w+|\s+-(?![a-zA-Z]*c)[a-zA-Z]+)*\s+-[a-zA-Z]*c[a-zA-Z]*\s+"
-    r"""(?:'(?P<single>[^']*)'|"(?P<double>(?:\\.|[^"\\])*)")"""
-)
-
-
-def _shell_script(match: re.Match[str]) -> str:
-    """Return the script text the shell runs, escapes in double quotes undone."""
-    if match.group("single") is not None:
-        return match.group("single")
-    return re.sub(r'\\(["\\$`])', r"\1", match.group("double"))
-
-
-# A backslash at the end of a line joins it to the next.
-_CONTINUATION_RE = re.compile(r"\\\n")
-_HEREDOC_RE = re.compile(
-    r"<<-?\s*(['\"]?)(\w+)\1(?P<rest>[^\n]*)\n.*?(?:^\s*\2$|\Z)",
-    re.DOTALL | re.MULTILINE,
-)
-_SHELL_WORD_RE = re.compile(r"(?:^|[\s/;&|(])(?:ba|z|da|k)?sh\b")
-# An escaped character, a comment, or a quoted string, whichever opens first.
-_QUOTING_RE = re.compile(
-    r"""\\.|(?:(?<=\s)|^)\#[^\n]*|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL
-)
-_SEPARATOR_CHARACTERS = re.compile(r"[;|&\n()`]")
-
-
-def _drop_heredoc_text(match: re.Match[str]) -> str:
-    """Remove a heredoc body unless a shell on its opening line runs it."""
-    line_start = match.string.rfind("\n", 0, match.start()) + 1
-    opening = match.string[line_start : match.start()] + match.group("rest")
-    if _SHELL_WORD_RE.search(opening):
-        return match.group(0)
-    return match.group("rest") + "\n"
-
-
-def _hide_quoted_separators(match: re.Match[str]) -> str:
-    """Blank the separators in quoted text, which the shell does not act on.
-
-    A command substitution runs inside double quotes, so that text stays.
-    """
-    text = match.group(0)
-    if text[0] == "#":
-        return ""
-    if text[0] == "\\" or (text[0] == '"' and ("$(" in text or "`" in text)):
-        return text
-    return _SEPARATOR_CHARACTERS.sub(" ", text)
+# A word the head patterns could split or misread unless it stays quoted.
+_NEEDS_QUOTES_RE = re.compile(r"""[\s'"\\]|^$""")
 
 
 def parse_packages(command: str) -> list[tuple[str, str]]:
@@ -452,40 +397,24 @@ def parse_packages(command: str) -> list[tuple[str, str]]:
     Versions (``==``, ``@``, ``>=``...), flags, local paths, and VCS
     URLs are stripped. A non-install command returns an empty list.
     """
-    # Each command in a chain ("a && b; c | d") runs, so each is parsed on
-    # its own. "pip install x && pytest" reads only x; "pip install x &&
-    # pip install y" reads both.
-    # A shell wrapper hides the install inside a quoted script; parse the
-    # script itself, before the separators inside its quotes are split.
-    command = _CONTINUATION_RE.sub(" ", command)
-    command = _HEREDOC_RE.sub(_drop_heredoc_text, command)
-    command = _SHELL_WRAPPER_RE.sub(_shell_script, command)
-    command = _QUOTING_RE.sub(_hide_quoted_separators, command)
     packages: list[tuple[str, str]] = []
-    for segment in _SHELL_SEPARATOR_RE.split(_FD_DUP_RE.sub(" ", command)):
-        text = _COMMAND_PREFIX_RE.sub("", segment).strip()
+    for _assignments, words in command_invocations(command):
+        text = " ".join(
+            shlex.quote(word) if _NEEDS_QUOTES_RE.search(word) else word
+            for word in words
+        )
         packages.extend(_parse_install_segment(text) or _parse_run_segment(text))
-    return packages
-
-
-def _words(text: str) -> list[str]:
-    """Split arguments as the shell does.
-
-    shlex keeps a quoted specifier such as "requests >= 2" in one token.
-    Its comments=True also ends a word at a mid-word "#", as in a "#egg="
-    fragment, where the shell starts a comment only at a "#" that opens a
-    word. The callers apply the shell's rule.
-    """
-    try:
-        return shlex.split(text)
-    except ValueError:
-        return text.split()
+    # A substitution can be reported at two depths, and is fetched once.
+    return list(dict.fromkeys(packages))
 
 
 def _registry_name(token: str) -> str:
-    """Return the package a token names, or "" for a path or a URL."""
-    unquoted = token.strip("'\"")
-    return "" if _NON_REGISTRY_RE.search(unquoted) else _strip_version(unquoted)
+    """Return the package a token names, or "" when no registry can say.
+
+    A path or a URL is not in a registry, and what a variable or a
+    substitution holds is known only to the shell.
+    """
+    return "" if _NON_REGISTRY_RE.search(token) else _strip_version(token)
 
 
 def _parse_run_segment(text: str) -> list[tuple[str, str]]:
@@ -508,7 +437,7 @@ def _parse_run_segment(text: str) -> list[tuple[str, str]]:
     value_flags = _VALUE_FLAGS[ecosystem] | _UV_VALUE_FLAGS
     names: list[str] = []
     named_source = asked_to_fetch = False
-    words = iter(_words(text[end:]))
+    words = iter(shlex.split(text[end:]))
     for word in words:
         option, _, value = word.partition("=")
         if option in source_flags or option in _EXTRA_FLAGS:
@@ -527,7 +456,7 @@ def _parse_run_segment(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_install_segment(text: str) -> list[tuple[str, str]]:
-    """Parse one separator-free command. A non-install returns ``[]``."""
+    """Parse one command. A non-install returns ``[]``."""
     ecosystem = None
     head = None
     for pattern, eco in _INSTALL_HEADS:
@@ -544,12 +473,10 @@ def _parse_install_segment(text: str) -> list[tuple[str, str]]:
     value_flags = (
         _VALUE_FLAGS[ecosystem] | _installer_value_flags(head)
     ) - _BARE_SWITCHES.get(head.split()[0].rsplit("/", 1)[-1], frozenset())
-    for token in _words(text[len(head) :]):
+    for token in shlex.split(text[len(head) :]):
         if skip_next:
             skip_next = False
             continue
-        if token.startswith("#"):
-            break  # the rest of the line is a comment
         redirect = _REDIRECT_RE.match(token)
         if redirect:
             # Bare ("> log") names its file in the next token.
@@ -575,9 +502,9 @@ def _strip_version(token: str) -> str:
     # Preserve npm scoped names: @scope/name (the @ is at position 0).
     if token.startswith("@") and "/" in token:
         scope, _, rest = token.partition("/")
-        rest = re.split(r"[@<>=!~^]", rest, maxsplit=1)[0]
+        rest = re.split(r"[@<>=!~^;]", rest, maxsplit=1)[0]
         return f"{scope}/{rest}"
-    return re.split(r"[@<>=!~^\[\s]", token.strip(), maxsplit=1)[0]
+    return re.split(r"[@<>=!~^;\[\s]", token.strip(), maxsplit=1)[0]
 
 
 _PEP503_SEPARATORS = re.compile(r"[-_.]+")

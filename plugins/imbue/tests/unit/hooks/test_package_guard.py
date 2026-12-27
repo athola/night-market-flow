@@ -737,3 +737,26 @@ def test_a_quote_elsewhere_does_not_hide_an_install(pg, command: str) -> None:
 def test_an_environment_marker_is_not_part_of_the_name(pg) -> None:
     command = "pip install 'reqeusts; python_version < \"3.9\"' flask"
     assert pg.parse_packages(command) == [("pypi", "reqeusts"), ("pypi", "flask")]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "command",
+    [
+        "pip install $PKG",
+        'pip install "${PKG}"',
+        "pip install $(cat names.txt)",
+        "pip install foo-$(cat version)",
+        "pip install `cat names.txt`",
+        "pip install -r <(grep -v torch requirements.txt)",
+        "npm install $PKG@latest",
+    ],
+)
+def test_a_name_only_the_shell_can_expand_is_not_looked_up(pg, command: str) -> None:
+    """`$PKG` was sent to the registry, came back 404 and was denied."""
+    assert pg.parse_packages(command) == []
+
+
+@pytest.mark.unit
+def test_a_known_name_beside_an_expansion_is_still_checked(pg) -> None:
+    assert pg.parse_packages("pip install $EXTRA reqeusts") == [("pypi", "reqeusts")]

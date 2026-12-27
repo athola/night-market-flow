@@ -1,6 +1,6 @@
 # Generated from plugins/leyline/src/leyline/shell_command.py by scripts/sync_vendored.py.
 # Edit the canonical file and run `python3 scripts/sync_vendored.py`.
-"""Recognize a git commit inside a Bash command string.
+"""Read the commands inside a Bash command string, git commits above all.
 
 Standard library only and Python 3.9 compatible: hooks import a copy under
 the operator's bare ``python3``. gauntlet and imbue carry copies generated
@@ -16,25 +16,39 @@ token, so a separator inside it splits nothing.
 from __future__ import annotations
 
 import bisect
+import functools
 import re
 from collections.abc import Iterator
 
 # A segment is read as shell words, left to right, so every word has one
-# reading. It may open with subshell parens, a brace group, a command
-# substitution (`$(`, a backtick, or `out=$(`), shell keywords (`then`,
-# `do`, `!`, `time`), variable assignments and wrappers with their
-# options. Then git, bare or path-qualified, then global options with
-# their values, quoted or not, then exactly the commit subcommand
-# (`commit-tree` is not a commit). A substitution after another word
-# (`echo $(git commit)`) is not recognized. An earlier regex had two
-# parses per repeated flag and backtracked exponentially: 38 repeated
-# `-C` took 46 seconds, past the hook timeout the harness treats as allow.
-_WORD_RE = re.compile(r"""(?:'[^']*'|"(?:\\.|[^"\\])*"|\\.|\S)+""")
-_OPENER_RE = re.compile(r"(?:\$?\(|`|[A-Za-z_][A-Za-z0-9_]*=(?=\$\(|`))+")
+# reading. An unquoted paren starts another command, which covers a
+# subshell, a function body and a `case` arm. Each command may open with
+# redirections, shell keywords (`then`, `do`, `!`, `time`), variable
+# assignments and wrappers with their options. Then git, bare or
+# path-qualified, then global options with their values, quoted or not,
+# then exactly the commit subcommand (`commit-tree` is not a commit). A
+# substitution (`$(...)`, backticks, `<(...)`) is a script of its own,
+# inside double quotes too. A command in a parameter default
+# (`${X:-git commit}`) and one glued to an empty expansion (`$()git`) are
+# not recognized. An earlier regex had two parses per repeated
+# flag and backtracked exponentially: 38 repeated `-C` took 46 seconds,
+# past the hook timeout the harness treats as allow.
+# Runs of characters that mean nothing to each scan, skipped in one match.
+_PLAIN_IN_GROUP_RE = re.compile(r"""[^\\`"'$()<>#\n]+""")
+_PLAIN_IN_WORD_RE = re.compile(r"""[^\\`"'$()<>#\s]+""")
+_PLAIN_IN_COMMAND_RE = re.compile(r"""[^\\"'#<\n&|;]+""")
+_SUBSTITUTIONS = ("$(", "`", "<(", ">(")
+_QUOTE_OR_ESCAPE_RE = re.compile(r'["\\]')
+_GROUP_OPENER_RE = re.compile(r"[$<>]?\(")
+_BACKTICK_ESCAPE_RE = re.compile(r"\\([\\`$])")
+# `>log`, `2>&1`, `&>log`; when nothing follows, the target is the next word.
+_REDIRECTION_RE = re.compile(r"(?:\d+|&)?(?:>>?|<)&?")
 _ASSIGNMENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 _GIT_RE = re.compile(r"(?:\S*/)?git")
 _COMMIT_RE = re.compile(r"commit(?![\w-])")
-_KEYWORDS = frozenset(("{", "!", "if", "then", "elif", "else", "do", "while", "until"))
+_KEYWORDS = frozenset(
+    ("{", "!", "if", "then", "elif", "else", "do", "while", "until", "function")
+)
 # Wrapper to the options that take the next word as their value, and the
 # number of operands it reads before the command (`timeout 60`).
 _WRAPPERS: dict[str, tuple[frozenset[str], int]] = {
@@ -68,21 +82,201 @@ _GIT_VALUE_OPTIONS = frozenset(("-C", "-c", "--git-dir", "--work-tree", "--names
 # ash and hush are the shells busybox runs as `busybox ash -c '...'`.
 _SHELLS = frozenset(("sh", "bash", "zsh", "dash", "ksh", "ash", "hush"))
 _SHELL_VALUE_OPTIONS = frozenset(("-o", "+o", "-O", "+O", "--rcfile", "--init-file"))
-_UNQUOTE_RE = re.compile(r"""'([^']*)'|"((?:\\.|[^"\\])*)"|\\(.)|(.)""", re.DOTALL)
+_UNQUOTE_RE = re.compile(
+    r"""'([^']*)'|"((?:\\.|[^"\\])*)"|\\(.)|([^'"\\]+|.)""", re.DOTALL
+)
 # `bash -c "bash -c '...'"` nests; deeper than this is not a real command.
 _MAX_SCRIPT_DEPTH = 3
 
 
-def _strip_opener(word: str) -> str:
-    """Drop a leading `(`, `$(`, backtick or `out=$(` that opens a command.
+def _comment_end(text: str, index: int) -> int | None:
+    """Return where the comment at index ends, or None when it is no comment.
 
-    A substitution that closes inside the word (`X=$(pwd)`) is a value,
-    not an opener, and the word stays whole for the assignment check.
+    A ``#`` opens one only at the start of a word.
     """
-    opener = _OPENER_RE.match(word)
-    if opener is None or any(closer in word[opener.end() :] for closer in ")`"):
-        return word
-    return word[opener.end() :]
+    if index and text[index - 1] not in _COMMENT_START_AFTER:
+        return None
+    line_end = text.find("\n", index)
+    return len(text) if line_end == -1 else line_end
+
+
+def _heredoc_opener(text: str, index: int, delimiters: list[str]) -> int:
+    """Return the index after the ``<`` at index, keeping a heredoc's delimiter."""
+    if text.startswith("<<<", index):
+        return index + 3
+    heredoc = _HEREDOC_RE.match(text, index)
+    if heredoc is None:
+        return index + 1
+    delimiters.append(heredoc[1] or heredoc[2] or heredoc[3])
+    return heredoc.end()
+
+
+def _skip_unquoted(text: str, index: int, delimiters: list[str]) -> int:
+    """Return the index after a string, comment or heredoc part at index.
+
+    A character that starts none of them is skipped by itself. A newline
+    ends the line that opened the pending heredocs, and their bodies follow.
+    """
+    char = text[index]
+    if char == "'":
+        closing = text.find("'", index + 1)
+        return index + 1 if closing == -1 else closing + 1
+    if char == "#":
+        return _comment_end(text, index) or index + 1
+    if char == "<":
+        return _heredoc_opener(text, index, delimiters)
+    if char == "\n":
+        for delimiter in delimiters:
+            index = _heredoc_body_end(text, index + 1, delimiter, None)
+        delimiters.clear()
+    return index + 1
+
+
+def _nested_end(text: str, start: int) -> int | None:
+    """Return the index after the double quote or paren group at start.
+
+    The group may be ``"..."``, ``$(...)``, ``<(...)``, ``(...)`` or
+    backticks, each holding any of the others. One pass with an explicit
+    stack: a hook must not run out of Python stack on what it reads.
+    Returns None when the group never closes.
+    """
+    stack: list[str] = []
+    backtick: int | None = None  # stack height at the open backtick
+    delimiters: list[str] = []
+    index = start
+    while index < len(text):
+        plain = _PLAIN_IN_GROUP_RE.match(text, index)
+        if plain:
+            index = plain.end()
+            continue
+        char = text[index]
+        quoted = bool(stack) and stack[-1] == '"'
+        opener = _GROUP_OPENER_RE.match(text, index)
+        if char == "\\":
+            index += 2
+        elif char == "`" and backtick is not None:
+            del stack[backtick:]
+            backtick = None
+            index += 1
+        elif char == (stack[-1] if stack else "") and char in '")':
+            stack.pop()
+            index += 1
+        elif char in '"`':
+            if char == "`":
+                backtick = len(stack)
+            stack.append(char)
+            index += 1
+        elif opener and (char == "$" or not quoted):
+            stack.append(")")
+            index = opener.end()
+        elif quoted:
+            index += 1
+        else:
+            index = _skip_unquoted(text, index, delimiters)
+        if not stack:
+            return index
+    return None
+
+
+class _Quoting:
+    """Finds where each quoted string of one text ends.
+
+    Once a group fails to close, the text is not what the shell would
+    accept, and every later ``"`` is paired with the next one instead.
+    Trying the full reading again from each of them would be quadratic.
+    """
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.balanced = True
+        self.scripts: list[str] = []  # substitutions read so far
+
+    def group_end(self, start: int) -> int | None:
+        """Return the index after the group at start, or None."""
+        if not self.balanced:
+            return None
+        end = _nested_end(self.text, start)
+        self.balanced = end is not None
+        return end
+
+    def skip(self, index: int) -> int:
+        """Return the index after the escape or quoted string at index.
+
+        A quote with no closing quote is a plain character.
+        """
+        char = self.text[index]
+        if char == "\\":
+            return index + 2
+        if char == "'":
+            end = self.text.find("'", index + 1)
+            return index + 1 if end == -1 else end + 1
+        return self.group_end(index) or _double_quote_end(self.text, index) or index + 1
+
+    def substitution(self, index: int, limit: int) -> int:
+        """Keep the script of the substitution at index, return its end.
+
+        One that never closes runs to the limit.
+        """
+        opener = 1 if self.text[index] == "`" else 2
+        end = self.group_end(index)
+        script = self.text[index + opener : limit if end is None else end - 1]
+        if opener == 1:
+            script = _BACKTICK_ESCAPE_RE.sub(r"\1", script)
+        self.scripts.append(script)
+        return limit if end is None else end
+
+    def double_quoted(self, index: int) -> int:
+        """Return the index after a double-quoted string, keeping its scripts."""
+        end = self.skip(index)
+        index += 1
+        while index < end:
+            if self.text[index] == "\\":
+                index += 2
+            elif self.text[index] == "`" or self.text.startswith("$(", index):
+                index = self.substitution(index, end)
+            else:
+                index += 1
+        return end
+
+
+def _read(segment: str) -> tuple[list[list[str]], list[str]]:
+    """Return the commands of a segment as typed words, and its substitutions.
+
+    An unquoted paren ends one command and starts the next.
+    """
+    quoting = _Quoting(segment)
+    commands: list[list[str]] = [[]]
+    length = len(segment)
+    index = 0
+    word: int | None = None
+    while index <= length:
+        char = segment[index] if index < length else " "
+        array = char == "(" and word is not None and segment[index - 1] == "="
+        if char.isspace() or (char in "()" and not array):
+            if word is not None:
+                commands[-1].append(segment[word:index])
+                word = None
+            if char in "()":
+                commands.append([])
+            index += 1
+            continue
+        if char == "#" and word is None:
+            index = _comment_end(segment, index) or index + 1
+            continue
+        if word is None:
+            word = index
+        if array:
+            index = quoting.group_end(index) or length
+        elif segment.startswith(_SUBSTITUTIONS, index):
+            index = quoting.substitution(index, length)
+        elif char == '"':
+            index = quoting.double_quoted(index)
+        elif char in "\\'":
+            index = quoting.skip(index)
+        else:
+            plain = _PLAIN_IN_WORD_RE.match(segment, index)
+            index = plain.end() if plain else index + 1
+    return commands, quoting.scripts
 
 
 def _unquote(word: str) -> str:
@@ -180,28 +374,48 @@ def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
     return None
 
 
-def _segment_git(segment: str, depth: int = 0) -> Iterator[tuple[list[str], list[str]]]:
-    """Yield (assignments, words after ``git``) for each git this segment runs.
+def _segment_commands(
+    segment: str, depth: int = 0
+) -> Iterator[tuple[list[str], list[str]]]:
+    """Yield (assignments, words) for each command this segment runs.
 
     The assignments are the ``NAME=value`` words in front of the command,
-    ``env``'s included. The words are as typed, quotes and all.
+    ``env``'s included, and the words start at the command itself, past
+    any wrapper. Both are what the shell passes, with the quotes removed.
 
-    A script passed to ``sh -c``, ``bash -c`` or ``eval`` is read as a
-    command of its own, but only when the shell is the segment's command:
-    ``echo "bash -c 'git commit'"`` prints, it does not commit.
+    A substitution, or a script passed to ``sh -c``, ``bash -c`` or
+    ``eval``, is read as commands of its own. ``echo "bash -c 'git
+    commit'"`` prints, so its argument is not. A substitution inside a
+    script that is itself double-quoted is reported twice.
     """
     # A backslash-newline joins two lines into one command.
-    words = _WORD_RE.findall(segment.replace("\\\n", " "))
+    commands, scripts = _read(segment.replace("\\\n", " "))
+    if depth < _MAX_SCRIPT_DEPTH:
+        for script in scripts:
+            yield from _script_commands(script, depth + 1, [])
+    for words in commands:
+        yield from _command(words, depth)
+
+
+def _command(words: list[str], depth: int) -> Iterator[tuple[list[str], list[str]]]:
+    """Yield the command these typed words run, or those of its script."""
     assignments: list[str] = []
     index = 0
     while index < len(words):
-        word = _strip_opener(words[index])
-        if not word or word in _KEYWORDS or _ASSIGNMENT_RE.match(word):
-            if word and word not in _KEYWORDS:
-                assignments.append(_unquote(word))
+        word = words[index]
+        redirection = _REDIRECTION_RE.match(word)
+        # The next word is a bare redirection's target, or a function's name.
+        if redirection or word in _KEYWORDS:
+            pair = word == "function" or (
+                redirection is not None and redirection.end() == len(word)
+            )
+            index += 2 if pair else 1
+            continue
+        if _ASSIGNMENT_RE.match(word):
+            assignments.append(_unquote(word))
             index += 1
             continue
-        wrapper = word.rsplit("/", 1)[-1]  # /usr/bin/env is env
+        wrapper = _unquote(word).rsplit("/", 1)[-1]  # /usr/bin/env is env
         if wrapper not in _WRAPPERS:
             break
         script = (
@@ -212,7 +426,7 @@ def _segment_git(segment: str, depth: int = 0) -> Iterator[tuple[list[str], list
         # A misread script must not hide the argv, so check both ways. For
         # watch the argv is the script's own words, already read.
         if script is not None:
-            yield from _script_git(script, depth + 1, assignments)
+            yield from _script_commands(script, depth + 1, assignments)
             if wrapper == "watch":
                 return
         value_options, operands = _WRAPPERS[wrapper]
@@ -220,11 +434,11 @@ def _segment_git(segment: str, depth: int = 0) -> Iterator[tuple[list[str], list
         while index < len(words) and words[index].startswith("-"):
             index += 2 if _takes_value(words[index], value_options) else 1
         index += operands
-    else:
+    if index >= len(words):
         return
     # The shell runs 'git', "git" and \git as git, so match what it passes.
-    head = _unquote(_strip_opener(words[index]))
-    if head in ("eval", *_SHELLS) or head.rsplit("/", 1)[-1] in _SHELLS:
+    head = _unquote(words[index])
+    if head == "eval" or head.rsplit("/", 1)[-1] in _SHELLS:
         if depth >= _MAX_SCRIPT_DEPTH:
             return
         script = (
@@ -233,37 +447,42 @@ def _segment_git(segment: str, depth: int = 0) -> Iterator[tuple[list[str], list
             else _shell_script(words, index)
         )
         if script is not None:
-            yield from _script_git(script, depth + 1, assignments)
+            yield from _script_commands(script, depth + 1, assignments)
         return
-    if _GIT_RE.fullmatch(head):
-        yield assignments, words[index + 1 :]
+    yield assignments, [_unquote(word) for word in words[index:]]
 
 
-def _script_git(
+def _script_commands(
     script: str, depth: int, inherited: list[str]
 ) -> Iterator[tuple[list[str], list[str]]]:
-    """Yield each git run by a script, with the environment it inherits."""
-    for start, end in _segments(script):
-        for assignments, words in _segment_git(script[start:end], depth):
+    """Yield each command of a script, with the environment it inherits."""
+    code, separators = _code(script)
+    for start, end in _segments(code, separators):
+        for assignments, words in _segment_commands(code[start:end], depth):
             yield inherited + assignments, words
 
 
 def _segment_commits(segment: str) -> bool:
     """Return True if this one shell segment runs git commit."""
-    for _assignments, words in _segment_git(segment):
-        index = 0
+    for _assignments, words in _segment_commands(segment):
+        if not _GIT_RE.fullmatch(words[0]):
+            continue
+        index = 1
         while index < len(words) and words[index].startswith("-"):
             index += 2 if words[index] in _GIT_VALUE_OPTIONS else 1
-        if index < len(words) and _COMMIT_RE.match(_unquote(words[index])):
+        if index < len(words) and _COMMIT_RE.match(words[index]):
             return True
     return False
 
 
 # `<<EOF`, `<<-EOF`, `<<'EOF'` or `<<"EOF"`, but not a `<<<` here-string.
 _HEREDOC_RE = re.compile(
-    r"""<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|([A-Za-z_][\w.-]*))"""
+    r"""<<-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|([A-Za-z_][\w.-]*))"""
 )
 _BODY_SEPARATOR_RE = re.compile(r"&&|\|\||[;|&]")
+# A shell on the line that opens a heredoc runs the body, whichever side of
+# the `<<` it is on: `bash <<EOF`, `cat <<EOF | sh`.
+_SHELL_RE = re.compile(r"(?:^|[\s/;&|(])(?:ba|z|da|k|a)?sh\b")
 _COMMENT_START_AFTER = frozenset(" \t\n;&|()")
 # A separator outside a heredoc body that ends a commit segment.
 _CHAIN = "chain"
@@ -277,33 +496,21 @@ _BODY = "body"
 
 def _double_quote_end(command: str, start: int) -> int | None:
     """Return the index after the closing double quote, or None."""
-    index = start + 1
-    while index < len(command):
-        if command[index] == "\\":
-            index += 2
-        elif command[index] == '"':
-            return index + 1
-        else:
-            index += 1
+    mark = _QUOTE_OR_ESCAPE_RE.search(command, start + 1)
+    while mark:
+        if mark.group() == '"':
+            return mark.end()
+        mark = _QUOTE_OR_ESCAPE_RE.search(command, mark.end() + 1)
     return None
 
 
-def _skip_quoted(command: str, index: int) -> int:
-    """Return the index after the escape or quoted string starting at index."""
-    char = command[index]
-    if char == "\\":
-        return index + 2
-    if char == "'":
-        quote_end = command.find("'", index + 1)
-        return index + 1 if quote_end == -1 else quote_end + 1
-    double_end = _double_quote_end(command, index)
-    return index + 1 if double_end is None else double_end
-
-
 def _heredoc_body_end(
-    command: str, start: int, delimiter: str, separators: list[tuple[int, int, str]]
+    command: str,
+    start: int,
+    delimiter: str,
+    separators: list[tuple[int, int, str]] | None,
 ) -> int:
-    """Record the body's separators and return the index after its end line.
+    """Return the end of the body's closing line, recording its separators.
 
     Quotes and comments mean nothing in a body, so an apostrophe there
     cannot swallow the commands that follow it.
@@ -315,10 +522,11 @@ def _heredoc_body_end(
             line_end = len(command)
         if command[index:line_end].strip() == delimiter:
             return line_end
-        for match in _BODY_SEPARATOR_RE.finditer(command, index, line_end):
-            separators.append((match.start(), match.end(), _BODY))
-        if line_end < len(command):
-            separators.append((line_end, line_end + 1, _BODY))
+        if separators is not None:
+            for match in _BODY_SEPARATOR_RE.finditer(command, index, line_end):
+                separators.append((match.start(), match.end(), _BODY))
+            if line_end < len(command):
+                separators.append((line_end, line_end + 1, _BODY))
         index = line_end + 1
     return len(command)
 
@@ -331,45 +539,47 @@ def _is_redirection(command: str, index: int) -> bool:
 
 
 def _separators(
-    command: str, bodies: list[tuple[int, int]] | None = None
+    command: str, text_bodies: list[tuple[int, int]]
 ) -> list[tuple[int, int, str]]:
     """Return (start, end, kind) for every separator the shell acts on.
 
     One left-to-right pass: a separator inside quotes, a comment or a
     heredoc body is not a code separator. A quote with no closing quote is
     read as a plain character, so the separators after it still split.
-    Each heredoc body's (start, end) is appended to ``bodies`` when given.
+    The (start, end) of each heredoc body that no shell on its opening
+    line reads is appended to ``text_bodies``.
     """
     separators: list[tuple[int, int, str]] = []
-    found_bodies = [] if bodies is None else bodies
+    quoting = _Quoting(command)
     pending: list[str] = []
-    index = 0
+    line_start = index = 0
     length = len(command)
     while index < length:
+        plain = _PLAIN_IN_COMMAND_RE.match(command, index)
+        if plain:
+            index = plain.end()
+            continue
         char = command[index]
         if char in "\\'\"":
-            index = _skip_quoted(command, index)
-        elif char == "#" and (index == 0 or command[index - 1] in _COMMENT_START_AFTER):
-            line_end = command.find("\n", index)
-            index = length if line_end == -1 else line_end
-        elif char == "<" and command.startswith("<<", index):
-            heredoc = _HEREDOC_RE.match(command, index)
-            if heredoc and not command.startswith("<<<", index):
-                pending.append(heredoc.group(2) or heredoc.group(3) or heredoc.group(4))
-                index = heredoc.end()
-            else:
-                index += 3 if command.startswith("<<<", index) else 2
+            index = quoting.skip(index)
+        elif char == "#":
+            index = _comment_end(command, index) or index + 1
+        elif char == "<":
+            index = _heredoc_opener(command, index, pending)
         elif char == "\n":
             separators.append((index, index + 1, _NEWLINE))
+            runs = pending and _SHELL_RE.search(command, line_start, index)
             index += 1
             for delimiter in pending:
                 body_start = index
                 index = _heredoc_body_end(command, index, delimiter, separators)
-                found_bodies.append((body_start, index))
+                if not runs:
+                    text_bodies.append((body_start, index))
                 if index < length:
                     separators.append((index, index + 1, _NEWLINE))
                     index += 1
-            pending = []
+            pending.clear()
+            line_start = index
         elif command.startswith(("&&", "||", "|&"), index):
             separators.append((index, index + 2, _CHAIN))
             index += 2
@@ -381,12 +591,27 @@ def _separators(
     return separators
 
 
+def _code(command: str) -> tuple[str, list[tuple[int, int, str]]]:
+    """Return the command with its text blanked, and its separators.
+
+    A heredoc body is text unless a shell reads it, so a document or a
+    commit message that quotes a git command runs none. It is blanked in
+    place and every offset still points into the original.
+    """
+    bodies: list[tuple[int, int]] = []
+    separators = _separators(command, bodies)
+    pieces = []
+    kept = 0
+    for start, end in bodies:
+        pieces += [command[kept:start], " " * (end - start)]
+        kept = end
+    return "".join([*pieces, command[kept:]]), separators
+
+
 def _segments(
-    command: str, separators: list[tuple[int, int, str]] | None = None
+    command: str, separators: list[tuple[int, int, str]]
 ) -> list[tuple[int, int]]:
     """Return (start, end) of every segment, leading whitespace skipped."""
-    if separators is None:
-        separators = _separators(command)
     segments = []
     start = 0
     for sep_start, sep_end, _kind in [*separators, (len(command), 0, "")]:
@@ -396,20 +621,46 @@ def _segments(
     return segments
 
 
+# `-F -`, `-qF-`, `--file=-` or `--file -`: the message is read from stdin.
+_STDIN_MESSAGE_RE = re.compile(r"\s(?:-[A-Za-z]*F\s*|--file(?:=|\s+))-(?=\s|$)")
+
+
+@functools.lru_cache(maxsize=8)
+def _commits(command: str) -> tuple[tuple[int, int, int], ...]:
+    """Return (segment start, message start, end) for every git commit.
+
+    A hook asks for each of these in turn about one command, which is
+    read once.
+    """
+    code, separators = _code(command)
+    chain_starts = [start for start, _end, kind in separators if kind == _CHAIN]
+    pipeline_starts = [
+        (start, end) for start, end, _kind in separators if command[start:end] != "|"
+    ]
+    commits = []
+    for start, end in _segments(code, separators):
+        if not _segment_commits(code[start:end]):
+            continue
+        chain = bisect.bisect_left(chain_starts, start)
+        stop = chain_starts[chain] if chain < len(chain_starts) else len(command)
+        message_start = start
+        if _STDIN_MESSAGE_RE.search(command[start:stop]):
+            before = bisect.bisect_left(pipeline_starts, (start, -1))
+            pipeline = pipeline_starts[before - 1][1] if before else 0
+            feeders = command[pipeline:start]
+            message_start = pipeline + len(feeders) - len(feeders.lstrip())
+        commits.append((start, message_start, stop))
+    return tuple(commits)
+
+
 def git_commit_offset(command: str) -> int | None:
     """Return where the first git commit segment starts, or None.
 
     The commit's message, heredoc included, follows this offset, and an
     earlier command in the chain precedes it.
     """
-    for start, end in _segments(command):
-        if _segment_commits(command[start:end]):
-            return start
-    return None
-
-
-# `-F -`, `-qF-`, `--file=-` or `--file -`: the message is read from stdin.
-_STDIN_MESSAGE_RE = re.compile(r"\s(?:-[A-Za-z]*F\s*|--file(?:=|\s+))-(?=\s|$)")
+    commits = _commits(command)
+    return commits[0][0] if commits else None
 
 
 def git_commit_spans(command: str) -> list[tuple[int, int]]:
@@ -423,25 +674,7 @@ def git_commit_spans(command: str) -> list[tuple[int, int]]:
     commands piped into it, and the start is the first command of that
     pipeline.
     """
-    separators = _separators(command)
-    chain_starts = [start for start, _end, kind in separators if kind == _CHAIN]
-    pipeline_starts = [
-        (start, end) for start, end, _kind in separators if command[start:end] != "|"
-    ]
-    spans = []
-    for start, end in _segments(command, separators):
-        if not _segment_commits(command[start:end]):
-            continue
-        chain = bisect.bisect_left(chain_starts, start)
-        stop = chain_starts[chain] if chain < len(chain_starts) else len(command)
-        message_start = start
-        if _STDIN_MESSAGE_RE.search(command[start:stop]):
-            before = bisect.bisect_left(pipeline_starts, (start, -1))
-            pipeline = pipeline_starts[before - 1][1] if before else 0
-            feeders = command[pipeline:start]
-            message_start = pipeline + len(feeders) - len(feeders.lstrip())
-        spans.append((message_start, stop))
-    return spans
+    return [(message_start, stop) for _start, message_start, stop in _commits(command)]
 
 
 def git_commit_end(command: str) -> int | None:
@@ -461,26 +694,21 @@ def is_git_commit(command: str) -> bool:
     return git_commit_offset(command) is not None
 
 
-# A shell on the line that opens a heredoc runs the body: `bash <<EOF`.
-_SHELL_READS_BODY_RE = re.compile(r"(?:^|[\s/;&|(])(?:ba|z|da|k|a)?sh\b[^\n]*<<")
+def command_invocations(command: str) -> list[tuple[list[str], list[str]]]:
+    """Return (assignments, words) for every command a Bash command runs.
+
+    The words start at the command's name, past wrappers such as ``sudo``,
+    and are what the shell passes, with the quotes removed. A name holding
+    a ``$`` or a backtick is left as typed, since only the shell can
+    expand it.
+    """
+    return list(_script_commands(command, 0, []))
 
 
 def git_invocations(command: str) -> list[tuple[list[str], list[str]]]:
-    """Return (assignments, arguments) for every git a Bash command runs.
-
-    Both are what the shell passes, with the quotes removed. A heredoc
-    body is text unless a shell reads it, so a document or a commit
-    message that quotes a git command runs none.
-    """
-    bodies: list[tuple[int, int]] = []
-    _separators(command, bodies)
-    kept = command
-    for start, end in reversed(bodies):
-        opener = command[command.rfind("\n", 0, max(start - 1, 0)) + 1 : start]
-        if not _SHELL_READS_BODY_RE.search(opener):
-            kept = kept[:start] + kept[end:]
+    """Return (assignments, arguments) for every git a Bash command runs."""
     return [
-        (assignments, [_unquote(word) for word in words])
-        for start, end in _segments(kept)
-        for assignments, words in _segment_git(kept[start:end])
+        (assignments, words[1:])
+        for assignments, words in command_invocations(command)
+        if _GIT_RE.fullmatch(words[0])
     ]
