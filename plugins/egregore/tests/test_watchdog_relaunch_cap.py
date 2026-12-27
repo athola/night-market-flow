@@ -131,3 +131,42 @@ def test_a_session_that_ended_on_a_usage_limit_is_not_a_stall(tmp_path: Path) ->
     )
     _tick(egregore_dir, launches, env)
     assert _launch_count(launches) == 4
+
+
+@pytest.mark.parametrize(
+    ("denials", "said"),
+    [
+        (["Write", "Bash", "Write"], "the last one was refused: Bash, Write"),
+        ([], None),
+    ],
+)
+def test_the_stop_names_the_tools_the_last_session_was_refused(
+    tmp_path: Path, denials: list[str], said: str | None
+) -> None:
+    """A refused session exits 0 and reports success (measured 2026-12-27).
+
+    It leaves the manifest alone, so the cap stops it, and the stop said
+    only that nothing had moved. The reason was in the JSON result above it.
+    """
+    egregore_dir, launches, env = _setup(tmp_path)
+    result = json.dumps(
+        {
+            "subtype": "success",
+            "is_error": False,
+            "result": 'I could not write. "permission_denials" explains it.',
+            "permission_denials": [{"tool_name": name} for name in denials],
+        }
+    )
+    stub = tmp_path / "bin" / "claude"
+    stub.write_text(f"{stub.read_text()}cat <<'JSON'\n{result}\nJSON\n")
+
+    for _ in range(4):
+        _tick(egregore_dir, launches, env)
+
+    stop = [
+        line
+        for line in (egregore_dir / "watchdog.log").read_text().splitlines()
+        if "Not relaunching" in line
+    ]
+    assert len(stop) == 1
+    assert (said in stop[0]) if said else ("refused" not in stop[0])

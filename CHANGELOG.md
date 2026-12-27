@@ -75,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **egregore**: when the watchdog stops relaunching, it names the tools
+  the last session was refused. That session had exited 0 as a success.
 - **conjure**: the executor prints the whole answer. It cut a successful
   one at 200 characters, dropped partial output on a timeout, and did not
   repeat what stderr said about an empty answer.
