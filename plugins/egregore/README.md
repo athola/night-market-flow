@@ -333,6 +333,15 @@ exits 0. A task that means to remove tests says why in
 see an assertion that got weaker or source that special-cases a
 test's input.
 
+**Special-cased tests are the judge's to block**: both prompts name
+it. The implementer is told not to do it, and the babysitter is told
+to answer BLOCKED, because its FAIL over a green test is recorded as
+dissent and the task still passes.
+
+**Assumptions sit beside the verdict**: `proof.md` lists each task
+that was allowed to remove tests and each one judged on its exit code
+alone, or says that none were recorded.
+
 **An empty run is not a pass** (`scripts/verdict.py`): cargo, go
 and `jest --passWithNoTests` exit 0 when a filter matches no test,
 and pytest exits 0 when it skips them all. A night run reads the

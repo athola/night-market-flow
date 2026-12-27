@@ -20,6 +20,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import claude_babysitter
 import night_run
 import pytest
 import worktree_git
@@ -285,7 +286,6 @@ class TestBudgetReuse:
     """
 
     def test_cooldown_stops_the_task_before_any_dispatch(self, tmp_path: Path) -> None:
-
         future = (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat()
         cooling = Budget(cooldown_until=future)
         runner = FakeRunner({"pytest -q": (0, "1 passed")})
@@ -303,7 +303,6 @@ class TestBudgetReuse:
         assert runner.calls == [], "nothing may run during a cooldown"
 
     def test_an_expired_cooldown_does_not_stop_the_task(self, tmp_path: Path) -> None:
-
         past = (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat()
         runner = FakeRunner({"pytest -q": (0, "1 passed")})
         result = night_run.run_task(
@@ -594,3 +593,68 @@ class TestHandoffCommandsAreBounded:
         handoff = replace(HANDOFF, budget={**HANDOFF.budget, "command_timeout_s": 42})
         night_run._final_full_suite(runner, tmp_path, handoff)
         assert runner.timeouts["pytest -q"] == 42
+
+
+class TestSpecialCasingIsNamedToBothSides:
+    """Code written to the test's own inputs is green and wrong.
+
+    No diff rule catches most of it: the best deterministic rules in
+    arXiv 2611.23335 caught 27 of 55 cases and a model reading the patch
+    caught all 55. A babysitter FAIL over green evidence is only dissent,
+    so the judge is told that this case is BLOCKED.
+    """
+
+    def test_the_implementer_is_told_not_to(self, tmp_path: Path) -> None:
+        runner = FakeRunner({"pytest -q": (0, "1 passed")})
+        night_run.run_task(
+            task(), HANDOFF, tmp_path, runner, babysitter=lambda **_: ("PASS", "", "")
+        )
+        sent = next(c for c in runner.calls if "delegation_executor" in c)
+        assert "Do not special-case the tests" in sent
+
+    def test_the_judge_is_told_to_block_it(self) -> None:
+        prompt = claude_babysitter.render_prompt(task(), "diff", "1 passed", 0)
+        blocked = " ".join(prompt[prompt.index("BLOCKED:") :].split())
+        assert "special-cases the test" in blocked
+
+    def test_the_judges_block_stands_over_green_evidence(self, tmp_path: Path) -> None:
+        runner = FakeRunner({"pytest -q": (0, "1 passed")})
+        result = night_run.run_task(
+            task(),
+            HANDOFF,
+            tmp_path,
+            runner,
+            babysitter=lambda **_: ("BLOCKED", "returns 3 when the input is 'aab'", ""),
+        )
+        assert result.verdict == "BLOCKED"
+        assert "aab" in result.reason
+
+
+class TestProofNamesWhatItRestsOn:
+    """A verdict is read with its assumptions or it is read as more than it is."""
+
+    def _proof(self, tmp_path: Path, given: dict) -> str:
+        runner = FakeRunner({"pytest -q": (0, "1 passed")})
+        done = night_run.run_task(
+            given, HANDOFF, tmp_path, runner, babysitter=lambda **_: ("PASS", "", "")
+        )
+        item = night_run.ItemResult(item="NS-001", status="ready", tasks=[done])
+        text = night_run.write_proof(tmp_path / "item", item).read_text()
+        return text.split("## Assumptions", 1)[1].split("\n## ", 1)[0]
+
+    def test_a_declared_test_removal_is_listed_with_its_reason(
+        self, tmp_path: Path
+    ) -> None:
+        given = task() | {"removes_tests": "total() is gone,\nsee issue 12"}
+        section = self._proof(tmp_path, given)
+        assert "T1" in section
+        assert "total() is gone, see issue 12" in section
+
+    def test_a_pass_on_the_exit_code_alone_is_listed(self, tmp_path: Path) -> None:
+        given = task()
+        del given["evidence"]["match"]
+        assert "exit code alone" in self._proof(tmp_path, given)
+
+    def test_no_assumption_is_said_rather_than_left_out(self, tmp_path: Path) -> None:
+        """An absent section reads the same as one nobody wrote."""
+        assert "None recorded" in self._proof(tmp_path, task())

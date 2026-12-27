@@ -197,6 +197,27 @@ class TaskResult:
     attempts: int = 0
     dissent: bool = False
     ledger: list[dict[str, Any]] = field(default_factory=list)
+    #: What the verdict takes on trust. The proof prints these beside it.
+    assumptions: list[str] = field(default_factory=list)
+
+
+def _assumptions(task: Mapping[str, Any]) -> list[str]:
+    """List what a task's author allowed the verdict to take on trust."""
+    found = []
+    declared = _declared_removal(task)
+    if declared:
+        found.append(f"may remove or skip tests: {' '.join(declared.split())}")
+    evidence = task.get("evidence") or {}
+    if not evidence.get("match"):
+        found.append(
+            "was judged on its exit code alone, because it sets no evidence.match"
+        )
+    return found
+
+
+def _declared_removal(task: Mapping[str, Any]) -> str:
+    """Return why the task's author lets it remove tests, or ""."""
+    return str(task.get("removes_tests") or "").strip()
 
 
 def _command_timeout(handoff: Handoff) -> int:
@@ -225,6 +246,8 @@ def _dispatch_implementer(
         f"Task {task.get('id')}: {task.get('title')}.\n"
         f"Change: {task.get('change')}\n"
         f"Touch only these files: {', '.join(files)}.\n"
+        "Do not special-case the tests: the change must hold for inputs "
+        "they do not use.\n"
         f"{steer}"
     )
     argv = [
@@ -324,8 +347,7 @@ def _judge_attempt(
     diff = wt.review_diff(runner, workdir)
     # The handoff was written before the implementer started, so a reason
     # there is the author's. One in the diff would be the implementer's.
-    declared = str(task.get("removes_tests") or "").strip()
-    weakened = [] if declared else weakened_tests(diff)
+    weakened = [] if _declared_removal(task) else weakened_tests(diff)
     objective = verdict_mod.objective_check(
         evidence,
         exit_code=observed.returncode,
@@ -372,7 +394,12 @@ def run_task(
     evidence = task.get("evidence") or {}
     allow_fallback = bool(handoff.implementer.get("allow_on_plan_fallback", False))
 
-    result = TaskResult(task_id=str(task.get("id")), verdict="FAIL", reason="")
+    result = TaskResult(
+        task_id=str(task.get("id")),
+        verdict="FAIL",
+        reason="",
+        assumptions=_assumptions(task),
+    )
     steer = ""
 
     if budget is not None and budget_mod.is_in_cooldown(budget):
@@ -1015,6 +1042,9 @@ def write_proof(item_dir: Path, result: ItemResult) -> Path:
                 f"| {row['task']} | {row['attempt']} | `{row['command']}` | "
                 f"{row['exit']} | {row['expect']} | {row['verdict']} |"
             )
+    assumed = [f"- {t.task_id} {said}" for t in result.tasks for said in t.assumptions]
+    lines += ["", "## Assumptions", ""]
+    lines += assumed or ["None recorded."]
     dissenting = [t for t in result.tasks if t.dissent]
     if dissenting:
         lines += ["", "## Babysitter dissents (the evidence was green anyway)", ""]
