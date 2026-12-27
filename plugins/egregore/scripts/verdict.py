@@ -101,10 +101,12 @@ _RAN_SOMETHING = re.compile(
     re.VERBOSE | re.MULTILINE,
 )
 
-#: ``go test`` with no package argument prints a plain "ok" line after this
-#: warning, where a package list adds "[no tests to run]" to it.
-_GO_EMPTY_PACKAGE = re.compile(
-    r"^testing: warning: no tests to run(?:\n(?:PASS|coverage: .*))*\nok\s.*$",
+#: Two empty runs that also print a line that looks like a real one.
+#: ``go test`` with no package argument leaves "[no tests to run]" off its
+#: "ok" line, and unittest counts the tests it skipped as run.
+_LOOKS_RUN = re.compile(
+    r"^testing: warning: no tests to run(?:\n(?:PASS|coverage: .*))*\nok\s.*$"
+    r"|^Ran (\d+) tests? .*\s+OK \(skipped=\1\)$",
     re.MULTILINE,
 )
 
@@ -118,8 +120,9 @@ def ran_no_test(output: str) -> bool:
     task's ``evidence.match`` is still the stronger check.
     """
     text = _COLOR.sub("", output)
-    ran = _RAN_SOMETHING.search(_GO_EMPTY_PACKAGE.sub("", text))
-    return bool(_RAN_NOTHING.search(text)) and not ran
+    rest = _LOOKS_RUN.sub("", text)
+    empty = rest != text or _RAN_NOTHING.search(text)
+    return bool(empty) and not _RAN_SOMETHING.search(rest)
 
 
 def no_result(exit_code: int, output: str) -> str:
@@ -181,11 +184,11 @@ def objective_check(
 
     unresolved = no_result(exit_code, output)
     if unresolved:
-        # A retry can fix a hang the change caused. Asking again for a
-        # test the filter matches invites one that proves nothing.
-        return Objective(
-            ok=False, why=unresolved, blocking=exit_code not in _COULD_NOT_RUN
-        )
+        # A retry can fix a hang the change caused, and a red task's job is
+        # to write the test that did not run. For a green task, asking
+        # again for a test the filter matches invites one that proves nothing.
+        retry = expects_failure or exit_code in _COULD_NOT_RUN
+        return Objective(ok=False, why=unresolved, blocking=not retry)
 
     if expects_failure and exit_code == 0:
         return Objective(

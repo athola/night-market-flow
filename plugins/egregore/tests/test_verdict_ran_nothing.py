@@ -23,6 +23,7 @@ EMPTY = {
     "pytest, all skipped": "s    [100%]\n1 skipped in 0.01s\n",
     "pytest, nothing collected": "\nno tests ran in 0.00s\n",
     "unittest": "Ran 0 tests in 0.000s\n\nNO TESTS RAN\n",
+    "unittest, all skipped": "Ran 2 tests in 0.000s\n\nOK (skipped=2)\n",
     "node": "\u2139 tests 0\n\u2139 suites 0\n\u2139 pass 0\n\u2139 fail 0\n",
     "go, filter matches nothing": (
         "testing: warning: no tests to run\nPASS\n"
@@ -33,6 +34,7 @@ EMPTY = {
         "testing: warning: no tests to run\nPASS\ncoverage: 0.0% of statements\n"
         "ok  \texample.com/a\t0.002s\n"
     ),
+    "go, compiled test binary": "testing: warning: no tests to run\nPASS\n",
     "go, no test files": "?   \texample.com/a\t[no test files]\n",
     "jest --passWithNoTests": "\x1b[1mNo tests found, exiting with code 0\x1b[22m\n",
 }
@@ -63,6 +65,7 @@ RAN = {
     "unittest, one empty suite": (
         "Ran 0 tests in 0.000s\n\nNO TESTS RAN\nRan 3 tests in 0.001s\n\nOK\n"
     ),
+    "unittest, some skipped": "Ran 12 tests in 0.001s\n\nOK (skipped=2)\n",
     "a command that is not a test runner": "All checks passed!\n",
     "silent command": "",
 }
@@ -91,10 +94,15 @@ def test_a_matching_string_does_not_rescue_an_empty_run() -> None:
 
 
 def test_an_empty_run_is_not_a_guard_going_red() -> None:
-    """A mistyped node id makes pytest exit 4, and its text can still match."""
+    """A mistyped node id makes pytest exit 4, and its text can still match.
+
+    It is retried: the red task's job is to write that test, and its
+    ``match`` and the green task after it guard what gets written.
+    """
     output = "ERROR: not found: t.py::nope\n\nno tests ran in 0.00s\n"
     result = _read(output, exit_code=4, expect="fail", match="ERROR")
-    assert result.blocking
+    assert not result.ok
+    assert not result.blocking
     assert "ran no test" in result.why
 
 
