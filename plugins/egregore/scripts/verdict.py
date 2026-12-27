@@ -94,12 +94,18 @@ _RAN_NOTHING = re.compile(
 _RAN_SOMETHING = re.compile(
     r"""\b[1-9]\d*\ (?:passed|failed|xfailed|xpassed|errors?)\b
       | ^ok\s+\S+\s+(?:\(cached\)|[\d.]+s)(?!.*\[no\ tests)  # go
-      | ^\s*---\ (?:PASS|FAIL)                    # go
       | ^FAIL\b                                   # go
       | ^\S\ (?:pass|fail)\ [1-9]                 # node
       | ^Ran\ [1-9]\d*\ tests?\b                 # unittest
     """,
     re.VERBOSE | re.MULTILINE,
+)
+
+#: ``go test`` with no package argument prints a plain "ok" line after this
+#: warning, where a package list adds "[no tests to run]" to it.
+_GO_EMPTY_PACKAGE = re.compile(
+    r"^testing: warning: no tests to run(?:\n(?:PASS|coverage: .*))*\nok\s.*$",
+    re.MULTILINE,
 )
 
 
@@ -112,7 +118,8 @@ def ran_no_test(output: str) -> bool:
     task's ``evidence.match`` is still the stronger check.
     """
     text = _COLOR.sub("", output)
-    return bool(_RAN_NOTHING.search(text)) and not _RAN_SOMETHING.search(text)
+    ran = _RAN_SOMETHING.search(_GO_EMPTY_PACKAGE.sub("", text))
+    return bool(_RAN_NOTHING.search(text)) and not ran
 
 
 def no_result(exit_code: int, output: str) -> str:

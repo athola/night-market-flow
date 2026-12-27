@@ -28,6 +28,11 @@ EMPTY = {
         "testing: warning: no tests to run\nPASS\n"
         "ok  \texample.com/a\t0.002s [no tests to run]\n"
     ),
+    # `go test` with no package argument streams, and leaves the tag off.
+    "go, filter matches nothing in the current package": (
+        "testing: warning: no tests to run\nPASS\ncoverage: 0.0% of statements\n"
+        "ok  \texample.com/a\t0.002s\n"
+    ),
     "go, no test files": "?   \texample.com/a\t[no test files]\n",
     "jest --passWithNoTests": "\x1b[1mNo tests found, exiting with code 0\x1b[22m\n",
 }
@@ -48,6 +53,15 @@ RAN = {
     ),
     "go, failure beside an empty package": (
         "?   \texample.com/a\t[no test files]\n--- FAIL: TestB (0.00s)\nFAIL\n"
+    ),
+    "go, build failure beside an empty package": (
+        "?   \texample.com/a\t[no test files]\nFAIL\texample.com/b [build failed]\n"
+    ),
+    "node, one empty workspace": (
+        "\u2139 tests 0\n\u2139 pass 0\n\u2139 tests 2\n\u2139 pass 2\n"
+    ),
+    "unittest, one empty suite": (
+        "Ran 0 tests in 0.000s\n\nNO TESTS RAN\nRan 3 tests in 0.001s\n\nOK\n"
     ),
     "a command that is not a test runner": "All checks passed!\n",
     "silent command": "",
