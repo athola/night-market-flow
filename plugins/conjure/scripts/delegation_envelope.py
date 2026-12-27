@@ -95,11 +95,18 @@ def read_envelope(kind: str, stdout: str) -> Reading:
     Output that is not one is a failure that keeps the text. A cut or
     absent envelope is a run that never reported, and reading it as an
     answer is how a killed process passes for a finished one.
+
+    The result may be preceded by other lines, since a hook's warning can
+    share the stream. Only the last line is tried then: JSON further up may
+    be quoted text, and a cut result must not be replaced by it.
     """
-    try:
-        payload = json.loads(stdout)
-    except ValueError:
-        payload = None
+    payload = None
+    for candidate in (stdout, stdout.strip().rpartition("\n")[2]):
+        try:
+            payload = json.loads(candidate)
+            break
+        except ValueError:
+            continue
     if not isinstance(payload, dict):
         return Reading(answer=stdout, failure="the CLI printed no readable JSON result")
     return _READERS[kind](payload)

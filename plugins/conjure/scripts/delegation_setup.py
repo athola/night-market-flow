@@ -34,6 +34,7 @@ if _PLUGIN_ROOT not in sys.path:
 from scripts.delegation_executor import Delegator
 from scripts.delegation_services import (
     VERIFIED_BINARIES,
+    ServiceConfig,
     child_environment,
     credential_file_issues,
 )
@@ -75,7 +76,7 @@ class ProviderState:
     login_hint: str = ""
 
 
-def _probe_version(binary: str, probe: Sequence[str]) -> str | None:
+def _probe_version(service: ServiceConfig) -> str | None:
     """Return the CLI's reported version, or None if it will not say.
 
     A CLI that is present but cannot answer its own version probe is still
@@ -83,7 +84,10 @@ def _probe_version(binary: str, probe: Sequence[str]) -> str | None:
     """
     try:
         result = subprocess.run(  # nosec B603
-            [binary, *probe],
+            [service.command, *service.version_probe],
+            # The service's own environment. agy replaces its binary when run
+            # without it, and a status report must not do that.
+            env=child_environment(service)[0],
             capture_output=True,
             text=True,
             timeout=_PROBE_TIMEOUT_SECONDS,
@@ -155,9 +159,7 @@ def probe_provider(delegator: Delegator, name: str) -> ProviderState:
         name=name,
         binary=service.command,
         installed=installed,
-        version=_probe_version(service.command, service.version_probe)
-        if installed
-        else None,
+        version=_probe_version(service) if installed else None,
         authenticated=installed and not issues,
         issues=tuple(issues),
         # A cli-auth provider is normally unknown, because this table does

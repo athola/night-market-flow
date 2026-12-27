@@ -84,14 +84,15 @@ read-only form.
 
 | Mode | Flags sent | What it stops |
 |------|-----------|---------------|
-| read (default) | `--settings` with deny rules | Edits, commands, MCP tools and URL fetches |
+| read (default) | `--settings` with deny rules, `allowNonWorkspaceAccess` off | Edits, commands, MCP tools, URL fetches, and reads of your home directory |
 | write | `--mode accept-edits --sandbox`, no access outside the workspace | Commands with no allow rule of yours, and writes to your home directory |
 
 - **`--mode plan` is not read-only.** It asks the model to plan. The
   deny rules are enforced, and they held in a subagent.
 - **Your own allow rules still count in write mode.** A command that
   `~/.gemini` settings already allow will run.
-- **The sandbox allows `/tmp`.** A write there is not refused.
+- **`/tmp` is open in both modes.** A read-only run can read files there,
+  and a write run can also write them.
 - **Do not add `--dangerously-skip-permissions`.** agy prints it as the
   remedy when it refuses a command. Report the refusal instead.
 
@@ -129,7 +130,9 @@ ids, because `agy models` lists what the signed-in account may use.
 | Quota | `agy usage` |
 | Updates | Turned off for delegated runs. agy replaces its own binary |
 
-Each run saves a conversation in the signed-in account.
+Each run saves a conversation in the signed-in account. When `agy` is the
+only provider signed in, attune and egregore delegate to it by default.
+Set `CONJURE_DELEGATION=off` to keep that work local.
 
 ## Exit Criteria
 

@@ -120,6 +120,21 @@ class TestReadEnvelope:
         """Given cached input, then the total is what the run processed."""
         assert read_envelope("claude", CLAUDE_REFUSED).tokens == 48843
 
+    @pytest.mark.parametrize("payload", [AGY_ANSWERED, AGY_ANSWERED + "\n\n"])
+    def test_a_warning_printed_ahead_of_the_result_is_skipped(
+        self, payload: str
+    ) -> None:
+        """Given a hook's line on stdout first, then the answer is not lost."""
+        reading = read_envelope("agy", f"hook: no stdin received\n{payload}")
+
+        assert (reading.answer, reading.failure) == ("AGY_READY\n", None)
+
+    def test_a_cut_result_is_not_replaced_by_an_earlier_one(self) -> None:
+        """Given JSON quoted before a cut envelope, then the run still failed."""
+        reading = read_envelope("agy", f"{AGY_ANSWERED}\n{AGY_REFUSED[:40]}")
+
+        assert reading.failure
+
     @pytest.mark.parametrize("stdout", ["", "pong", '{"status": "SUC', "[1, 2]"])
     def test_a_missing_or_cut_envelope_is_a_failure_that_keeps_the_text(
         self, stdout: str

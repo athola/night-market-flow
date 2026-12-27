@@ -33,6 +33,7 @@ agy 1.6.4 and Claude Code 2.1.358, on 2026-12-27, in scratch directories.
 | `claude -p`, asked for a file write | Exit 0, `subtype: success`, no file |
 | `agy --mode plan` | An instruction to the model. It still wrote plan files under `~/.gemini` |
 | `agy` with deny rules, told to write | Refused, in a subagent as well. The refusal is missing from `denied_actions` |
+| `agy` with deny rules only, asked for a file in the home directory | Read it and returned the content. `allowNonWorkspaceAccess: false` refused it |
 | `claude --tools=Read,Grep,Glob` | Connectors that write stayed reachable until `--strict-mcp-config` |
 | Either CLI, prompt starting with `/usage` | Ran as a command of the CLI |
 | `agy login --status` on 1.2.12 | Unknown subcommand |
@@ -48,11 +49,19 @@ agy 1.6.4 and Claude Code 2.1.358, on 2026-12-27, in scratch directories.
    changed files. The result informs and never flips the verdict, because
    git cannot say who made an edit.
 4. **Antigravity is a provider and is read-only by default.** The
-   automatic chain has no path to write access.
+   automatic chain has no path to write access, and a read-only run is
+   refused files in the home directory.
 5. **The prompt is a contract.** `handoff-patterns.md` asks for the task,
    paths, authority, evidence and the check the caller will run. attune
    and egregore repeat the last part where they accept delegated work.
 6. **The watchdog names refused tools** when it stops relaunching.
+
+## Consequence for default delegation
+
+attune and egregore delegate execution work to the first provider that is
+installed and signed in. On a machine where `agy` is the only one, that
+work now goes to Google under the user's account, and each run saves a
+conversation there. Set `CONJURE_DELEGATION=off` to keep work local.
 
 ## What the evidence says
 
@@ -86,6 +95,8 @@ agy 1.6.4 and Claude Code 2.1.358, on 2026-12-27, in scratch directories.
 - `agy login --status` was only seen signed in.
 - Whether session deny rules merge with a user's saved ones or replace
   them was not measured. A saved deny rule might not apply in a run.
+- `allowNonWorkspaceAccess: false` does not cover `/tmp`. A read-only run
+  opened a file there, outside its workspace.
 - Git does not see ignored files or paths outside the repository.
 - An empty refusal list proves nothing. Read the diff.
 - The skill and handoff text was not tested for its effect on behavior.

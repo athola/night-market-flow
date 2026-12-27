@@ -120,6 +120,9 @@ ACCESS_FIELDS = {"read": "read_only_args", "write": "write_args"}
 _AGY_READ_ONLY = json.dumps(
     {
         "agentMode": "",
+        # Reads as well as writes: without this, a read-only run opened a
+        # file in the home directory and its content went to the model.
+        "allowNonWorkspaceAccess": False,
         "permissions": {
             "deny": [
                 "write_file(*)",

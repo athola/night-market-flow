@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
 
 from delegation_executor import Delegator  # noqa: E402 - sys.path set above
 from delegation_services import SERVICES, ServiceConfig  # noqa: E402 - see above
+from delegation_setup import _probe_version as probe_version  # noqa: E402 - see above
 from delegation_verify import verify_service  # noqa: E402 - sys.path set above
 
 AGY = SERVICES["antigravity"]
@@ -47,6 +48,9 @@ class TestReadOnlyUnlessNamed:
 
         assert set(_settings(argv)["permissions"]["deny"]) >= WRITERS
         assert "plan" not in argv
+        # Without this a read-only run read a file in the home directory
+        # and sent it (measured 2026-12-27).
+        assert _settings(argv)["allowNonWorkspaceAccess"] is False
         assert "accept-edits" not in argv
 
     @pytest.mark.parametrize(
@@ -191,3 +195,19 @@ class TestMinimumVersion:
 def test_the_child_does_not_update_itself() -> None:
     """Given a delegation, then the user's binary is not replaced during it."""
     assert AGY.env["AGY_CLI_DISABLE_AUTO_UPDATE"] == "true"
+
+
+def test_the_doctor_asks_for_a_version_without_an_update(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Given the setup report, then its probe carries the same environment."""
+    seen = {}
+
+    def run(cmd, **kwargs):
+        seen.update(kwargs["env"])
+        return SimpleNamespace(returncode=0, stdout="1.6.4\n", stderr="")
+
+    monkeypatch.setattr("subprocess.run", run)
+
+    assert probe_version(AGY) == "1.6.4"
+    assert seen["AGY_CLI_DISABLE_AUTO_UPDATE"] == "true"
