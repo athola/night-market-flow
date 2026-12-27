@@ -152,9 +152,9 @@ Read a successful run with three limits in mind:
 
 - A success can be vacuous. When no input satisfies the assumes, every
   check holds because none is reached. `kani::cover!` shows whether a
-  point is reachable, but a cover that fails leaves the run successful
-  unless it is run with `--fail-uncoverable`. Read `UNDETERMINED` as no
-  result: Kani met something it does not support.
+  point is reachable, but a cover that fails leaves the run successful.
+  Read the "cover properties satisfied" line as well as the verdict. Read
+  `UNDETERMINED` as no result: Kani met something it does not support.
 
 Suggest a harness in the review. Do not block on one: Kani is not
 installed by default, and the reviewed crate may not build under it.

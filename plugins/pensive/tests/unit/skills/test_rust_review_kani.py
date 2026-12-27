@@ -60,9 +60,11 @@ def test_unsafe_audit_says_a_successful_kani_run_can_be_vacuous() -> None:
     """GIVEN a harness whose assumptions no input satisfies.
 
     WHEN Kani reports success
-    THEN the guidance shows the cover check and the flag that fails it
+    THEN the guidance shows the cover check and the line that reports it
     """
     text = _prose()
     assert "kani::cover!" in text
-    assert "--fail-uncoverable" in text
+    assert "a cover that fails leaves the run successful" in text
+    # The RFC describes this flag. Kani's driver does not define it.
+    assert "--fail-uncoverable" not in text
     assert "`UNDETERMINED`" in text
