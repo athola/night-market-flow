@@ -297,6 +297,116 @@
         ]
       },
       {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*npm -* i *)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*npm*exec*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*npx *)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*bun*install*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*bun* i *)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*bunx *)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*cargo*install*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*uv*tool*run*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*uvx *)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(* dlx *)"
+          }
+        ]
+      },
+      {
         "matcher": "Write|Edit|MultiEdit|StrReplace",
         "hooks": [
           {

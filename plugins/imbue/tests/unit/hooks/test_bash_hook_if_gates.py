@@ -37,6 +37,10 @@ from shared.vow_utils import (  # noqa: E402 - same sys.path ordering requiremen
     is_git_commit,
 )
 
+from .test_package_guard import (  # noqa: E402 - same sys.path ordering requirement
+    INSTALLS_ONCE_MISSED,
+    RUNNERS,
+)
 from .test_vow_no_hook_bypass import (  # noqa: E402 - same sys.path ordering requirement
     BYPASSES,
 )
@@ -221,6 +225,14 @@ class TestPackageGuardGates:
             f"{command!r} is inspected by the guard but no `if` gate admits "
             "it, so the guard would never run for it"
         )
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "command", [row[0] for row in [*INSTALLS_ONCE_MISSED, *RUNNERS]]
+    )
+    def test_gate_admits_every_runner_and_flagged_install(self, command):
+        assert _any_gate_matches(self._SCRIPT, command)
 
     @pytest.mark.bdd
     @pytest.mark.unit

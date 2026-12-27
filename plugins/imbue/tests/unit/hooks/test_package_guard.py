@@ -643,3 +643,97 @@ def test_escaped_quotes_in_a_double_quoted_script_stay_in_one_token(pg) -> None:
     """An escaped quote ended the script early and parsed a backslashed name (F4)."""
     command = 'bash -c "pip install \\"evilpkg>=1\\" otherpkg"'
     assert pg.parse_packages(command) == [("pypi", "evilpkg"), ("pypi", "otherpkg")]
+
+
+INSTALLS_ONCE_MISSED = [
+    ("npm -g install lodahs", "npm", "lodahs"),
+    ("npm --prefix web install lodahs", "npm", "lodahs"),
+    ("npm --silent i lodahs", "npm", "lodahs"),
+    ("uv -q add reqeusts", "pypi", "reqeusts"),
+    ("uv --directory sub pip install reqeusts", "pypi", "reqeusts"),
+    ("yarn global add lodahs", "npm", "lodahs"),
+    ("bun install lodahs", "npm", "lodahs"),
+    ("bun i lodahs", "npm", "lodahs"),
+    ("cargo install serd", "crates", "serd"),
+    ("cargo +nightly install --version 1.0 serd", "crates", "serd"),
+    ("pip install \\\n  reqeusts", "pypi", "reqeusts"),
+    ("bash <<EOF\npip install reqeusts\nEOF", "pypi", "reqeusts"),
+    ("cat <<EOF | sh\npip install reqeusts\nEOF", "pypi", "reqeusts"),
+]
+
+#: Commands that download a package and run it in one step.
+RUNNERS = [
+    ("npx --yes lodahs", "npm", "lodahs"),
+    ("npx -y lodahs@latest --flag value", "npm", "lodahs"),
+    ("npx lodahs@4", "npm", "lodahs"),
+    ("npx -p lodahs some-binary", "npm", "lodahs"),
+    ("npm exec --yes -- lodahs", "npm", "lodahs"),
+    ("pnpm dlx lodahs", "npm", "lodahs"),
+    ("yarn dlx lodahs", "npm", "lodahs"),
+    ("bunx --yes lodahs", "npm", "lodahs"),
+    ("uvx reqeusts", "pypi", "reqeusts"),
+    ("uvx -p 3.12 reqeusts", "pypi", "reqeusts"),
+    ("uvx --from reqeusts some-binary", "pypi", "reqeusts"),
+    ("uvx --from=reqeusts some-binary", "pypi", "reqeusts"),
+    ("uv tool run reqeusts", "pypi", "reqeusts"),
+    ("pipx run reqeusts", "pypi", "reqeusts"),
+]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("command", "ecosystem", "name"), [*INSTALLS_ONCE_MISSED, *RUNNERS]
+)
+def test_every_spelling_that_fetches_a_package_is_parsed(
+    pg, command: str, ecosystem: str, name: str
+) -> None:
+    assert pg.parse_packages(command) == [(ecosystem, name)]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git commit -m 'docs: x; pip install reqeusts'",
+        'git commit -m "docs: x\npip install reqeusts"',
+        "cat > notes.md <<'EOF'\npip install reqeusts\nEOF",
+        "git commit -m \"$(cat <<'EOF'\npip install reqeusts\nEOF\n)\"",
+        # npx runs a project's own binary when it has one by that name.
+        "npx my-local-binary",
+        "npx tsc --noEmit",
+        "bun install",
+        "npm install",
+        "npm run install-hooks",
+        "cargo install --path .",
+        "cargo install --git https://github.com/x/y",
+        "uvx --version",
+    ],
+)
+def test_text_and_local_commands_fetch_nothing(pg, command: str) -> None:
+    assert pg.parse_packages(command) == []
+
+
+@pytest.mark.unit
+def test_a_uvx_extra_is_checked_beside_the_tool(pg) -> None:
+    command = "uvx --with reqeusts pytest tests/"
+    assert pg.parse_packages(command) == [("pypi", "reqeusts"), ("pypi", "pytest")]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo it's done # don't stop\npip install reqeusts",
+        "echo don\\'t; pip install reqeusts",
+        'echo "$(pip install reqeusts)"',
+        "echo 'a' ; pip install reqeusts; echo 'b'",
+    ],
+)
+def test_a_quote_elsewhere_does_not_hide_an_install(pg, command: str) -> None:
+    assert ("pypi", "reqeusts") in pg.parse_packages(command)
+
+
+@pytest.mark.unit
+def test_an_environment_marker_is_not_part_of_the_name(pg) -> None:
+    command = "pip install 'reqeusts; python_version < \"3.9\"' flask"
+    assert pg.parse_packages(command) == [("pypi", "reqeusts"), ("pypi", "flask")]

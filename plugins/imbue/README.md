@@ -88,12 +88,14 @@ learning (Platanios 2019).
 before install, defending against package hallucination (5.2-21.7% of
 LLM-recommended packages do not exist) and slopsquatting. It is
 enforced by the `guard_package_hallucination.py` PreToolUse hook,
-which intercepts install commands (pip, uv, npm, pnpm, yarn, cargo,
-poetry, pdm), flags names that are typos of popular packages (offline,
-deterministic), and looks up unknown names in their registry. Shadow
-mode (warn) is the default. Set `VOW_SHADOW_MODE=0` to block, and
-`IMBUE_PKG_REGISTRY_CHECK=0` to skip network lookups. The guard never
-blocks on a network failure.
+which intercepts install commands (pip, uv, npm, pnpm, yarn, bun, cargo,
+poetry, pdm) and the runners that download a package and execute it
+(npx, bunx, uvx, `pnpm dlx`, `pipx run`). It flags names that are typos
+of popular packages (offline, deterministic), and looks up unknown names
+in their registry. A bare `npx tsc` is not checked, because npx prefers
+the project's own binary. Shadow mode (warn) is the default. Set
+`VOW_SHADOW_MODE=0` to block, and `IMBUE_PKG_REGISTRY_CHECK=0` to skip
+network lookups. The guard never blocks on a network failure.
 
 ### Hard Vow Hooks
 

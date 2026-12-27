@@ -55,6 +55,12 @@ _PIP_GLOBAL_OPTIONS = (
     rf"(?:\s+(?:--{_PIP_VALUE_OPTIONS}(?:=|\s+)\S+"
     rf"|-(?!-{_PIP_VALUE_OPTIONS}[=\s])\S+))*"
 )
+# Options between the tool and its verb: `npm -g install x`, `uv -q add x`.
+_OPTIONS = (
+    r"(?:\s+--?(?:C|cwd|dir|directory|project|prefix|registry|filter|workspace"
+    r"|cache|cache-dir|config|config-file|color|manifest-path)(?:=|\s+)\S+"
+    r"|\s+[-+]\S+)*"
+)
 _INSTALL_HEADS: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(
@@ -63,16 +69,31 @@ _INSTALL_HEADS: list[tuple[re.Pattern[str], str]] = [
         ),
         "pypi",
     ),
-    (re.compile(rf"^\s*{_BIN}pipx\s+install\b"), "pypi"),
-    (re.compile(rf"^\s*{_BIN}uv\s+pip\s+install\b"), "pypi"),
-    (re.compile(rf"^\s*{_BIN}uv\s+add\b"), "pypi"),
-    (re.compile(rf"^\s*{_BIN}uv\s+tool\s+install\b"), "pypi"),
-    (re.compile(rf"^\s*{_BIN}(?:poetry|pdm)\s+add\b"), "pypi"),
-    (re.compile(rf"^\s*{_BIN}(?:npm|pnpm)\s+(?:install|i|add)\b"), "npm"),
-    (re.compile(rf"^\s*{_BIN}yarn\s+add\b"), "npm"),
-    (re.compile(rf"^\s*{_BIN}bun\s+add\b"), "npm"),
-    (re.compile(rf"^\s*{_BIN}cargo\s+add\b"), "crates"),
+    (re.compile(rf"^\s*{_BIN}pipx{_OPTIONS}\s+install\b"), "pypi"),
+    (re.compile(rf"^\s*{_BIN}uv{_OPTIONS}\s+pip{_OPTIONS}\s+install\b"), "pypi"),
+    (re.compile(rf"^\s*{_BIN}uv{_OPTIONS}\s+add\b"), "pypi"),
+    (re.compile(rf"^\s*{_BIN}uv{_OPTIONS}\s+tool\s+install\b"), "pypi"),
+    (re.compile(rf"^\s*{_BIN}(?:poetry|pdm){_OPTIONS}\s+add\b"), "pypi"),
+    (re.compile(rf"^\s*{_BIN}(?:npm|pnpm){_OPTIONS}\s+(?:install|i|add)\b"), "npm"),
+    (re.compile(rf"^\s*{_BIN}yarn{_OPTIONS}\s+(?:global\s+)?add\b"), "npm"),
+    (re.compile(rf"^\s*{_BIN}bun{_OPTIONS}\s+(?:add|install|i|a)\b"), "npm"),
+    (re.compile(rf"^\s*{_BIN}cargo{_OPTIONS}\s+(?:add|install)\b"), "crates"),
 ]
+# Commands that download a package and run it in one step. The flag says
+# whether the runner prefers a binary the project already has: `npx tsc`
+# may fetch nothing, so it is read only when the command asks for a fetch.
+_RUN_HEADS: list[tuple[re.Pattern[str], str, bool]] = [
+    (re.compile(rf"^\s*{_BIN}(?:npx|bunx|npm{_OPTIONS}\s+exec)(?=\s)"), "npm", True),
+    (re.compile(rf"^\s*{_BIN}(?:pnpm|yarn){_OPTIONS}\s+dlx(?=\s)"), "npm", False),
+    (re.compile(rf"^\s*{_BIN}(?:uvx|uv{_OPTIONS}\s+tool\s+run)(?=\s)"), "pypi", False),
+    (re.compile(rf"^\s*{_BIN}pipx{_OPTIONS}\s+run(?=\s)"), "pypi", False),
+]
+# Runner options that name the package, so the first word is only a binary.
+_SOURCE_FLAGS = {
+    "npm": frozenset({"-p", "--package"}),
+    "pypi": frozenset({"--from", "--spec"}),
+}
+_EXTRA_FLAGS = frozenset({"--with"})
 
 # Tokens that are flags, not package names.
 _FLAG_RE = re.compile(r"^-")
@@ -150,6 +171,17 @@ _VALUE_FLAGS = {
         "--registry",
         "--target",
         "--manifest-path",
+        "--version",
+        "--vers",
+        "--root",
+        "--bin",
+        "--example",
+        "--profile",
+        "--target-dir",
+        "--index",
+        "--config",
+        "-j",
+        "--jobs",
     },
 }
 # Flags that take a value for one installer and are bare switches for
@@ -378,6 +410,42 @@ def _shell_script(match: re.Match[str]) -> str:
     return re.sub(r'\\(["\\$`])', r"\1", match.group("double"))
 
 
+# A backslash at the end of a line joins it to the next.
+_CONTINUATION_RE = re.compile(r"\\\n")
+_HEREDOC_RE = re.compile(
+    r"<<-?\s*(['\"]?)(\w+)\1(?P<rest>[^\n]*)\n.*?(?:^\s*\2$|\Z)",
+    re.DOTALL | re.MULTILINE,
+)
+_SHELL_WORD_RE = re.compile(r"(?:^|[\s/;&|(])(?:ba|z|da|k)?sh\b")
+# An escaped character, a comment, or a quoted string, whichever opens first.
+_QUOTING_RE = re.compile(
+    r"""\\.|(?:(?<=\s)|^)\#[^\n]*|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL
+)
+_SEPARATOR_CHARACTERS = re.compile(r"[;|&\n()`]")
+
+
+def _drop_heredoc_text(match: re.Match[str]) -> str:
+    """Remove a heredoc body unless a shell on its opening line runs it."""
+    line_start = match.string.rfind("\n", 0, match.start()) + 1
+    opening = match.string[line_start : match.start()] + match.group("rest")
+    if _SHELL_WORD_RE.search(opening):
+        return match.group(0)
+    return match.group("rest") + "\n"
+
+
+def _hide_quoted_separators(match: re.Match[str]) -> str:
+    """Blank the separators in quoted text, which the shell does not act on.
+
+    A command substitution runs inside double quotes, so that text stays.
+    """
+    text = match.group(0)
+    if text[0] == "#":
+        return ""
+    if text[0] == "\\" or (text[0] == '"' and ("$(" in text or "`" in text)):
+        return text
+    return _SEPARATOR_CHARACTERS.sub(" ", text)
+
+
 def parse_packages(command: str) -> list[tuple[str, str]]:
     """Return ``(ecosystem, name)`` pairs an install command would fetch.
 
@@ -389,12 +457,73 @@ def parse_packages(command: str) -> list[tuple[str, str]]:
     # pip install y" reads both.
     # A shell wrapper hides the install inside a quoted script; parse the
     # script itself, before the separators inside its quotes are split.
+    command = _CONTINUATION_RE.sub(" ", command)
+    command = _HEREDOC_RE.sub(_drop_heredoc_text, command)
     command = _SHELL_WRAPPER_RE.sub(_shell_script, command)
+    command = _QUOTING_RE.sub(_hide_quoted_separators, command)
     packages: list[tuple[str, str]] = []
     for segment in _SHELL_SEPARATOR_RE.split(_FD_DUP_RE.sub(" ", command)):
         text = _COMMAND_PREFIX_RE.sub("", segment).strip()
-        packages.extend(_parse_install_segment(text))
+        packages.extend(_parse_install_segment(text) or _parse_run_segment(text))
     return packages
+
+
+def _words(text: str) -> list[str]:
+    """Split arguments as the shell does.
+
+    shlex keeps a quoted specifier such as "requests >= 2" in one token.
+    Its comments=True also ends a word at a mid-word "#", as in a "#egg="
+    fragment, where the shell starts a comment only at a "#" that opens a
+    word. The callers apply the shell's rule.
+    """
+    try:
+        return shlex.split(text)
+    except ValueError:
+        return text.split()
+
+
+def _registry_name(token: str) -> str:
+    """Return the package a token names, or "" for a path or a URL."""
+    unquoted = token.strip("'\"")
+    return "" if _NON_REGISTRY_RE.search(unquoted) else _strip_version(unquoted)
+
+
+def _parse_run_segment(text: str) -> list[tuple[str, str]]:
+    """Parse one `npx x` or `uvx x`, whose first word is the package.
+
+    The words after it are the program's own arguments.
+    """
+    head = next(
+        (
+            (match.end(), ecosystem, prefers_local)
+            for pattern, ecosystem, prefers_local in _RUN_HEADS
+            if (match := pattern.match(text))
+        ),
+        None,
+    )
+    if head is None:
+        return []
+    end, ecosystem, prefers_local = head
+    source_flags = _SOURCE_FLAGS[ecosystem]
+    value_flags = _VALUE_FLAGS[ecosystem] | _UV_VALUE_FLAGS
+    names: list[str] = []
+    named_source = asked_to_fetch = False
+    words = iter(_words(text[end:]))
+    for word in words:
+        option, _, value = word.partition("=")
+        if option in source_flags or option in _EXTRA_FLAGS:
+            names.append(value or next(words, ""))
+            named_source = named_source or option in source_flags
+        elif word in ("-y", "--yes"):
+            asked_to_fetch = True
+        elif word in value_flags:
+            next(words, None)
+        elif not _FLAG_RE.match(word):
+            pinned = "@" in word[1:]
+            if not named_source and (pinned or asked_to_fetch or not prefers_local):
+                names.append(word)
+            break
+    return [(ecosystem, name) for name in map(_registry_name, names) if name]
 
 
 def _parse_install_segment(text: str) -> list[tuple[str, str]]:
@@ -415,15 +544,7 @@ def _parse_install_segment(text: str) -> list[tuple[str, str]]:
     value_flags = (
         _VALUE_FLAGS[ecosystem] | _installer_value_flags(head)
     ) - _BARE_SWITCHES.get(head.split()[0].rsplit("/", 1)[-1], frozenset())
-    # shlex keeps a quoted specifier such as "requests >= 2" in one token.
-    # Its comments=True also ends a word at a mid-word "#", as in a
-    # "#egg=" fragment, where the shell starts a comment only at a "#"
-    # that opens a word. The loop below applies the shell's rule.
-    try:
-        tokens = shlex.split(text[len(head) :])
-    except ValueError:
-        tokens = text[len(head) :].split()
-    for token in tokens:
+    for token in _words(text[len(head) :]):
         if skip_next:
             skip_next = False
             continue
@@ -439,10 +560,7 @@ def _parse_install_segment(text: str) -> list[tuple[str, str]]:
             continue
         if _FLAG_RE.match(token):
             continue
-        unquoted = token.strip("'\"")
-        if _NON_REGISTRY_RE.search(unquoted):
-            continue
-        name = _strip_version(unquoted)
+        name = _registry_name(token)
         if name:
             packages.append((ecosystem, name))
     return packages
@@ -459,7 +577,7 @@ def _strip_version(token: str) -> str:
         scope, _, rest = token.partition("/")
         rest = re.split(r"[@<>=!~^]", rest, maxsplit=1)[0]
         return f"{scope}/{rest}"
-    return re.split(r"[@<>=!~^\[]", token, maxsplit=1)[0].strip()
+    return re.split(r"[@<>=!~^\[\s]", token.strip(), maxsplit=1)[0]
 
 
 _PEP503_SEPARATORS = re.compile(r"[-_.]+")

@@ -50,7 +50,9 @@ PreToolUse hook.
 Apply before any of these:
 
 - Running `pip install`, `uv add`, `npm install`, `pnpm add`,
-  `yarn add`, `cargo add`, `poetry add`, or `pdm add`.
+  `yarn add`, `bun add`, `cargo add`, `poetry add`, or `pdm add`.
+- Running a package without installing it: `npx`, `uvx`, `pnpm dlx`,
+  or `pipx run`.
 - Writing a dependency into `pyproject.toml`, `requirements.txt`,
   `package.json`, or `Cargo.toml`.
 - Recommending a package to the user in prose.
