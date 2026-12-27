@@ -61,7 +61,7 @@ const LENSES = [
   {
     key: 'testability',
     brief:
-      'For each requirement, write the test that would prove it. Report every requirement where you cannot, and say what is missing: a threshold, an actor, an observable outcome.',
+      'For each requirement, write the test that would prove it, then name a wrong implementation that the test would reject. Report every requirement where you cannot, and say what is missing: a threshold, an actor, an observable outcome.',
   },
   {
     key: 'consistency',

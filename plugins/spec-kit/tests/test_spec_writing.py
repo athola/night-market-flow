@@ -9,6 +9,7 @@ strings with themselves and could not fail.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 
@@ -259,3 +260,11 @@ class TestSpecRegister:
     def test_should_flag_a_declared_convention_left_unused(self) -> None:
         """The model set's README declares RFC 2119 and uses one capital keyword."""
         assert "declares RFC 2119" in read(REGISTER)
+
+
+def test_spec_review_asks_what_each_requirement_rules_out() -> None:
+    """A requirement no wrong program breaks can be tested and still say nothing."""
+    script = Path(__file__).resolve().parents[1] / "workflows" / "spec-review.js"
+    text = script.read_text(encoding="utf-8")
+    brief = text.split("key: 'testability'", 1)[1].split("key:", 1)[0]
+    assert "name a wrong implementation that the test would reject" in brief
