@@ -4,7 +4,7 @@ description: Shared shell execution contract for external LLM delegation service
 category: delegation-infrastructure
 tags: [shell-execution, delegation, cli, services]
 dependencies: []
-estimated_tokens: 1250
+estimated_tokens: 1700
 ---
 
 # Shared Shell Execution Capability
@@ -35,6 +35,13 @@ where it differs.
 | `prompt_flag` | `"-p"` | `None` delivers the prompt positionally |
 | `output_format_flag` | `"--output-format"` | Spelling; `None` emits no format flag |
 | `temperature_flag` | `"--temperature"` | `None` suppresses the flag entirely |
+| `envelope` | `None` | Dialect of the CLI's JSON report on its own run |
+| `read_only_args` | `None` | Flags that hold a run to reading; `None` refuses the request |
+| `write_args` | `None` | Flags that allow workspace edits; `None` refuses the request |
+| `default_access` | `None` | Mode used when the caller names none |
+| `resume_flag` | `None` | Flag that continues a session by id |
+| `timeout_flag` | `None` | The CLI's own time limit, set under the executor's |
+| `min_version` | `""` | Oldest version accepted by `verify_service` |
 | `inline_files` | `False` | Read file contents into the prompt |
 | `stdin_prompt` | `False` | Deliver the prompt on stdin, not argv |
 | `env` | `{}` | Child-only overlay; `${VAR}` names a credential |
@@ -61,7 +68,10 @@ claim: re-probe before trusting a row against a newer CLI.
 | `opencode` | opencode 1.18.18 | `run` | positional | `--format` | none |
 | `glimmer` | ollama 0.13.1 | `run <model>` | stdin | `--format` | none |
 
-Four of the eight disagreed with what the registry declared, and the
+`antigravity` was added on 2026-12-27 from agy 1.6.4, with `claude`
+2.1.358 measured beside it: `-p`, `--output-format`, no temperature.
+
+Four of those eight disagreed with what the registry declared, and the
 mismatch was reachable from a documented invocation: passing
 `--format json` reached the CLI as an unknown argument.
 `TestFlagSpellingsMatchTheRealClis` pins every spelling above against
@@ -125,6 +135,14 @@ The stock `claude` binary reaches Z.ai through the environment overlay,
 so its failures read as Anthropic errors and the credential to check is
 `ZAI_API_KEY`.
 
+It exits 0 when a tool was refused, and `--tools` alone leaves MCP
+connectors reachable. The registry reads its JSON report and pairs
+`--tools` with `--strict-mcp-config` for a read-only run.
+
+**antigravity** edits files and runs commands in print mode with no
+flags, so its registry entry defaults to a read-only run made of deny
+rules. `Skill(conjure:antigravity-delegation)` has the rest.
+
 **muse** writes diagnostics to stderr and the result to stdout, so the
 captured stdout is clean even though a run prints workspace and skill
 warnings.
@@ -144,12 +162,9 @@ Its diagnostics go to stderr and reached 123 KB for a four-word prompt,
 naming the failure on the last one.
 
 **muse and codex** both control JSON with a valueless `--json`.
-The contract emits a flag and a value together, and neither CLI can
-take that shape: both take the prompt positionally, so a stray `json`
-would displace it.
-Both therefore declare no format flag, and a caller's `output_format`
-request is dropped without a signal.
-Tracked in issue #684.
+Both take the prompt positionally, so a stray `json` would displace it.
+They declare `output_format_is_boolean`: a request for `json` sends the
+flag alone, and any other format is refused with a `ValueError`.
 
 **opencode** exits 0 from `auth list` whether or not any credential is
 stored, reporting the count in its output instead.
@@ -253,6 +268,19 @@ and the Makefile, the README and the provider skills all pass one.
 `make -C plugins/conjure delegate-verify` is the loop over every
 registered service.
 
+`--read-only` and `--write` set what the delegate may touch. A provider
+with no known flag for the mode exits 2 and runs nothing:
+
+| Mode | Providers that accept it |
+|------|--------------------------|
+| `--read-only` | `antigravity`, `glm`, `codex`, `minimax`, `glimmer` |
+| `--write` | `antigravity`, `glm`, `codex` |
+
+The two codex sandbox flags come from its docs and were not measured.
+`auto` takes `--read-only` and rejects `--write`. When a mode is in
+force, stderr names the files git saw change during the run. Ignored
+files and paths outside the repository are not seen.
+
 ### Through the Makefile
 
 ```bash
@@ -287,8 +315,6 @@ if result.fallback_reason:
 
 `smart_delegate` returns one `ExecutionResult`, with the answering
 provider in `result.service`.
-It used to return that name in a tuple alongside the result, which was
-redundant once the chain became the thing that chose the provider.
 
 It walks the registry order and returns the first real answer, treating
 a missing binary, a failed exit and an exit-0 empty stdout alike as

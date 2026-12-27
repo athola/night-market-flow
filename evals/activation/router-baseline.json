@@ -3,42 +3,42 @@
   "abstract.aggregate-logs.p1": {
    "rank": 4,
    "target": "abstract:aggregate-logs",
-   "top1": "cartograph:architecture-diagram"
+   "top1": "abstract:improve-skills"
   },
   "abstract.aggregate-logs.p2": {
-   "rank": 42,
+   "rank": 39,
    "target": "abstract:aggregate-logs",
    "top1": "attune:skill-library"
   },
   "abstract.aggregate-logs.p3": {
-   "rank": 84,
+   "rank": 86,
    "target": "abstract:aggregate-logs",
    "top1": "abstract:skill-audit"
   },
   "abstract.analyze-skill.p1": {
-   "rank": 12,
+   "rank": 16,
    "target": "abstract:analyze-skill",
    "top1": "conjure:provider-sweep"
   },
   "abstract.analyze-skill.p2": {
-   "rank": 86,
+   "rank": 83,
    "target": "abstract:analyze-skill",
    "top1": "conserve:bloat-sweep"
   },
   "abstract.analyze-skill.p3": {
-   "rank": 66,
+   "rank": 67,
    "target": "abstract:analyze-skill",
    "top1": "abstract:modular-skills"
   },
   "abstract.context-report.p1": {
-   "rank": 7,
+   "rank": 8,
    "target": "abstract:context-report",
    "top1": "conserve:token-conservation"
   },
   "abstract.context-report.p2": {
-   "rank": 3,
+   "rank": 5,
    "target": "abstract:context-report",
-   "top1": "pensive:skill-history"
+   "top1": "abstract:scaffolding-audit"
   },
   "abstract.context-report.p3": {
    "rank": 27,
@@ -61,7 +61,7 @@
    "top1": "leyline:plugin-health"
   },
   "abstract.create-hook.p1": {
-   "rank": 32,
+   "rank": 30,
    "target": "abstract:create-hook",
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
@@ -76,62 +76,62 @@
    "top1": "abstract:hook-scope-guide"
   },
   "abstract.create-skill.p1": {
-   "rank": 49,
+   "rank": 46,
    "target": "abstract:create-skill",
    "top1": "parseltongue:analyze-tests"
   },
   "abstract.create-skill.p2": {
-   "rank": 2,
+   "rank": 1,
    "target": "abstract:create-skill",
-   "top1": "parseltongue:python-async"
+   "top1": "abstract:create-skill"
   },
   "abstract.create-skill.p3": {
-   "rank": 90,
+   "rank": 93,
    "target": "abstract:create-skill",
-   "top1": "parseltongue:python-async"
+   "top1": "leyline:plugin-health"
   },
   "abstract.escalation-governance.p1": {
-   "rank": 121,
+   "rank": 120,
    "target": "abstract:escalation-governance",
    "top1": "oracle:setup"
   },
   "abstract.escalation-governance.p2": {
-   "rank": 134,
+   "rank": 135,
    "target": "abstract:escalation-governance",
-   "top1": "archetypes:paradigm-panel"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "abstract.escalation-governance.p3": {
-   "rank": 195,
+   "rank": 201,
    "target": "abstract:escalation-governance",
-   "top1": "parseltongue:python-async"
+   "top1": "imbue:evidence-sweep"
   },
   "abstract.evaluate-skill.p1": {
-   "rank": 9,
+   "rank": 8,
    "target": "abstract:evaluate-skill",
    "top1": "conserve:filter-log"
   },
   "abstract.evaluate-skill.p2": {
-   "rank": 63,
+   "rank": 59,
    "target": "abstract:evaluate-skill",
    "top1": "attune:skill-library"
   },
   "abstract.evaluate-skill.p3": {
-   "rank": 22,
+   "rank": 18,
    "target": "abstract:evaluate-skill",
    "top1": "hookify:rule-sweep"
   },
   "abstract.friction-detector.p1": {
-   "rank": 52,
+   "rank": 53,
    "target": "abstract:friction-detector",
    "top1": "conjure:provider-sweep"
   },
   "abstract.friction-detector.p2": {
-   "rank": 12,
+   "rank": 11,
    "target": "abstract:friction-detector",
-   "top1": "imbue:workflow-monitor"
+   "top1": "leyline:error-patterns"
   },
   "abstract.friction-detector.p3": {
-   "rank": 25,
+   "rank": 23,
    "target": "abstract:friction-detector",
    "top1": "parseltongue:python-sweep"
   },
@@ -141,14 +141,14 @@
    "top1": "herald:judge-panel"
   },
   "abstract.hook-authoring.p2": {
-   "rank": 98,
+   "rank": 94,
    "target": "abstract:hook-authoring",
    "top1": "egregore:gate-audit"
   },
   "abstract.hook-authoring.p3": {
-   "rank": 6,
+   "rank": 3,
    "target": "abstract:hook-authoring",
-   "top1": "phantom:control-desktop"
+   "top1": "abstract:rules-eval"
   },
   "abstract.hook-scope-guide.p1": {
    "rank": 2,
@@ -156,12 +156,12 @@
    "top1": "sanctum:update-plugins"
   },
   "abstract.hook-scope-guide.p2": {
-   "rank": 26,
+   "rank": 23,
    "target": "abstract:hook-scope-guide",
    "top1": "conjure:provider-sweep"
   },
   "abstract.hook-scope-guide.p3": {
-   "rank": 12,
+   "rank": 9,
    "target": "abstract:hook-scope-guide",
    "top1": "sanctum:update-plugins"
   },
@@ -176,7 +176,7 @@
    "top1": "pensive:shell-review"
   },
   "abstract.hooks-eval-playbook.p3": {
-   "rank": 6,
+   "rank": 5,
    "target": "abstract:hooks-eval-playbook",
    "top1": "abstract:hook-scope-guide"
   },
@@ -191,14 +191,14 @@
    "top1": "abstract:hooks-eval"
   },
   "abstract.hooks-eval.p3": {
-   "rank": 10,
+   "rank": 11,
    "target": "abstract:hooks-eval",
    "top1": "egregore:gate-audit"
   },
   "abstract.improve-skills.p1": {
-   "rank": 82,
+   "rank": 84,
    "target": "abstract:improve-skills",
-   "top1": "scry:capture-set"
+   "top1": "abstract:aggregate-logs"
   },
   "abstract.improve-skills.p2": {
    "rank": 2,
@@ -216,17 +216,17 @@
    "top1": "attune:makefile-generation"
   },
   "abstract.make-dogfood.p2": {
-   "rank": 221,
+   "rank": 229,
    "target": "abstract:make-dogfood",
    "top1": "leyline:plugin-health"
   },
   "abstract.make-dogfood.p3": {
-   "rank": 9,
+   "rank": 8,
    "target": "abstract:make-dogfood",
    "top1": "conjure:provider-setup"
   },
   "abstract.metacognitive-self-mod.p1": {
-   "rank": 9,
+   "rank": 10,
    "target": "abstract:metacognitive-self-mod",
    "top1": "memory-palace:palace-sweep"
   },
@@ -236,27 +236,27 @@
    "top1": "parseltongue:analyze-tests"
   },
   "abstract.metacognitive-self-mod.p3": {
-   "rank": 22,
+   "rank": 23,
    "target": "abstract:metacognitive-self-mod",
    "top1": "sanctum:git-catchup"
   },
   "abstract.methodology-curator.p1": {
-   "rank": 26,
+   "rank": 23,
    "target": "abstract:methodology-curator",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "abstract.methodology-curator.p2": {
-   "rank": 352,
+   "rank": 358,
    "target": "abstract:methodology-curator",
-   "top1": "parseltongue:python-async"
+   "top1": "attune:skill-library"
   },
   "abstract.methodology-curator.p3": {
-   "rank": 29,
+   "rank": 30,
    "target": "abstract:methodology-curator",
-   "top1": "parseltongue:python-async"
+   "top1": "conserve:token-conservation"
   },
   "abstract.modular-skills.p1": {
-   "rank": 68,
+   "rank": 64,
    "target": "abstract:modular-skills",
    "top1": "abstract:aggregate-logs"
   },
@@ -266,17 +266,17 @@
    "top1": "oracle:quality-bench"
   },
   "abstract.modular-skills.p3": {
-   "rank": 15,
+   "rank": 14,
    "target": "abstract:modular-skills",
    "top1": "pensive:parity-sweep"
   },
   "abstract.plugin-review-playbook.p1": {
-   "rank": 6,
+   "rank": 5,
    "target": "abstract:plugin-review-playbook",
    "top1": "hookify:rule-sweep"
   },
   "abstract.plugin-review-playbook.p2": {
-   "rank": 9,
+   "rank": 8,
    "target": "abstract:plugin-review-playbook",
    "top1": "sanctum:update-version"
   },
@@ -308,7 +308,7 @@
   "abstract.promote-discussions.p2": {
    "rank": 46,
    "target": "abstract:promote-discussions",
-   "top1": "parseltongue:python-async"
+   "top1": "sanctum:do-issue"
   },
   "abstract.promote-discussions.p3": {
    "rank": 1,
@@ -336,7 +336,7 @@
    "top1": "abstract:rules-eval"
   },
   "abstract.rules-eval.p2": {
-   "rank": 4,
+   "rank": 3,
    "target": "abstract:rules-eval",
    "top1": "abstract:skill-audit"
   },
@@ -351,9 +351,9 @@
    "top1": "abstract:skill-audit"
   },
   "abstract.skill-audit.p2": {
-   "rank": 40,
+   "rank": 42,
    "target": "abstract:skill-audit",
-   "top1": "abstract:escalation-governance"
+   "top1": "sanctum:acp"
   },
   "abstract.skill-audit.p3": {
    "rank": 2,
@@ -361,17 +361,17 @@
    "top1": "oracle:quality-bench"
   },
   "abstract.skill-authoring.p1": {
-   "rank": 28,
+   "rank": 22,
    "target": "abstract:skill-authoring",
-   "top1": "conjure:provider-sweep"
+   "top1": "spec-kit:spec-writing"
   },
   "abstract.skill-authoring.p2": {
-   "rank": 17,
+   "rank": 36,
    "target": "abstract:skill-authoring",
    "top1": "oracle:quality-bench"
   },
   "abstract.skill-authoring.p3": {
-   "rank": 8,
+   "rank": 13,
    "target": "abstract:skill-authoring",
    "top1": "hookify:rule-sweep"
   },
@@ -386,27 +386,27 @@
    "top1": "conjure:provider-setup"
   },
   "abstract.skill-graph-audit.p3": {
-   "rank": 13,
+   "rank": 15,
    "target": "abstract:skill-graph-audit",
    "top1": "conserve:bloat-sweep"
   },
   "abstract.skills-eval-playbook.p1": {
-   "rank": 3,
+   "rank": 4,
    "target": "abstract:skills-eval-playbook",
    "top1": "abstract:aggregate-logs"
   },
   "abstract.skills-eval-playbook.p2": {
-   "rank": 73,
+   "rank": 77,
    "target": "abstract:skills-eval-playbook",
    "top1": "abstract:skill-audit"
   },
   "abstract.skills-eval-playbook.p3": {
-   "rank": 40,
+   "rank": 39,
    "target": "abstract:skills-eval-playbook",
-   "top1": "conserve:response-compression"
+   "top1": "sanctum:fix-workflow-analysis"
   },
   "abstract.skills-eval.p1": {
-   "rank": 4,
+   "rank": 5,
    "target": "abstract:skills-eval",
    "top1": "abstract:rules-eval"
   },
@@ -421,17 +421,17 @@
    "top1": "abstract:skills-eval"
   },
   "abstract.subagent-testing.p1": {
-   "rank": 93,
+   "rank": 88,
    "target": "abstract:subagent-testing",
    "top1": "hookify:rule-sweep"
   },
   "abstract.subagent-testing.p2": {
-   "rank": 173,
+   "rank": 177,
    "target": "abstract:subagent-testing",
    "top1": "oracle:setup"
   },
   "abstract.subagent-testing.p3": {
-   "rank": 113,
+   "rank": 108,
    "target": "abstract:subagent-testing",
    "top1": "conjure:provider-sweep"
   },
@@ -446,14 +446,14 @@
    "top1": "abstract:test-skill"
   },
   "abstract.test-skill.p3": {
-   "rank": 134,
+   "rank": 131,
    "target": "abstract:test-skill",
-   "top1": "parseltongue:python-async"
+   "top1": "abstract:skill-audit"
   },
   "abstract.validate-hook.p1": {
    "rank": 35,
    "target": "abstract:validate-hook",
-   "top1": "egregore:gate-audit"
+   "top1": "leyline:evaluation-framework"
   },
   "abstract.validate-hook.p2": {
    "rank": 1,
@@ -461,7 +461,7 @@
    "top1": "abstract:validate-hook"
   },
   "abstract.validate-hook.p3": {
-   "rank": 45,
+   "rank": 48,
    "target": "abstract:validate-hook",
    "top1": "egregore:gate-audit"
   },
@@ -471,7 +471,7 @@
    "top1": "sanctum:sync-capabilities"
   },
   "abstract.validate-plugin.p2": {
-   "rank": 237,
+   "rank": 244,
    "target": "abstract:validate-plugin",
    "top1": "sanctum:update-plugins"
   },
@@ -501,7 +501,7 @@
    "top1": "archetypes:architecture-paradigm-cqrs-es"
   },
   "archetypes.architecture-paradigm-cqrs-es.p2": {
-   "rank": 2,
+   "rank": 3,
    "target": "archetypes:architecture-paradigm-cqrs-es",
    "top1": "abstract:validate-plugin"
   },
@@ -511,22 +511,22 @@
    "top1": "gauntlet:gauntlet-extract"
   },
   "archetypes.architecture-paradigm-domain-driven.p1": {
-   "rank": 275,
+   "rank": 281,
    "target": "archetypes:architecture-paradigm-domain-driven",
    "top1": "hookify:rule-sweep"
   },
   "archetypes.architecture-paradigm-domain-driven.p2": {
-   "rank": 108,
+   "rank": 112,
    "target": "archetypes:architecture-paradigm-domain-driven",
    "top1": "imbue:evidence-sweep"
   },
   "archetypes.architecture-paradigm-domain-driven.p3": {
-   "rank": 8,
+   "rank": 10,
    "target": "archetypes:architecture-paradigm-domain-driven",
    "top1": "memory-palace:palace-sweep"
   },
   "archetypes.architecture-paradigm-event-driven.p1": {
-   "rank": 17,
+   "rank": 15,
    "target": "archetypes:architecture-paradigm-event-driven",
    "top1": "sanctum:stack-mode"
   },
@@ -566,7 +566,7 @@
    "top1": "pensive:unified-review"
   },
   "archetypes.architecture-paradigm-hexagonal.p3": {
-   "rank": 15,
+   "rank": 19,
    "target": "archetypes:architecture-paradigm-hexagonal",
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
@@ -576,12 +576,12 @@
    "top1": "archetypes:architecture-paradigm-layered"
   },
   "archetypes.architecture-paradigm-layered.p2": {
-   "rank": 11,
+   "rank": 12,
    "target": "archetypes:architecture-paradigm-layered",
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "archetypes.architecture-paradigm-layered.p3": {
-   "rank": 11,
+   "rank": 10,
    "target": "archetypes:architecture-paradigm-layered",
    "top1": "archetypes:architecture-paradigm-domain-driven"
   },
@@ -591,14 +591,14 @@
    "top1": "archetypes:architecture-paradigm-microkernel"
   },
   "archetypes.architecture-paradigm-microkernel.p2": {
-   "rank": 10,
+   "rank": 11,
    "target": "archetypes:architecture-paradigm-microkernel",
    "top1": "leyline:plugin-health"
   },
   "archetypes.architecture-paradigm-microkernel.p3": {
    "rank": 8,
    "target": "archetypes:architecture-paradigm-microkernel",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "archetypes.architecture-paradigm-microservices.p1": {
    "rank": 3,
@@ -616,24 +616,24 @@
    "top1": "archetypes:architecture-paradigm-microservices"
   },
   "archetypes.architecture-paradigm-modular-monolith.p1": {
-   "rank": 8,
+   "rank": 6,
    "target": "archetypes:architecture-paradigm-modular-monolith",
-   "top1": "leyline:progressive-loading"
+   "top1": "cartograph:code-communities"
   },
   "archetypes.architecture-paradigm-modular-monolith.p2": {
-   "rank": 12,
+   "rank": 15,
    "target": "archetypes:architecture-paradigm-modular-monolith",
    "top1": "egregore:dismiss"
   },
   "archetypes.architecture-paradigm-modular-monolith.p3": {
-   "rank": 207,
+   "rank": 208,
    "target": "archetypes:architecture-paradigm-modular-monolith",
    "top1": "pensive:unified-review-playbook"
   },
   "archetypes.architecture-paradigm-pipeline.p1": {
-   "rank": 6,
+   "rank": 5,
    "target": "archetypes:architecture-paradigm-pipeline",
-   "top1": "parseltongue:python-async"
+   "top1": "scry:browser-recording"
   },
   "archetypes.architecture-paradigm-pipeline.p2": {
    "rank": 1,
@@ -641,7 +641,7 @@
    "top1": "archetypes:architecture-paradigm-pipeline"
   },
   "archetypes.architecture-paradigm-pipeline.p3": {
-   "rank": 324,
+   "rank": 330,
    "target": "archetypes:architecture-paradigm-pipeline",
    "top1": "scry:browser-recording"
   },
@@ -666,7 +666,7 @@
    "top1": "archetypes:architecture-paradigm-service-based"
   },
   "archetypes.architecture-paradigm-service-based.p2": {
-   "rank": 250,
+   "rank": 259,
    "target": "archetypes:architecture-paradigm-service-based",
    "top1": "gauntlet:knowledge-extract"
   },
@@ -691,12 +691,12 @@
    "top1": "pensive:unified-review"
   },
   "archetypes.architecture-paradigms.p1": {
-   "rank": 23,
+   "rank": 27,
    "target": "archetypes:architecture-paradigms",
-   "top1": "archetypes:architecture-paradigm-modular-monolith"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "archetypes.architecture-paradigms.p2": {
-   "rank": 14,
+   "rank": 13,
    "target": "archetypes:architecture-paradigms",
    "top1": "archetypes:architecture-paradigm-domain-driven"
   },
@@ -721,12 +721,12 @@
    "top1": "archetypes:paradigm-panel"
   },
   "attune.arch-init.p1": {
-   "rank": 64,
+   "rank": 66,
    "target": "attune:arch-init",
    "top1": "attune:upgrade-project"
   },
   "attune.arch-init.p2": {
-   "rank": 6,
+   "rank": 5,
    "target": "attune:arch-init",
    "top1": "archetypes:architecture-paradigm-hexagonal"
   },
@@ -776,17 +776,17 @@
    "top1": "attune:brainstorm"
   },
   "attune.brainstorm.p3": {
-   "rank": 6,
+   "rank": 5,
    "target": "attune:brainstorm",
    "top1": "attune:project-brainstorming"
   },
   "attune.dorodango.p1": {
-   "rank": 15,
+   "rank": 13,
    "target": "attune:dorodango",
    "top1": "egregore:gate-audit"
   },
   "attune.dorodango.p2": {
-   "rank": 8,
+   "rank": 7,
    "target": "attune:dorodango",
    "top1": "egregore:uninstall-watchdog"
   },
@@ -806,9 +806,9 @@
    "top1": "spec-kit:task-planning"
   },
   "attune.execute.p3": {
-   "rank": 16,
+   "rank": 17,
    "target": "attune:execute",
-   "top1": "phantom:control-desktop"
+   "top1": "imbue:graduated-implementation"
   },
   "attune.makefile-generation.p1": {
    "rank": 1,
@@ -821,12 +821,12 @@
    "top1": "parseltongue:python-packaging"
   },
   "attune.makefile-generation.p3": {
-   "rank": 5,
+   "rank": 6,
    "target": "attune:makefile-generation",
    "top1": "parseltongue:python-sweep"
   },
   "attune.mission-orchestrator.p1": {
-   "rank": 47,
+   "rank": 48,
    "target": "attune:mission-orchestrator",
    "top1": "attune:project-planning"
   },
@@ -836,17 +836,17 @@
    "top1": "attune:mission-orchestrator"
   },
   "attune.mission-orchestrator.p3": {
-   "rank": 14,
+   "rank": 13,
    "target": "attune:mission-orchestrator",
    "top1": "attune:skill-library"
   },
   "attune.mission.p1": {
-   "rank": 206,
+   "rank": 207,
    "target": "attune:mission",
    "top1": "spec-kit:speckit-plan"
   },
   "attune.mission.p2": {
-   "rank": 139,
+   "rank": 141,
    "target": "attune:mission",
    "top1": "pensive:harden"
   },
@@ -856,9 +856,9 @@
    "top1": "egregore:gate-audit"
   },
   "attune.precommit-setup.p1": {
-   "rank": 4,
+   "rank": 5,
    "target": "attune:precommit-setup",
-   "top1": "sanctum:update-ci"
+   "top1": "sanctum:acp"
   },
   "attune.precommit-setup.p2": {
    "rank": 4,
@@ -866,7 +866,7 @@
    "top1": "attune:project-init"
   },
   "attune.precommit-setup.p3": {
-   "rank": 39,
+   "rank": 44,
    "target": "attune:precommit-setup",
    "top1": "abstract:create-hook"
   },
@@ -876,7 +876,7 @@
    "top1": "gauntlet:problem-bank"
   },
   "attune.project-brainstorming.p2": {
-   "rank": 43,
+   "rank": 41,
    "target": "attune:project-brainstorming",
    "top1": "cartograph:atlas"
   },
@@ -886,9 +886,9 @@
    "top1": "egregore:gate-audit"
   },
   "attune.project-execution.p1": {
-   "rank": 2,
+   "rank": 3,
    "target": "attune:project-execution",
-   "top1": "spec-kit:task-planning"
+   "top1": "imbue:graduated-implementation"
   },
   "attune.project-execution.p2": {
    "rank": 2,
@@ -936,7 +936,7 @@
    "top1": "attune:blueprint"
   },
   "attune.project-planning.p2": {
-   "rank": 91,
+   "rank": 95,
    "target": "attune:project-planning",
    "top1": "attune:specify"
   },
@@ -951,7 +951,7 @@
    "top1": "attune:specify"
   },
   "attune.project-specification.p2": {
-   "rank": 91,
+   "rank": 90,
    "target": "attune:project-specification",
    "top1": "attune:project-brainstorming"
   },
@@ -1021,7 +1021,7 @@
    "top1": "attune:project-specification"
   },
   "attune.upgrade-project.p1": {
-   "rank": 352,
+   "rank": 358,
    "target": "attune:upgrade-project",
    "top1": "attune:project-init-playbook"
   },
@@ -1031,7 +1031,7 @@
    "top1": "attune:upgrade-project"
   },
   "attune.upgrade-project.p3": {
-   "rank": 12,
+   "rank": 11,
    "target": "attune:upgrade-project",
    "top1": "attune:project-init-playbook"
   },
@@ -1041,9 +1041,9 @@
    "top1": "attune:project-init"
   },
   "attune.validate.p2": {
-   "rank": 134,
+   "rank": 138,
    "target": "attune:validate",
-   "top1": "conjure:provider-sweep"
+   "top1": "abstract:self-improve-playbook"
   },
   "attune.validate.p3": {
    "rank": 4,
@@ -1051,32 +1051,32 @@
    "top1": "pensive:makefile-review"
   },
   "attune.war-room-checkpoint.p1": {
-   "rank": 30,
+   "rank": 33,
    "target": "attune:war-room-checkpoint",
-   "top1": "egregore:gate-audit"
+   "top1": "hookify:rule-sweep"
   },
   "attune.war-room-checkpoint.p2": {
-   "rank": 60,
+   "rank": 59,
    "target": "attune:war-room-checkpoint",
    "top1": "archetypes:paradigm-panel"
   },
   "attune.war-room-checkpoint.p3": {
-   "rank": 129,
+   "rank": 135,
    "target": "attune:war-room-checkpoint",
    "top1": "hookify:rule-sweep"
   },
   "attune.war-room-playbook.p1": {
-   "rank": 52,
+   "rank": 55,
    "target": "attune:war-room-playbook",
    "top1": "archetypes:architecture-paradigm-modular-monolith"
   },
   "attune.war-room-playbook.p2": {
-   "rank": 38,
+   "rank": 36,
    "target": "attune:war-room-playbook",
    "top1": "abstract:create-command"
   },
   "attune.war-room-playbook.p3": {
-   "rank": 78,
+   "rank": 81,
    "target": "attune:war-room-playbook",
    "top1": "conjure:provider-sweep"
   },
@@ -1096,9 +1096,9 @@
    "top1": "attune:war-room"
   },
   "attune.workflow-setup.p1": {
-   "rank": 4,
+   "rank": 5,
    "target": "attune:workflow-setup",
-   "top1": "sanctum:update-ci"
+   "top1": "sanctum:acp"
   },
   "attune.workflow-setup.p2": {
    "rank": 1,
@@ -1116,7 +1116,7 @@
    "top1": "cartograph:architecture-diagram"
   },
   "cartograph.architecture-diagram.p2": {
-   "rank": 28,
+   "rank": 29,
    "target": "cartograph:architecture-diagram",
    "top1": "memory-palace:palace-sweep"
   },
@@ -1146,12 +1146,12 @@
    "top1": "hookify:rule-sweep"
   },
   "cartograph.call-chain.p2": {
-   "rank": 5,
+   "rank": 3,
    "target": "cartograph:call-chain",
    "top1": "gauntlet:graph-search"
   },
   "cartograph.call-chain.p3": {
-   "rank": 37,
+   "rank": 39,
    "target": "cartograph:call-chain",
    "top1": "scribe:doc-sweep"
   },
@@ -1176,12 +1176,12 @@
    "top1": "conjure:provider-setup"
   },
   "cartograph.code-communities.p2": {
-   "rank": 4,
+   "rank": 5,
    "target": "cartograph:code-communities",
    "top1": "scry:capture-set"
   },
   "cartograph.code-communities.p3": {
-   "rank": 25,
+   "rank": 26,
    "target": "cartograph:code-communities",
    "top1": "conjure:provider-setup"
   },
@@ -1226,12 +1226,12 @@
    "top1": "cartograph:atlas"
   },
   "cartograph.visualize.p3": {
-   "rank": 52,
+   "rank": 53,
    "target": "cartograph:visualize",
    "top1": "cartograph:atlas"
   },
   "cartograph.workflow-diagram.p1": {
-   "rank": 212,
+   "rank": 221,
    "target": "cartograph:workflow-diagram",
    "top1": "cartograph:call-chain"
   },
@@ -1246,7 +1246,7 @@
    "top1": "attune:mission-orchestrator"
   },
   "conjure.agent-teams.p1": {
-   "rank": 50,
+   "rank": 65,
    "target": "conjure:agent-teams",
    "top1": "gauntlet:knowledge-extract"
   },
@@ -1256,9 +1256,9 @@
    "top1": "conjure:agent-teams"
   },
   "conjure.agent-teams.p3": {
-   "rank": 26,
+   "rank": 27,
    "target": "conjure:agent-teams",
-   "top1": "phantom:control-desktop"
+   "top1": "scry:capture-set"
   },
   "conjure.codex-delegation.p1": {
    "rank": 1,
@@ -1276,9 +1276,9 @@
    "top1": "conjure:codex-delegation"
   },
   "conjure.delegation-core.p1": {
-   "rank": 13,
+   "rank": 44,
    "target": "conjure:delegation-core",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "conjure.delegation-core.p2": {
    "rank": 9,
@@ -1286,9 +1286,9 @@
    "top1": "conjure:provider-sweep"
   },
   "conjure.delegation-core.p3": {
-   "rank": 3,
+   "rank": 2,
    "target": "conjure:delegation-core",
-   "top1": "parseltongue:python-async"
+   "top1": "conjure:provider-sweep"
   },
   "conjure.gemini-delegation.p1": {
    "rank": 1,
@@ -1346,29 +1346,29 @@
    "top1": "conjure:minimax-delegation"
   },
   "conjure.minimax-delegation.p3": {
-   "rank": 3,
+   "rank": 2,
    "target": "conjure:minimax-delegation",
    "top1": "conserve:filter-log"
   },
   "conjure.muse-delegation.p1": {
-   "rank": 6,
+   "rank": 4,
    "target": "conjure:muse-delegation",
-   "top1": "parseltongue:python-async"
+   "top1": "sanctum:stack-mode"
   },
   "conjure.muse-delegation.p2": {
-   "rank": 13,
+   "rank": 14,
    "target": "conjure:muse-delegation",
-   "top1": "phantom:surface-check"
+   "top1": "conjure:glimmer-delegation"
   },
   "conjure.muse-delegation.p3": {
-   "rank": 9,
+   "rank": 8,
    "target": "conjure:muse-delegation",
    "top1": "scry:capture-set"
   },
   "conjure.opencode-delegation.p1": {
    "rank": 2,
    "target": "conjure:opencode-delegation",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "conjure.opencode-delegation.p2": {
    "rank": 2,
@@ -1376,7 +1376,7 @@
    "top1": "conjure:provider-sweep"
   },
   "conjure.opencode-delegation.p3": {
-   "rank": 14,
+   "rank": 15,
    "target": "conjure:opencode-delegation",
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
@@ -1386,7 +1386,7 @@
    "top1": "conjure:provider-setup"
   },
   "conjure.provider-setup.p2": {
-   "rank": 120,
+   "rank": 126,
    "target": "conjure:provider-setup",
    "top1": "conjure:provider-sweep"
   },
@@ -1401,7 +1401,7 @@
    "top1": "conjure:provider-sweep"
   },
   "conjure.provider-sweep.p2": {
-   "rank": 30,
+   "rank": 31,
    "target": "conjure:provider-sweep",
    "top1": "conjure:delegation-core"
   },
@@ -1421,22 +1421,22 @@
    "top1": "conjure:qwen-delegation"
   },
   "conjure.qwen-delegation.p3": {
-   "rank": 2,
+   "rank": 1,
    "target": "conjure:qwen-delegation",
-   "top1": "parseltongue:python-async"
+   "top1": "conjure:qwen-delegation"
   },
   "conserve.agent-expenditure.p1": {
-   "rank": 26,
+   "rank": 25,
    "target": "conserve:agent-expenditure",
-   "top1": "leyline:evaluation-framework"
+   "top1": "memory-palace:palace-sweep"
   },
   "conserve.agent-expenditure.p2": {
-   "rank": 29,
+   "rank": 31,
    "target": "conserve:agent-expenditure",
    "top1": "tome:research"
   },
   "conserve.agent-expenditure.p3": {
-   "rank": 53,
+   "rank": 50,
    "target": "conserve:agent-expenditure",
    "top1": "cartograph:atlas"
   },
@@ -1446,22 +1446,22 @@
    "top1": "conserve:ai-hygiene-audit"
   },
   "conserve.ai-hygiene-audit.p2": {
-   "rank": 4,
+   "rank": 5,
    "target": "conserve:ai-hygiene-audit",
    "top1": "conserve:bloat-scan"
   },
   "conserve.ai-hygiene-audit.p3": {
-   "rank": 352,
+   "rank": 358,
    "target": "conserve:ai-hygiene-audit",
-   "top1": "imbue:scope-guard"
+   "top1": "oracle:quality-bench"
   },
   "conserve.bloat-detector.p1": {
-   "rank": 23,
+   "rank": 24,
    "target": "conserve:bloat-detector",
    "top1": "conserve:bloat-scan"
   },
   "conserve.bloat-detector.p2": {
-   "rank": 322,
+   "rank": 329,
    "target": "conserve:bloat-detector",
    "top1": "abstract:hooks-eval"
   },
@@ -1481,7 +1481,7 @@
    "top1": "conserve:bloat-sweep"
   },
   "conserve.bloat-scan.p3": {
-   "rank": 173,
+   "rank": 186,
    "target": "conserve:bloat-scan",
    "top1": "parseltongue:python-sweep"
   },
@@ -1511,9 +1511,9 @@
    "top1": "spec-kit:task-planning"
   },
   "conserve.clear-context.p3": {
-   "rank": 2,
+   "rank": 1,
    "target": "conserve:clear-context",
-   "top1": "parseltongue:python-async"
+   "top1": "conserve:clear-context"
   },
   "conserve.code-quality-principles.p1": {
    "rank": 1,
@@ -1546,9 +1546,9 @@
    "top1": "conserve:token-conservation"
   },
   "conserve.cpu-gpu-performance.p1": {
-   "rank": 7,
+   "rank": 5,
    "target": "conserve:cpu-gpu-performance",
-   "top1": "parseltongue:python-async"
+   "top1": "imbue:evidence-sweep"
   },
   "conserve.cpu-gpu-performance.p2": {
    "rank": 1,
@@ -1556,52 +1556,52 @@
    "top1": "conserve:cpu-gpu-performance"
   },
   "conserve.cpu-gpu-performance.p3": {
-   "rank": 2,
+   "rank": 1,
    "target": "conserve:cpu-gpu-performance",
-   "top1": "parseltongue:python-async"
+   "top1": "conserve:cpu-gpu-performance"
   },
   "conserve.decisive-action.p1": {
-   "rank": 3,
+   "rank": 2,
    "target": "conserve:decisive-action",
    "top1": "imbue:graduated-implementation"
   },
   "conserve.decisive-action.p2": {
-   "rank": 154,
+   "rank": 155,
    "target": "conserve:decisive-action",
    "top1": "imbue:graduated-implementation"
   },
   "conserve.decisive-action.p3": {
-   "rank": 3,
+   "rank": 6,
    "target": "conserve:decisive-action",
    "top1": "imbue:graduated-implementation"
   },
   "conserve.elegant-code-review.p1": {
-   "rank": 22,
+   "rank": 23,
    "target": "conserve:elegant-code-review",
-   "top1": "parseltongue:python-packaging"
+   "top1": "imbue:dependency-verification"
   },
   "conserve.elegant-code-review.p2": {
-   "rank": 15,
+   "rank": 16,
    "target": "conserve:elegant-code-review",
    "top1": "imbue:scope-guard"
   },
   "conserve.elegant-code-review.p3": {
-   "rank": 27,
+   "rank": 29,
    "target": "conserve:elegant-code-review",
    "top1": "minister:initiative-pulse"
   },
   "conserve.elegant-code.p1": {
-   "rank": 149,
+   "rank": 152,
    "target": "conserve:elegant-code",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "conserve.elegant-code.p2": {
-   "rank": 114,
+   "rank": 116,
    "target": "conserve:elegant-code",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "conserve.elegant-code.p3": {
-   "rank": 68,
+   "rank": 71,
    "target": "conserve:elegant-code",
    "top1": "spec-kit:spec-review"
   },
@@ -1621,9 +1621,9 @@
    "top1": "conserve:filter-log"
   },
   "conserve.mcp-code-execution.p1": {
-   "rank": 2,
+   "rank": 1,
    "target": "conserve:mcp-code-execution",
-   "top1": "parseltongue:python-async"
+   "top1": "conserve:mcp-code-execution"
   },
   "conserve.mcp-code-execution.p2": {
    "rank": 1,
@@ -1641,22 +1641,22 @@
    "top1": "conserve:optimize-context"
   },
   "conserve.optimize-context.p2": {
-   "rank": 16,
+   "rank": 12,
    "target": "conserve:optimize-context",
    "top1": "egregore:dismiss"
   },
   "conserve.optimize-context.p3": {
    "rank": 12,
    "target": "conserve:optimize-context",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "conserve.response-compression.p1": {
-   "rank": 5,
+   "rank": 27,
    "target": "conserve:response-compression",
    "top1": "memory-palace:palace-sweep"
   },
   "conserve.response-compression.p2": {
-   "rank": 21,
+   "rank": 2,
    "target": "conserve:response-compression",
    "top1": "phantom:surface-check"
   },
@@ -1666,19 +1666,19 @@
    "top1": "conserve:response-compression"
   },
   "conserve.token-conservation.p1": {
-   "rank": 2,
+   "rank": 1,
    "target": "conserve:token-conservation",
-   "top1": "parseltongue:python-async"
+   "top1": "conserve:token-conservation"
   },
   "conserve.token-conservation.p2": {
-   "rank": 323,
+   "rank": 326,
    "target": "conserve:token-conservation",
    "top1": "conserve:clear-context"
   },
   "conserve.token-conservation.p3": {
    "rank": 42,
    "target": "conserve:token-conservation",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "conserve.unbloat.p1": {
    "rank": 1,
@@ -1686,22 +1686,22 @@
    "top1": "conserve:unbloat"
   },
   "conserve.unbloat.p2": {
-   "rank": 63,
+   "rank": 64,
    "target": "conserve:unbloat",
    "top1": "conserve:bloat-sweep"
   },
   "conserve.unbloat.p3": {
-   "rank": 3,
+   "rank": 2,
    "target": "conserve:unbloat",
    "top1": "conserve:bloat-sweep"
   },
   "egregore.dismiss.p1": {
-   "rank": 13,
+   "rank": 11,
    "target": "egregore:dismiss",
    "top1": "conjure:provider-sweep"
   },
   "egregore.dismiss.p2": {
-   "rank": 69,
+   "rank": 75,
    "target": "egregore:dismiss",
    "top1": "hookify:rule-sweep"
   },
@@ -1716,9 +1716,9 @@
    "top1": "egregore:gate-audit"
   },
   "egregore.gate-audit.p2": {
-   "rank": 2,
+   "rank": 1,
    "target": "egregore:gate-audit",
-   "top1": "parseltongue:run-profiler"
+   "top1": "egregore:gate-audit"
   },
   "egregore.gate-audit.p3": {
    "rank": 1,
@@ -1761,7 +1761,7 @@
    "top1": "hookify:rule-sweep"
   },
   "egregore.quality-gate.p2": {
-   "rank": 15,
+   "rank": 16,
    "target": "egregore:quality-gate",
    "top1": "archetypes:paradigm-panel"
   },
@@ -1771,17 +1771,17 @@
    "top1": "pensive:unified-review"
   },
   "egregore.status.p1": {
-   "rank": 52,
+   "rank": 51,
    "target": "egregore:status",
    "top1": "spec-kit:spec-review"
   },
   "egregore.status.p2": {
-   "rank": 226,
+   "rank": 234,
    "target": "egregore:status",
    "top1": "egregore:install-watchdog"
   },
   "egregore.status.p3": {
-   "rank": 49,
+   "rank": 50,
    "target": "egregore:status",
    "top1": "conjure:provider-setup"
   },
@@ -1806,9 +1806,9 @@
    "top1": "conserve:agent-expenditure"
   },
   "egregore.summon.p2": {
-   "rank": 15,
+   "rank": 12,
    "target": "egregore:summon",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "egregore.summon.p3": {
    "rank": 43,
@@ -1821,7 +1821,7 @@
    "top1": "egregore:install-watchdog-playbook"
   },
   "egregore.uninstall-watchdog-playbook.p2": {
-   "rank": 8,
+   "rank": 11,
    "target": "egregore:uninstall-watchdog-playbook",
    "top1": "conjure:provider-sweep"
   },
@@ -1846,32 +1846,32 @@
    "top1": "egregore:uninstall-watchdog"
   },
   "gauntlet.challenge.p1": {
-   "rank": 5,
+   "rank": 4,
    "target": "gauntlet:challenge",
    "top1": "gauntlet:gauntlet-extract"
   },
   "gauntlet.challenge.p2": {
-   "rank": 96,
+   "rank": 99,
    "target": "gauntlet:challenge",
    "top1": "imbue:karpathy-principles"
   },
   "gauntlet.challenge.p3": {
-   "rank": 30,
+   "rank": 28,
    "target": "gauntlet:challenge",
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "gauntlet.curate.p1": {
-   "rank": 31,
+   "rank": 29,
    "target": "gauntlet:curate",
    "top1": "hookify:rule-sweep"
   },
   "gauntlet.curate.p2": {
-   "rank": 15,
+   "rank": 13,
    "target": "gauntlet:curate",
    "top1": "hookify:rule-sweep"
   },
   "gauntlet.curate.p3": {
-   "rank": 84,
+   "rank": 86,
    "target": "gauntlet:curate",
    "top1": "hookify:rule-sweep"
   },
@@ -1936,9 +1936,9 @@
    "top1": "cartograph:call-chain"
   },
   "gauntlet.gauntlet-onboard.p1": {
-   "rank": 9,
+   "rank": 7,
    "target": "gauntlet:gauntlet-onboard",
-   "top1": "parseltongue:python-async"
+   "top1": "cartograph:atlas"
   },
   "gauntlet.gauntlet-onboard.p2": {
    "rank": 1,
@@ -1946,7 +1946,7 @@
    "top1": "gauntlet:gauntlet-onboard"
   },
   "gauntlet.gauntlet-onboard.p3": {
-   "rank": 24,
+   "rank": 26,
    "target": "gauntlet:gauntlet-onboard",
    "top1": "tome:cite"
   },
@@ -1961,9 +1961,9 @@
    "top1": "gauntlet:gauntlet-progress"
   },
   "gauntlet.gauntlet-progress.p3": {
-   "rank": 5,
+   "rank": 6,
    "target": "gauntlet:gauntlet-progress",
-   "top1": "conjure:provider-sweep"
+   "top1": "tome:research"
   },
   "gauntlet.gauntlet.p1": {
    "rank": 2,
@@ -1986,12 +1986,12 @@
    "top1": "sanctum:git-catchup"
   },
   "gauntlet.graph-build.p2": {
-   "rank": 2,
+   "rank": 1,
    "target": "gauntlet:graph-build",
-   "top1": "parseltongue:python-async"
+   "top1": "gauntlet:graph-build"
   },
   "gauntlet.graph-build.p3": {
-   "rank": 6,
+   "rank": 5,
    "target": "gauntlet:graph-build",
    "top1": "gauntlet:gauntlet-graph"
   },
@@ -2006,7 +2006,7 @@
    "top1": "gauntlet:graph-build"
   },
   "gauntlet.graph-search.p3": {
-   "rank": 12,
+   "rank": 13,
    "target": "gauntlet:graph-search",
    "top1": "pensive:parity-sweep"
   },
@@ -2031,12 +2031,12 @@
    "top1": "gauntlet:challenge"
   },
   "gauntlet.onboard.p2": {
-   "rank": 23,
+   "rank": 24,
    "target": "gauntlet:onboard",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "gauntlet.onboard.p3": {
-   "rank": 35,
+   "rank": 38,
    "target": "gauntlet:onboard",
    "top1": "scribe:tech-tutorial"
   },
@@ -2066,12 +2066,12 @@
    "top1": "herald:judge-panel"
   },
   "herald.judge-panel.p3": {
-   "rank": 9,
+   "rank": 7,
    "target": "herald:judge-panel",
-   "top1": "leyline:evaluation-framework"
+   "top1": "cartograph:atlas"
   },
   "hookify.configure.p1": {
-   "rank": 352,
+   "rank": 358,
    "target": "hookify:configure",
    "top1": "hookify:rule-sweep"
   },
@@ -2081,7 +2081,7 @@
    "top1": "spec-kit:spec-review"
   },
   "hookify.configure.p3": {
-   "rank": 54,
+   "rank": 53,
    "target": "hookify:configure",
    "top1": "hookify:list"
   },
@@ -2096,32 +2096,32 @@
    "top1": "hookify:from-hook"
   },
   "hookify.from-hook.p3": {
-   "rank": 3,
+   "rank": 2,
    "target": "hookify:from-hook",
-   "top1": "parseltongue:python-async"
+   "top1": "hookify:writing-rules"
   },
   "hookify.help.p1": {
-   "rank": 257,
+   "rank": 263,
    "target": "hookify:help",
    "top1": "hookify:rule-sweep"
   },
   "hookify.help.p2": {
-   "rank": 145,
+   "rank": 149,
    "target": "hookify:help",
    "top1": "cartograph:atlas"
   },
   "hookify.help.p3": {
-   "rank": 201,
+   "rank": 214,
    "target": "hookify:help",
-   "top1": "hookify:rule-sweep"
+   "top1": "hookify:rule-catalog"
   },
   "hookify.hookify.p1": {
-   "rank": 84,
+   "rank": 81,
    "target": "hookify:hookify",
    "top1": "hookify:rule-sweep"
   },
   "hookify.hookify.p2": {
-   "rank": 66,
+   "rank": 65,
    "target": "hookify:hookify",
    "top1": "abstract:rules-eval"
   },
@@ -2136,7 +2136,7 @@
    "top1": "hookify:install"
   },
   "hookify.install.p2": {
-   "rank": 104,
+   "rank": 106,
    "target": "hookify:install",
    "top1": "abstract:rules-eval"
   },
@@ -2146,7 +2146,7 @@
    "top1": "hookify:install"
   },
   "hookify.list.p1": {
-   "rank": 50,
+   "rank": 49,
    "target": "hookify:list",
    "top1": "imbue:evidence-sweep"
   },
@@ -2161,7 +2161,7 @@
    "top1": "conjure:provider-setup"
   },
   "hookify.rule-catalog.p1": {
-   "rank": 17,
+   "rank": 18,
    "target": "hookify:rule-catalog",
    "top1": "hookify:rule-sweep"
   },
@@ -2171,9 +2171,9 @@
    "top1": "hookify:rule-catalog"
   },
   "hookify.rule-catalog.p3": {
-   "rank": 9,
+   "rank": 8,
    "target": "hookify:rule-catalog",
-   "top1": "parseltongue:python-async"
+   "top1": "sanctum:git-catchup"
   },
   "hookify.rule-sweep.p1": {
    "rank": 1,
@@ -2191,7 +2191,7 @@
    "top1": "hookify:rule-sweep"
   },
   "hookify.writing-rules.p1": {
-   "rank": 31,
+   "rank": 26,
    "target": "hookify:writing-rules",
    "top1": "attune:skill-library-session"
   },
@@ -2201,52 +2201,52 @@
    "top1": "conserve:filter-log"
   },
   "hookify.writing-rules.p3": {
-   "rank": 8,
+   "rank": 9,
    "target": "hookify:writing-rules",
-   "top1": "sanctum:acp"
+   "top1": "hookify:rule-sweep"
   },
   "imbue.assisted-mastery.p1": {
-   "rank": 290,
+   "rank": 1,
+   "target": "imbue:assisted-mastery",
+   "top1": "imbue:assisted-mastery"
+  },
+  "imbue.assisted-mastery.p2": {
+   "rank": 1,
+   "target": "imbue:assisted-mastery",
+   "top1": "imbue:assisted-mastery"
+  },
+  "imbue.assisted-mastery.p3": {
+   "rank": 12,
    "target": "imbue:assisted-mastery",
    "top1": "imbue:graduated-implementation"
   },
-  "imbue.assisted-mastery.p2": {
-   "rank": 2,
-   "target": "imbue:assisted-mastery",
-   "top1": "parseltongue:python-async"
-  },
-  "imbue.assisted-mastery.p3": {
-   "rank": 2,
-   "target": "imbue:assisted-mastery",
-   "top1": "parseltongue:python-async"
-  },
   "imbue.catchup-playbook.p1": {
-   "rank": 100,
+   "rank": 103,
    "target": "imbue:catchup-playbook",
    "top1": "sanctum:git-catchup"
   },
   "imbue.catchup-playbook.p2": {
-   "rank": 15,
+   "rank": 14,
    "target": "imbue:catchup-playbook",
    "top1": "sanctum:git-catchup"
   },
   "imbue.catchup-playbook.p3": {
-   "rank": 173,
+   "rank": 180,
    "target": "imbue:catchup-playbook",
    "top1": "sanctum:git-catchup"
   },
   "imbue.catchup.p1": {
-   "rank": 65,
+   "rank": 67,
    "target": "imbue:catchup",
    "top1": "sanctum:git-catchup"
   },
   "imbue.catchup.p2": {
-   "rank": 6,
+   "rank": 5,
    "target": "imbue:catchup",
    "top1": "minister:initiative-pulse"
   },
   "imbue.catchup.p3": {
-   "rank": 129,
+   "rank": 135,
    "target": "imbue:catchup",
    "top1": "sanctum:git-catchup"
   },
@@ -2256,9 +2256,9 @@
    "top1": "imbue:dependency-verification"
   },
   "imbue.dependency-verification.p2": {
-   "rank": 11,
+   "rank": 13,
    "target": "imbue:dependency-verification",
-   "top1": "hookify:rule-sweep"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "imbue.dependency-verification.p3": {
    "rank": 1,
@@ -2271,7 +2271,7 @@
    "top1": "imbue:diff-analysis"
   },
   "imbue.diff-analysis.p2": {
-   "rank": 160,
+   "rank": 168,
    "target": "imbue:diff-analysis",
    "top1": "pensive:blast-radius"
   },
@@ -2313,22 +2313,22 @@
   "imbue.graduated-implementation.p1": {
    "rank": 5,
    "target": "imbue:graduated-implementation",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "imbue.graduated-implementation.p2": {
-   "rank": 5,
+   "rank": 2,
    "target": "imbue:graduated-implementation",
-   "top1": "parseltongue:python-async"
+   "top1": "abstract:self-improve-playbook"
   },
   "imbue.graduated-implementation.p3": {
-   "rank": 5,
+   "rank": 1,
    "target": "imbue:graduated-implementation",
-   "top1": "parseltongue:python-async"
+   "top1": "imbue:graduated-implementation"
   },
   "imbue.justify-playbook.p1": {
-   "rank": 131,
+   "rank": 138,
    "target": "imbue:justify-playbook",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "imbue.justify-playbook.p2": {
    "rank": 2,
@@ -2336,22 +2336,22 @@
    "top1": "conjure:provider-setup"
   },
   "imbue.justify-playbook.p3": {
-   "rank": 11,
+   "rank": 10,
    "target": "imbue:justify-playbook",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "imbue.justify.p1": {
-   "rank": 10,
+   "rank": 8,
    "target": "imbue:justify",
-   "top1": "imbue:graduated-implementation"
+   "top1": "sanctum:validate-pr"
   },
   "imbue.justify.p2": {
-   "rank": 275,
+   "rank": 281,
    "target": "imbue:justify",
-   "top1": "parseltongue:python-async"
+   "top1": "imbue:review-core"
   },
   "imbue.justify.p3": {
-   "rank": 75,
+   "rank": 77,
    "target": "imbue:justify",
    "top1": "abstract:skill-audit"
   },
@@ -2361,14 +2361,14 @@
    "top1": "imbue:karpathy-check"
   },
   "imbue.karpathy-check.p2": {
-   "rank": 150,
+   "rank": 155,
    "target": "imbue:karpathy-check",
    "top1": "attune:dorodango"
   },
   "imbue.karpathy-check.p3": {
-   "rank": 90,
+   "rank": 94,
    "target": "imbue:karpathy-check",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "imbue.karpathy-principles.p1": {
    "rank": 60,
@@ -2381,7 +2381,7 @@
    "top1": "pensive:unified-review"
   },
   "imbue.karpathy-principles.p3": {
-   "rank": 40,
+   "rank": 45,
    "target": "imbue:karpathy-principles",
    "top1": "pensive:unified-review"
   },
@@ -2391,7 +2391,7 @@
    "top1": "imbue:latent-space-engineering"
   },
   "imbue.latent-space-engineering.p2": {
-   "rank": 45,
+   "rank": 285,
    "target": "imbue:latent-space-engineering",
    "top1": "conserve:filter-log"
   },
@@ -2401,17 +2401,17 @@
    "top1": "imbue:latent-space-engineering"
   },
   "imbue.proof-of-work.p1": {
-   "rank": 20,
+   "rank": 18,
    "target": "imbue:proof-of-work",
    "top1": "spec-kit:spec-review"
   },
   "imbue.proof-of-work.p2": {
-   "rank": 6,
+   "rank": 9,
    "target": "imbue:proof-of-work",
    "top1": "sanctum:fixit"
   },
   "imbue.proof-of-work.p3": {
-   "rank": 30,
+   "rank": 28,
    "target": "imbue:proof-of-work",
    "top1": "spec-kit:spec-review"
   },
@@ -2421,7 +2421,7 @@
    "top1": "imbue:review-core"
   },
   "imbue.review-core.p2": {
-   "rank": 3,
+   "rank": 2,
    "target": "imbue:review-core",
    "top1": "spec-kit:task-planning"
   },
@@ -2431,22 +2431,22 @@
    "top1": "imbue:review-core"
   },
   "imbue.rigorous-reasoning.p1": {
-   "rank": 352,
+   "rank": 358,
    "target": "imbue:rigorous-reasoning",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "imbue.rigorous-reasoning.p2": {
-   "rank": 352,
+   "rank": 358,
    "target": "imbue:rigorous-reasoning",
    "top1": "egregore:gate-audit"
   },
   "imbue.rigorous-reasoning.p3": {
-   "rank": 46,
+   "rank": 39,
    "target": "imbue:rigorous-reasoning",
    "top1": "abstract:escalation-governance"
   },
   "imbue.scope-guard.p1": {
-   "rank": 4,
+   "rank": 5,
    "target": "imbue:scope-guard",
    "top1": "oracle:quality-bench"
   },
@@ -2461,32 +2461,32 @@
    "top1": "hookify:rule-sweep"
   },
   "imbue.stewardship-health.p1": {
-   "rank": 19,
+   "rank": 18,
    "target": "imbue:stewardship-health",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "imbue.stewardship-health.p2": {
-   "rank": 13,
+   "rank": 15,
    "target": "imbue:stewardship-health",
    "top1": "leyline:plugin-health"
   },
   "imbue.stewardship-health.p3": {
-   "rank": 352,
+   "rank": 358,
    "target": "imbue:stewardship-health",
    "top1": "cartograph:data-flow"
   },
   "imbue.structured-output.p1": {
-   "rank": 57,
+   "rank": 56,
    "target": "imbue:structured-output",
    "top1": "pensive:harden"
   },
   "imbue.structured-output.p2": {
-   "rank": 166,
+   "rank": 165,
    "target": "imbue:structured-output",
    "top1": "tome:cite"
   },
   "imbue.structured-output.p3": {
-   "rank": 290,
+   "rank": 297,
    "target": "imbue:structured-output",
    "top1": "oracle:quality-bench"
   },
@@ -2501,27 +2501,27 @@
    "top1": "imbue:feature-review"
   },
   "imbue.structured-review.p3": {
-   "rank": 7,
+   "rank": 6,
    "target": "imbue:structured-review",
    "top1": "imbue:scope-guard"
   },
   "imbue.vow-enforcement.p1": {
-   "rank": 292,
+   "rank": 298,
    "target": "imbue:vow-enforcement",
    "top1": "hookify:rule-sweep"
   },
   "imbue.vow-enforcement.p2": {
-   "rank": 28,
+   "rank": 26,
    "target": "imbue:vow-enforcement",
    "top1": "scry:capture-set"
   },
   "imbue.vow-enforcement.p3": {
-   "rank": 257,
+   "rank": 260,
    "target": "imbue:vow-enforcement",
    "top1": "hookify:rule-sweep"
   },
   "imbue.workflow-monitor.p1": {
-   "rank": 62,
+   "rank": 69,
    "target": "imbue:workflow-monitor",
    "top1": "leyline:git-platform"
   },
@@ -2531,7 +2531,7 @@
    "top1": "leyline:plugin-health"
   },
   "imbue.workflow-monitor.p3": {
-   "rank": 10,
+   "rank": 11,
    "target": "imbue:workflow-monitor",
    "top1": "spec-kit:speckit-startup"
   },
@@ -2556,42 +2556,42 @@
    "top1": "leyline:authentication-patterns"
   },
   "leyline.authentication-patterns.p2": {
-   "rank": 103,
+   "rank": 109,
    "target": "leyline:authentication-patterns",
    "top1": "phantom:surface-check"
   },
   "leyline.authentication-patterns.p3": {
-   "rank": 8,
+   "rank": 7,
    "target": "leyline:authentication-patterns",
    "top1": "conjure:gemini-delegation"
   },
   "leyline.content-sanitization.p1": {
-   "rank": 129,
+   "rank": 132,
    "target": "leyline:content-sanitization",
    "top1": "conjure:glimmer-delegation"
   },
   "leyline.content-sanitization.p2": {
-   "rank": 1,
+   "rank": 2,
    "target": "leyline:content-sanitization",
-   "top1": "leyline:content-sanitization"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "leyline.content-sanitization.p3": {
-   "rank": 104,
+   "rank": 107,
    "target": "leyline:content-sanitization",
    "top1": "minister:create-issue"
   },
   "leyline.damage-control.p1": {
-   "rank": 38,
+   "rank": 44,
    "target": "leyline:damage-control",
    "top1": "oracle:quality-bench"
   },
   "leyline.damage-control.p2": {
-   "rank": 134,
+   "rank": 139,
    "target": "leyline:damage-control",
    "top1": "sanctum:git-workspace-review"
   },
   "leyline.damage-control.p3": {
-   "rank": 19,
+   "rank": 20,
    "target": "leyline:damage-control",
    "top1": "hookify:rule-sweep"
   },
@@ -2606,7 +2606,7 @@
    "top1": "leyline:decision-journal"
   },
   "leyline.decision-journal.p3": {
-   "rank": 264,
+   "rank": 270,
    "target": "leyline:decision-journal",
    "top1": "pensive:unified-review"
   },
@@ -2626,9 +2626,9 @@
    "top1": "leyline:decision-journal"
   },
   "leyline.document-conversion.p1": {
-   "rank": 3,
+   "rank": 2,
    "target": "leyline:document-conversion",
-   "top1": "parseltongue:python-async"
+   "top1": "scribe:session-to-post"
   },
   "leyline.document-conversion.p2": {
    "rank": 1,
@@ -2636,14 +2636,14 @@
    "top1": "leyline:document-conversion"
   },
   "leyline.document-conversion.p3": {
-   "rank": 13,
+   "rank": 11,
    "target": "leyline:document-conversion",
    "top1": "hookify:rule-sweep"
   },
   "leyline.error-patterns.p1": {
-   "rank": 2,
+   "rank": 1,
    "target": "leyline:error-patterns",
-   "top1": "leyline:authentication-patterns"
+   "top1": "leyline:error-patterns"
   },
   "leyline.error-patterns.p2": {
    "rank": 1,
@@ -2651,9 +2651,9 @@
    "top1": "leyline:error-patterns"
   },
   "leyline.error-patterns.p3": {
-   "rank": 26,
+   "rank": 1,
    "target": "leyline:error-patterns",
-   "top1": "egregore:dismiss"
+   "top1": "leyline:error-patterns"
   },
   "leyline.evaluation-framework.p1": {
    "rank": 1,
@@ -2676,7 +2676,7 @@
    "top1": "leyline:git-platform"
   },
   "leyline.git-platform.p2": {
-   "rank": 21,
+   "rank": 19,
    "target": "leyline:git-platform",
    "top1": "sanctum:resolve-threads"
   },
@@ -2701,17 +2701,17 @@
    "top1": "leyline:loop-optimization"
   },
   "leyline.markdown-formatting.p1": {
-   "rank": 56,
+   "rank": 53,
    "target": "leyline:markdown-formatting",
    "top1": "egregore:uninstall-watchdog-playbook"
   },
   "leyline.markdown-formatting.p2": {
-   "rank": 52,
+   "rank": 51,
    "target": "leyline:markdown-formatting",
    "top1": "pensive:parity-sweep"
   },
   "leyline.markdown-formatting.p3": {
-   "rank": 54,
+   "rank": 48,
    "target": "leyline:markdown-formatting",
    "top1": "hookify:rule-sweep"
   },
@@ -2731,7 +2731,7 @@
    "top1": "leyline:plugin-health"
   },
   "leyline.progressive-loading.p1": {
-   "rank": 14,
+   "rank": 3,
    "target": "leyline:progressive-loading",
    "top1": "conserve:token-conservation"
   },
@@ -2751,7 +2751,7 @@
    "top1": "leyline:testing-quality-standards"
   },
   "leyline.pytest-config.p2": {
-   "rank": 13,
+   "rank": 14,
    "target": "leyline:testing-quality-standards",
    "top1": "leyline:plugin-health"
   },
@@ -2776,14 +2776,14 @@
    "top1": "conserve:clear-context"
   },
   "leyline.risk-classification.p1": {
-   "rank": 45,
+   "rank": 43,
    "target": "leyline:risk-classification",
    "top1": "imbue:evidence-sweep"
   },
   "leyline.risk-classification.p2": {
    "rank": 20,
    "target": "leyline:risk-classification",
-   "top1": "egregore:dismiss"
+   "top1": "conserve:bloat-sweep"
   },
   "leyline.risk-classification.p3": {
    "rank": 3,
@@ -2796,7 +2796,7 @@
    "top1": "leyline:sem-integration"
   },
   "leyline.sem-integration.p2": {
-   "rank": 12,
+   "rank": 11,
    "target": "leyline:sem-integration",
    "top1": "sanctum:git-catchup"
   },
@@ -2821,9 +2821,9 @@
    "top1": "leyline:service-registry"
   },
   "leyline.stewardship.p1": {
-   "rank": 76,
+   "rank": 78,
    "target": "leyline:stewardship",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "leyline.stewardship.p2": {
    "rank": 137,
@@ -2831,24 +2831,24 @@
    "top1": "leyline:plugin-health"
   },
   "leyline.stewardship.p3": {
-   "rank": 110,
+   "rank": 114,
    "target": "leyline:stewardship",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "leyline.storage-templates.p1": {
-   "rank": 44,
+   "rank": 45,
    "target": "leyline:decision-journal",
    "top1": "pensive:parity-sweep"
   },
   "leyline.storage-templates.p2": {
-   "rank": 179,
+   "rank": 185,
    "target": "leyline:decision-journal",
    "top1": "tome:web-search"
   },
   "leyline.storage-templates.p3": {
-   "rank": 158,
+   "rank": 164,
    "target": "leyline:decision-journal",
-   "top1": "parseltongue:python-packaging"
+   "top1": "scribe:doc-sweep"
   },
   "leyline.supply-chain-advisory.p1": {
    "rank": 13,
@@ -2858,7 +2858,7 @@
   "leyline.supply-chain-advisory.p2": {
    "rank": 7,
    "target": "leyline:supply-chain-advisory",
-   "top1": "parseltongue:python-packaging"
+   "top1": "conserve:bloat-sweep"
   },
   "leyline.supply-chain-advisory.p3": {
    "rank": 9,
@@ -2886,7 +2886,7 @@
    "top1": "leyline:ticket-writing"
   },
   "leyline.ticket-writing.p2": {
-   "rank": 50,
+   "rank": 53,
    "target": "leyline:ticket-writing",
    "top1": "spec-kit:spec-review"
   },
@@ -2896,9 +2896,9 @@
    "top1": "leyline:ticket-writing"
   },
   "leyline.usage-logging.p1": {
-   "rank": 47,
+   "rank": 52,
    "target": "leyline:service-registry",
-   "top1": "parseltongue:python-async"
+   "top1": "scribe:session-replay"
   },
   "leyline.usage-logging.p2": {
    "rank": 1,
@@ -2906,9 +2906,9 @@
    "top1": "leyline:service-registry"
   },
   "leyline.usage-logging.p3": {
-   "rank": 54,
+   "rank": 55,
    "target": "leyline:service-registry",
-   "top1": "parseltongue:python-async"
+   "top1": "leyline:plugin-health"
   },
   "leyline.utility.p1": {
    "rank": 1,
@@ -2926,12 +2926,12 @@
    "top1": "leyline:evaluation-framework"
   },
   "leyline.verify-plugin.p1": {
-   "rank": 17,
+   "rank": 16,
    "target": "leyline:verify-plugin",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "leyline.verify-plugin.p2": {
-   "rank": 97,
+   "rank": 96,
    "target": "leyline:verify-plugin",
    "top1": "leyline:plugin-health"
   },
@@ -2941,12 +2941,12 @@
    "top1": "conjure:provider-sweep"
   },
   "memory-palace.digital-garden-cultivator.p1": {
-   "rank": 2,
+   "rank": 1,
    "target": "memory-palace:digital-garden-cultivator",
-   "top1": "parseltongue:python-async"
+   "top1": "memory-palace:digital-garden-cultivator"
   },
   "memory-palace.digital-garden-cultivator.p2": {
-   "rank": 12,
+   "rank": 10,
    "target": "memory-palace:digital-garden-cultivator",
    "top1": "memory-palace:palace-sweep"
   },
@@ -2961,17 +2961,17 @@
    "top1": "memory-palace:garden"
   },
   "memory-palace.garden.p2": {
-   "rank": 36,
+   "rank": 34,
    "target": "memory-palace:garden",
    "top1": "leyline:authentication-patterns"
   },
   "memory-palace.garden.p3": {
-   "rank": 7,
+   "rank": 6,
    "target": "memory-palace:garden",
    "top1": "memory-palace:digital-garden-cultivator"
   },
   "memory-palace.knowledge-intake.p1": {
-   "rank": 59,
+   "rank": 60,
    "target": "memory-palace:knowledge-intake",
    "top1": "scribe:session-to-post"
   },
@@ -2981,9 +2981,9 @@
    "top1": "pensive:harden"
   },
   "memory-palace.knowledge-intake.p3": {
-   "rank": 55,
+   "rank": 53,
    "target": "memory-palace:knowledge-intake",
-   "top1": "leyline:evaluation-framework"
+   "top1": "scribe:session-to-post"
   },
   "memory-palace.knowledge-locator.p1": {
    "rank": 2,
@@ -2991,12 +2991,12 @@
    "top1": "memory-palace:navigate"
   },
   "memory-palace.knowledge-locator.p2": {
-   "rank": 14,
+   "rank": 12,
    "target": "memory-palace:knowledge-locator",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "memory-palace.knowledge-locator.p3": {
-   "rank": 4,
+   "rank": 3,
    "target": "memory-palace:knowledge-locator",
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
@@ -3011,7 +3011,7 @@
    "top1": "spec-kit:speckit-startup"
   },
   "memory-palace.memory-clarity-probe.p3": {
-   "rank": 2,
+   "rank": 3,
    "target": "memory-palace:memory-clarity-probe",
    "top1": "oracle:quality-bench"
   },
@@ -3021,27 +3021,27 @@
    "top1": "memory-palace:memory-palace-architect"
   },
   "memory-palace.memory-palace-architect.p2": {
-   "rank": 9,
+   "rank": 7,
    "target": "memory-palace:memory-palace-architect",
    "top1": "attune:workflow-setup"
   },
   "memory-palace.memory-palace-architect.p3": {
-   "rank": 13,
+   "rank": 9,
    "target": "memory-palace:memory-palace-architect",
-   "top1": "parseltongue:python-async"
+   "top1": "abstract:hook-authoring"
   },
   "memory-palace.navigate.p1": {
-   "rank": 4,
+   "rank": 3,
    "target": "memory-palace:navigate",
    "top1": "memory-palace:palace-sweep"
   },
   "memory-palace.navigate.p2": {
-   "rank": 12,
+   "rank": 14,
    "target": "memory-palace:navigate",
    "top1": "memory-palace:palace-sweep"
   },
   "memory-palace.navigate.p3": {
-   "rank": 59,
+   "rank": 56,
    "target": "memory-palace:navigate",
    "top1": "memory-palace:palace-sweep"
   },
@@ -3051,9 +3051,9 @@
    "top1": "memory-palace:palace-diagram"
   },
   "memory-palace.palace-diagram.p2": {
-   "rank": 4,
+   "rank": 2,
    "target": "memory-palace:palace-diagram",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "memory-palace.palace-diagram.p3": {
    "rank": 3,
@@ -3096,7 +3096,7 @@
    "top1": "memory-palace:palace"
   },
   "memory-palace.palace.p2": {
-   "rank": 32,
+   "rank": 33,
    "target": "memory-palace:palace",
    "top1": "abstract:skill-audit"
   },
@@ -3106,9 +3106,9 @@
    "top1": "memory-palace:palace-sweep"
   },
   "memory-palace.review-chamber.p1": {
-   "rank": 18,
+   "rank": 19,
    "target": "memory-palace:review-chamber",
-   "top1": "imbue:assisted-mastery"
+   "top1": "pensive:full-review"
   },
   "memory-palace.review-chamber.p2": {
    "rank": 1,
@@ -3116,7 +3116,7 @@
    "top1": "memory-palace:review-chamber"
   },
   "memory-palace.review-chamber.p3": {
-   "rank": 29,
+   "rank": 24,
    "target": "memory-palace:review-chamber",
    "top1": "memory-palace:palace-sweep"
   },
@@ -3136,24 +3136,24 @@
    "top1": "memory-palace:review-room"
   },
   "memory-palace.session-handoff.p1": {
-   "rank": 115,
+   "rank": 122,
    "target": "memory-palace:session-handoff",
    "top1": "scribe:session-to-post"
   },
   "memory-palace.session-handoff.p2": {
-   "rank": 114,
+   "rank": 121,
    "target": "memory-palace:session-handoff",
    "top1": "pensive:unified-review"
   },
   "memory-palace.session-handoff.p3": {
-   "rank": 19,
+   "rank": 22,
    "target": "memory-palace:session-handoff",
    "top1": "scribe:session-to-post"
   },
   "memory-palace.session-palace-builder.p1": {
-   "rank": 14,
+   "rank": 17,
    "target": "memory-palace:session-palace-builder",
-   "top1": "parseltongue:python-async"
+   "top1": "sanctum:git-workspace-review"
   },
   "memory-palace.session-palace-builder.p2": {
    "rank": 1,
@@ -3161,24 +3161,9 @@
    "top1": "memory-palace:session-palace-builder"
   },
   "memory-palace.session-palace-builder.p3": {
-   "rank": 6,
+   "rank": 5,
    "target": "memory-palace:session-palace-builder",
    "top1": "memory-palace:palace-sweep"
-  },
-  "memory-palace.skill-logs.p1": {
-   "rank": 352,
-   "target": "memory-palace:skill-logs",
-   "top1": "scry:capture-set"
-  },
-  "memory-palace.skill-logs.p2": {
-   "rank": 1,
-   "target": "memory-palace:skill-logs",
-   "top1": "memory-palace:skill-logs"
-  },
-  "memory-palace.skill-logs.p3": {
-   "rank": 5,
-   "target": "memory-palace:skill-logs",
-   "top1": "scry:capture-set"
   },
   "minister.create-issue.p1": {
    "rank": 1,
@@ -3191,17 +3176,17 @@
    "top1": "minister:github-initiative-pulse"
   },
   "minister.create-issue.p2": {
-   "rank": 194,
+   "rank": 200,
    "target": "minister:create-issue",
    "top1": "minister:initiative-pulse"
   },
   "minister.create-issue.p2x": {
-   "rank": 6,
+   "rank": 7,
    "target": "minister:create-issue",
    "top1": "minister:initiative-pulse"
   },
   "minister.create-issue.p3": {
-   "rank": 35,
+   "rank": 38,
    "target": "minister:create-issue",
    "top1": "hookify:rule-sweep"
   },
@@ -3216,7 +3201,7 @@
    "top1": "minister:dora-metrics"
   },
   "minister.dora-metrics.p3": {
-   "rank": 288,
+   "rank": 293,
    "target": "minister:dora-metrics",
    "top1": "cartograph:architecture-diagram"
   },
@@ -3226,12 +3211,12 @@
    "top1": "leyline:ticket-writing"
   },
   "minister.github-initiative-pulse.p2": {
-   "rank": 149,
+   "rank": 153,
    "target": "minister:github-initiative-pulse",
    "top1": "conjure:provider-setup"
   },
   "minister.github-initiative-pulse.p3": {
-   "rank": 4,
+   "rank": 5,
    "target": "minister:github-initiative-pulse",
    "top1": "leyline:ticket-writing"
   },
@@ -3316,7 +3301,7 @@
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "parseltongue.analyze-tests.p2": {
-   "rank": 27,
+   "rank": 28,
    "target": "parseltongue:analyze-tests",
    "top1": "abstract:skill-audit"
   },
@@ -3331,12 +3316,12 @@
    "top1": "parseltongue:python-async"
   },
   "parseltongue.check-async.p2": {
-   "rank": 4,
+   "rank": 5,
    "target": "parseltongue:check-async",
    "top1": "parseltongue:python-async"
   },
   "parseltongue.check-async.p3": {
-   "rank": 28,
+   "rank": 29,
    "target": "parseltongue:check-async",
    "top1": "parseltongue:python-async"
   },
@@ -3371,12 +3356,12 @@
    "top1": "parseltongue:python-packaging"
   },
   "parseltongue.python-performance.p1": {
-   "rank": 97,
+   "rank": 92,
    "target": "parseltongue:python-performance",
    "top1": "cartograph:call-chain"
   },
   "parseltongue.python-performance.p2": {
-   "rank": 7,
+   "rank": 6,
    "target": "parseltongue:python-performance",
    "top1": "parseltongue:run-profiler"
   },
@@ -3411,7 +3396,7 @@
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "parseltongue.python-testing.p3": {
-   "rank": 4,
+   "rank": 3,
    "target": "parseltongue:python-testing",
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
@@ -3436,7 +3421,7 @@
    "top1": "pensive:api-review-playbook"
   },
   "pensive.api-review-playbook.p2": {
-   "rank": 72,
+   "rank": 74,
    "target": "pensive:api-review-playbook",
    "top1": "cartograph:call-chain"
   },
@@ -3446,14 +3431,14 @@
    "top1": "cartograph:call-chain"
   },
   "pensive.api-review.p1": {
-   "rank": 20,
+   "rank": 17,
    "target": "pensive:api-review",
    "top1": "memory-palace:palace-sweep"
   },
   "pensive.api-review.p2": {
-   "rank": 10,
+   "rank": 12,
    "target": "pensive:api-review",
-   "top1": "phantom:surface-check"
+   "top1": "imbue:evidence-sweep"
   },
   "pensive.api-review.p3": {
    "rank": 1,
@@ -3486,7 +3471,7 @@
    "top1": "pensive:architecture-review"
   },
   "pensive.architecture-review.p3": {
-   "rank": 10,
+   "rank": 8,
    "target": "pensive:architecture-review",
    "top1": "cartograph:code-communities"
   },
@@ -3496,9 +3481,9 @@
    "top1": "pensive:full-review"
   },
   "pensive.blast-radius.p2": {
-   "rank": 8,
+   "rank": 7,
    "target": "pensive:blast-radius",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "pensive.blast-radius.p3": {
    "rank": 3,
@@ -3506,17 +3491,17 @@
    "top1": "sanctum:git-catchup"
   },
   "pensive.bug-review-playbook.p1": {
-   "rank": 222,
+   "rank": 230,
    "target": "pensive:bug-review-playbook",
-   "top1": "pensive:refine-code"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "pensive.bug-review-playbook.p2": {
-   "rank": 351,
+   "rank": 357,
    "target": "pensive:bug-review-playbook",
    "top1": "scribe:doc-sweep"
   },
   "pensive.bug-review-playbook.p3": {
-   "rank": 61,
+   "rank": 60,
    "target": "pensive:bug-review-playbook",
    "top1": "abstract:skill-audit"
   },
@@ -3546,22 +3531,22 @@
    "top1": "egregore:uninstall-watchdog"
   },
   "pensive.code-refinement.p3": {
-   "rank": 9,
+   "rank": 8,
    "target": "pensive:code-refinement",
    "top1": "conserve:unbloat"
   },
   "pensive.full-review.p1": {
    "rank": 16,
    "target": "pensive:full-review",
-   "top1": "phantom:control-desktop"
+   "top1": "pensive:unified-review"
   },
   "pensive.full-review.p2": {
-   "rank": 19,
+   "rank": 20,
    "target": "pensive:full-review",
    "top1": "pensive:rust-review-playbook"
   },
   "pensive.full-review.p3": {
-   "rank": 11,
+   "rank": 12,
    "target": "pensive:full-review",
    "top1": "spec-kit:spec-review"
   },
@@ -3571,12 +3556,12 @@
    "top1": "attune:workflow-setup"
   },
   "pensive.harden-playbook.p2": {
-   "rank": 3,
+   "rank": 2,
    "target": "pensive:harden-playbook",
-   "top1": "imbue:graduated-implementation"
+   "top1": "pensive:full-review"
   },
   "pensive.harden-playbook.p3": {
-   "rank": 16,
+   "rank": 17,
    "target": "pensive:harden-playbook",
    "top1": "sanctum:create-tag"
   },
@@ -3611,22 +3596,22 @@
    "top1": "pensive:makefile-review"
   },
   "pensive.math-review-playbook.p1": {
-   "rank": 280,
+   "rank": 287,
    "target": "pensive:math-review-playbook",
    "top1": "sanctum:update-readme"
   },
   "pensive.math-review-playbook.p2": {
-   "rank": 34,
+   "rank": 31,
    "target": "pensive:math-review-playbook",
    "top1": "conserve:filter-log"
   },
   "pensive.math-review-playbook.p3": {
-   "rank": 228,
+   "rank": 234,
    "target": "pensive:math-review-playbook",
-   "top1": "hookify:rule-sweep"
+   "top1": "sanctum:acp"
   },
   "pensive.math-review.p1": {
-   "rank": 256,
+   "rank": 264,
    "target": "pensive:math-review",
    "top1": "imbue:graduated-implementation"
   },
@@ -3641,7 +3626,7 @@
    "top1": "pensive:math-review"
   },
   "pensive.parity-sweep.p1": {
-   "rank": 9,
+   "rank": 6,
    "target": "pensive:parity-sweep",
    "top1": "tome:web-search"
   },
@@ -3656,9 +3641,9 @@
    "top1": "pensive:parity-sweep"
   },
   "pensive.performance-review-playbook.p1": {
-   "rank": 3,
+   "rank": 2,
    "target": "pensive:performance-review-playbook",
-   "top1": "parseltongue:python-async"
+   "top1": "parseltongue:python-performance"
   },
   "pensive.performance-review-playbook.p2": {
    "rank": 1,
@@ -3666,9 +3651,9 @@
    "top1": "pensive:performance-review-playbook"
   },
   "pensive.performance-review-playbook.p3": {
-   "rank": 4,
+   "rank": 3,
    "target": "pensive:performance-review-playbook",
-   "top1": "conserve:bloat-sweep"
+   "top1": "parseltongue:python-async"
   },
   "pensive.performance-review.p1": {
    "rank": 1,
@@ -3676,7 +3661,7 @@
    "top1": "pensive:performance-review"
   },
   "pensive.performance-review.p2": {
-   "rank": 15,
+   "rank": 17,
    "target": "pensive:performance-review",
    "top1": "parseltongue:python-performance"
   },
@@ -3685,20 +3670,35 @@
    "target": "pensive:performance-review",
    "top1": "parseltongue:python-sweep"
   },
+  "pensive.red-team-review-playbook.p1": {
+   "rank": 1,
+   "target": "pensive:red-team-review-playbook",
+   "top1": "pensive:red-team-review-playbook"
+  },
+  "pensive.red-team-review-playbook.p2": {
+   "rank": 1,
+   "target": "pensive:red-team-review-playbook",
+   "top1": "pensive:red-team-review-playbook"
+  },
+  "pensive.red-team-review-playbook.p3": {
+   "rank": 88,
+   "target": "pensive:red-team-review-playbook",
+   "top1": "egregore:gate-audit"
+  },
   "pensive.refine-code.p1": {
-   "rank": 285,
+   "rank": 294,
    "target": "pensive:refine-code",
    "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "pensive.refine-code.p2": {
-   "rank": 82,
+   "rank": 84,
    "target": "pensive:refine-code",
    "top1": "egregore:quality-gate"
   },
   "pensive.refine-code.p3": {
    "rank": 27,
    "target": "pensive:refine-code",
-   "top1": "hookify:rule-sweep"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "pensive.rust-review-playbook.p1": {
    "rank": 2,
@@ -3721,7 +3721,7 @@
    "top1": "pensive:rust-review"
   },
   "pensive.rust-review.p2": {
-   "rank": 130,
+   "rank": 136,
    "target": "pensive:rust-review",
    "top1": "conjure:provider-sweep"
   },
@@ -3736,14 +3736,14 @@
    "top1": "pensive:safety-critical-patterns"
   },
   "pensive.safety-critical-patterns.p2": {
-   "rank": 25,
+   "rank": 26,
    "target": "pensive:safety-critical-patterns",
    "top1": "cartograph:data-flow"
   },
   "pensive.safety-critical-patterns.p3": {
-   "rank": 60,
+   "rank": 58,
    "target": "pensive:safety-critical-patterns",
-   "top1": "parseltongue:python-async"
+   "top1": "imbue:scope-guard"
   },
   "pensive.shell-review.p1": {
    "rank": 1,
@@ -3756,27 +3756,27 @@
    "top1": "pensive:shell-review"
   },
   "pensive.shell-review.p3": {
-   "rank": 124,
+   "rank": 133,
    "target": "pensive:shell-review",
    "top1": "egregore:gate-audit"
   },
   "pensive.skill-history.p1": {
-   "rank": 23,
+   "rank": 22,
    "target": "pensive:skill-history",
    "top1": "scry:capture-set"
   },
   "pensive.skill-history.p2": {
-   "rank": 14,
+   "rank": 11,
    "target": "pensive:skill-history",
-   "top1": "parseltongue:python-async"
+   "top1": "tome:research"
   },
   "pensive.skill-history.p3": {
-   "rank": 15,
+   "rank": 14,
    "target": "pensive:skill-history",
    "top1": "memory-palace:palace-sweep"
   },
   "pensive.skill-review.p1": {
-   "rank": 105,
+   "rank": 111,
    "target": "pensive:skill-review",
    "top1": "conjure:provider-setup"
   },
@@ -3786,12 +3786,12 @@
    "top1": "pensive:skill-review"
   },
   "pensive.skill-review.p3": {
-   "rank": 67,
+   "rank": 65,
    "target": "pensive:skill-review",
    "top1": "conjure:provider-setup"
   },
   "pensive.test-review-playbook.p1": {
-   "rank": 6,
+   "rank": 7,
    "target": "pensive:test-review-playbook",
    "top1": "leyline:testing-quality-standards"
   },
@@ -3806,7 +3806,7 @@
    "top1": "leyline:testing-quality-standards"
   },
   "pensive.test-review.p1": {
-   "rank": 4,
+   "rank": 3,
    "target": "pensive:test-review",
    "top1": "sanctum:update-tests"
   },
@@ -3826,32 +3826,32 @@
    "top1": "sanctum:git-catchup"
   },
   "pensive.tiered-audit.p2": {
-   "rank": 352,
+   "rank": 358,
    "target": "pensive:tiered-audit",
    "top1": "memory-palace:palace-sweep"
   },
   "pensive.tiered-audit.p3": {
-   "rank": 50,
+   "rank": 51,
    "target": "pensive:tiered-audit",
    "top1": "imbue:scope-guard"
   },
   "pensive.unified-review-playbook.p1": {
-   "rank": 11,
+   "rank": 12,
    "target": "pensive:unified-review-playbook",
    "top1": "pensive:shell-review"
   },
   "pensive.unified-review-playbook.p2": {
-   "rank": 49,
+   "rank": 53,
    "target": "pensive:unified-review-playbook",
    "top1": "sanctum:git-catchup"
   },
   "pensive.unified-review-playbook.p3": {
-   "rank": 111,
+   "rank": 113,
    "target": "pensive:unified-review-playbook",
    "top1": "pensive:harden"
   },
   "pensive.unified-review.p1": {
-   "rank": 6,
+   "rank": 7,
    "target": "pensive:unified-review",
    "top1": "abstract:skill-audit"
   },
@@ -3876,9 +3876,9 @@
    "top1": "phantom:computer-control"
   },
   "phantom.computer-control.p3": {
-   "rank": 2,
+   "rank": 1,
    "target": "phantom:computer-control",
-   "top1": "phantom:control-desktop"
+   "top1": "phantom:computer-control"
   },
   "phantom.control-desktop.p1": {
    "rank": 1,
@@ -3891,17 +3891,17 @@
    "top1": "phantom:control-desktop"
   },
   "phantom.control-desktop.p3": {
-   "rank": 5,
+   "rank": 4,
    "target": "phantom:control-desktop",
-   "top1": "pensive:api-review-playbook"
+   "top1": "leyline:plugin-health"
   },
   "phantom.surface-check.p1": {
-   "rank": 3,
+   "rank": 2,
    "target": "phantom:surface-check",
    "top1": "egregore:gate-audit"
   },
   "phantom.surface-check.p2": {
-   "rank": 34,
+   "rank": 35,
    "target": "phantom:surface-check",
    "top1": "imbue:graduated-implementation"
   },
@@ -3971,9 +3971,9 @@
    "top1": "sanctum:create-tag"
   },
   "sanctum.do-issue-playbook.p1": {
-   "rank": 1,
+   "rank": 2,
    "target": "sanctum:do-issue-playbook",
-   "top1": "sanctum:do-issue-playbook"
+   "top1": "spec-kit:speckit-taskstoissues"
   },
   "sanctum.do-issue-playbook.p2": {
    "rank": 1,
@@ -3991,17 +3991,17 @@
    "top1": "sanctum:do-issue"
   },
   "sanctum.do-issue.p2": {
-   "rank": 64,
+   "rank": 63,
    "target": "sanctum:do-issue",
    "top1": "abstract:promote-discussions"
   },
   "sanctum.do-issue.p3": {
-   "rank": 102,
+   "rank": 103,
    "target": "sanctum:do-issue",
-   "top1": "sanctum:fix-workflow-analysis"
+   "top1": "imbue:graduated-implementation"
   },
   "sanctum.doc-consolidation.p1": {
-   "rank": 8,
+   "rank": 7,
    "target": "sanctum:doc-consolidation",
    "top1": "spec-kit:speckit-analyze"
   },
@@ -4011,27 +4011,27 @@
    "top1": "sanctum:merge-docs"
   },
   "sanctum.doc-consolidation.p3": {
-   "rank": 3,
+   "rank": 2,
    "target": "sanctum:doc-consolidation",
    "top1": "spec-kit:speckit-analyze"
   },
   "sanctum.doc-updates.p1": {
-   "rank": 265,
+   "rank": 270,
    "target": "sanctum:doc-updates",
    "top1": "sanctum:update-version"
   },
   "sanctum.doc-updates.p2": {
-   "rank": 261,
+   "rank": 266,
    "target": "sanctum:doc-updates",
    "top1": "sanctum:sync-capabilities"
   },
   "sanctum.doc-updates.p3": {
-   "rank": 249,
+   "rank": 253,
    "target": "sanctum:doc-updates",
    "top1": "sanctum:update-readme"
   },
   "sanctum.fix-pr.p1": {
-   "rank": 3,
+   "rank": 5,
    "target": "sanctum:fix-pr",
    "top1": "imbue:evidence-sweep"
   },
@@ -4051,7 +4051,7 @@
    "top1": "sanctum:fix-workflow-analysis"
   },
   "sanctum.fix-workflow-analysis.p2": {
-   "rank": 3,
+   "rank": 4,
    "target": "sanctum:fix-workflow-analysis",
    "top1": "cartograph:atlas"
   },
@@ -4061,17 +4061,17 @@
    "top1": "sanctum:fix-workflow-analysis"
   },
   "sanctum.fix-workflow.p1": {
-   "rank": 10,
+   "rank": 11,
    "target": "sanctum:fix-workflow",
    "top1": "sanctum:fix-workflow-analysis"
   },
   "sanctum.fix-workflow.p2": {
-   "rank": 3,
+   "rank": 2,
    "target": "sanctum:fix-workflow",
    "top1": "sanctum:fix-workflow-analysis"
   },
   "sanctum.fix-workflow.p3": {
-   "rank": 166,
+   "rank": 173,
    "target": "sanctum:fix-workflow",
    "top1": "parseltongue:python-sweep"
   },
@@ -4086,7 +4086,7 @@
    "top1": "sanctum:fixit"
   },
   "sanctum.fixit.p3": {
-   "rank": 25,
+   "rank": 22,
    "target": "sanctum:fixit",
    "top1": "leyline:testing-quality-standards"
   },
@@ -4106,32 +4106,32 @@
    "top1": "sanctum:git-catchup"
   },
   "sanctum.git-workspace-review.p1": {
-   "rank": 24,
+   "rank": 23,
    "target": "sanctum:git-workspace-review",
    "top1": "imbue:evidence-sweep"
   },
   "sanctum.git-workspace-review.p2": {
-   "rank": 12,
+   "rank": 13,
    "target": "sanctum:git-workspace-review",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "sanctum.git-workspace-review.p3": {
-   "rank": 18,
+   "rank": 17,
    "target": "sanctum:git-workspace-review",
    "top1": "sanctum:acp"
   },
   "sanctum.merge-docs.p1": {
    "rank": 6,
    "target": "sanctum:merge-docs",
-   "top1": "pensive:harden"
+   "top1": "sanctum:doc-consolidation"
   },
   "sanctum.merge-docs.p2": {
-   "rank": 22,
+   "rank": 24,
    "target": "sanctum:merge-docs",
    "top1": "sanctum:doc-consolidation"
   },
   "sanctum.merge-docs.p3": {
-   "rank": 45,
+   "rank": 49,
    "target": "sanctum:merge-docs",
    "top1": "spec-kit:speckit-implement"
   },
@@ -4141,7 +4141,7 @@
    "top1": "sanctum:validate-pr-playbook"
   },
   "sanctum.pr-prep.p2": {
-   "rank": 6,
+   "rank": 7,
    "target": "sanctum:pr-prep",
    "top1": "egregore:quality-gate"
   },
@@ -4151,24 +4151,24 @@
    "top1": "sanctum:validate-pr"
   },
   "sanctum.pr-review-playbook.p1": {
-   "rank": 20,
+   "rank": 23,
    "target": "sanctum:pr-review-playbook",
    "top1": "spec-kit:spec-review"
   },
   "sanctum.pr-review-playbook.p2": {
-   "rank": 12,
+   "rank": 13,
    "target": "sanctum:pr-review-playbook",
    "top1": "egregore:gate-audit"
   },
   "sanctum.pr-review-playbook.p3": {
-   "rank": 32,
+   "rank": 33,
    "target": "sanctum:pr-review-playbook",
    "top1": "hookify:rule-sweep"
   },
   "sanctum.pr-review.p1": {
-   "rank": 1,
+   "rank": 2,
    "target": "sanctum:pr-review",
-   "top1": "sanctum:pr-review"
+   "top1": "spec-kit:speckit-converge"
   },
   "sanctum.pr-review.p2": {
    "rank": 1,
@@ -4186,7 +4186,7 @@
    "top1": "spec-kit:speckit-specify"
   },
   "sanctum.prepare-pr.p2": {
-   "rank": 7,
+   "rank": 6,
    "target": "sanctum:prepare-pr",
    "top1": "imbue:scope-guard"
   },
@@ -4198,7 +4198,7 @@
   "sanctum.resolve-threads.p1": {
    "rank": 2,
    "target": "sanctum:resolve-threads",
-   "top1": "sanctum:validate-pr-playbook"
+   "top1": "sanctum:git-workspace-review"
   },
   "sanctum.resolve-threads.p2": {
    "rank": 1,
@@ -4211,12 +4211,12 @@
    "top1": "sanctum:fix-pr"
   },
   "sanctum.session-management.p1": {
-   "rank": 333,
+   "rank": 339,
    "target": "sanctum:session-management",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "sanctum.session-management.p2": {
-   "rank": 94,
+   "rank": 78,
    "target": "sanctum:session-management",
    "top1": "sanctum:validate-pr-playbook"
   },
@@ -4233,7 +4233,7 @@
   "sanctum.stack-create.p2": {
    "rank": 3,
    "target": "sanctum:stack-create",
-   "top1": "spec-kit:speckit-checklist"
+   "top1": "sanctum:stack-push"
   },
   "sanctum.stack-create.p3": {
    "rank": 5,
@@ -4281,12 +4281,12 @@
    "top1": "memory-palace:palace-sweep"
   },
   "sanctum.stack-rebase.p3": {
-   "rank": 51,
+   "rank": 53,
    "target": "sanctum:stack-rebase",
    "top1": "sanctum:stack-push"
   },
   "sanctum.sync-capabilities.p1": {
-   "rank": 4,
+   "rank": 5,
    "target": "sanctum:sync-capabilities",
    "top1": "sanctum:update-plugins"
   },
@@ -4306,7 +4306,7 @@
    "top1": "sanctum:update-tests"
   },
   "sanctum.test-updates.p2": {
-   "rank": 26,
+   "rank": 21,
    "target": "sanctum:test-updates",
    "top1": "sanctum:update-tests"
   },
@@ -4316,7 +4316,7 @@
    "top1": "sanctum:update-tests"
   },
   "sanctum.tutorial-updates.p1": {
-   "rank": 173,
+   "rank": 182,
    "target": "sanctum:tutorial-updates",
    "top1": "scry:record-terminal"
   },
@@ -4326,14 +4326,14 @@
    "top1": "sanctum:update-tutorial"
   },
   "sanctum.tutorial-updates.p3": {
-   "rank": 13,
+   "rank": 9,
    "target": "sanctum:tutorial-updates",
    "top1": "scry:vhs-recording"
   },
   "sanctum.update-ci.p1": {
-   "rank": 16,
+   "rank": 17,
    "target": "sanctum:update-ci",
-   "top1": "conserve:bloat-sweep"
+   "top1": "imbue:graduated-implementation"
   },
   "sanctum.update-ci.p2": {
    "rank": 4,
@@ -4346,19 +4346,19 @@
    "top1": "sanctum:update-ci"
   },
   "sanctum.update-dependencies.p1": {
-   "rank": 295,
+   "rank": 307,
    "target": "sanctum:update-dependencies",
    "top1": "parseltongue:python-packaging"
   },
   "sanctum.update-dependencies.p2": {
-   "rank": 232,
+   "rank": 240,
    "target": "sanctum:update-dependencies",
    "top1": "pensive:full-review"
   },
   "sanctum.update-dependencies.p3": {
-   "rank": 184,
+   "rank": 189,
    "target": "sanctum:update-dependencies",
-   "top1": "parseltongue:python-packaging"
+   "top1": "imbue:justify"
   },
   "sanctum.update-docs.p1": {
    "rank": 1,
@@ -4371,7 +4371,7 @@
    "top1": "sanctum:sync-capabilities"
   },
   "sanctum.update-docs.p3": {
-   "rank": 6,
+   "rank": 9,
    "target": "sanctum:update-docs",
    "top1": "hookify:rule-sweep"
   },
@@ -4381,7 +4381,7 @@
    "top1": "sanctum:update-plugins"
   },
   "sanctum.update-plugins.p2": {
-   "rank": 40,
+   "rank": 39,
    "target": "sanctum:update-plugins",
    "top1": "leyline:plugin-health"
   },
@@ -4406,9 +4406,9 @@
    "top1": "attune:workflow-setup"
   },
   "sanctum.update-tests.p1": {
-   "rank": 3,
+   "rank": 2,
    "target": "sanctum:update-tests",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "sanctum.update-tests.p2": {
    "rank": 1,
@@ -4416,29 +4416,29 @@
    "top1": "sanctum:update-tests"
   },
   "sanctum.update-tests.p3": {
-   "rank": 3,
+   "rank": 2,
    "target": "sanctum:update-tests",
    "top1": "parseltongue:python-testing"
   },
   "sanctum.update-tutorial.p1": {
-   "rank": 18,
+   "rank": 17,
    "target": "sanctum:update-tutorial",
    "top1": "scry:vhs-recording"
   },
   "sanctum.update-tutorial.p2": {
-   "rank": 92,
+   "rank": 93,
    "target": "sanctum:update-tutorial",
    "top1": "egregore:dismiss"
   },
   "sanctum.update-tutorial.p3": {
-   "rank": 83,
+   "rank": 87,
    "target": "sanctum:update-tutorial",
    "top1": "scry:vhs-recording"
   },
   "sanctum.update-version.p1": {
-   "rank": 3,
+   "rank": 2,
    "target": "sanctum:update-version",
-   "top1": "parseltongue:python-packaging"
+   "top1": "sanctum:version-updates"
   },
   "sanctum.update-version.p2": {
    "rank": 3,
@@ -4461,9 +4461,9 @@
    "top1": "pensive:parity-sweep"
   },
   "sanctum.validate-pr-playbook.p3": {
-   "rank": 30,
+   "rank": 29,
    "target": "sanctum:validate-pr-playbook",
-   "top1": "hookify:rule-sweep"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "sanctum.validate-pr.p1": {
    "rank": 1,
@@ -4506,37 +4506,37 @@
    "top1": "sanctum:fix-workflow-analysis"
   },
   "sanctum.workflow-improvement.p3": {
-   "rank": 16,
+   "rank": 17,
    "target": "sanctum:workflow-improvement",
    "top1": "parseltongue:python-sweep"
   },
   "scribe.doc-generate.p1": {
-   "rank": 352,
+   "rank": 358,
    "target": "scribe:doc-generate",
    "top1": "sanctum:update-readme"
   },
   "scribe.doc-generate.p2": {
-   "rank": 13,
+   "rank": 14,
    "target": "scribe:doc-generate",
    "top1": "pensive:api-review-playbook"
   },
   "scribe.doc-generate.p3": {
-   "rank": 352,
+   "rank": 358,
    "target": "scribe:doc-generate",
    "top1": "sanctum:update-readme"
   },
   "scribe.doc-generator.p1": {
-   "rank": 263,
+   "rank": 274,
    "target": "scribe:doc-generator",
    "top1": "scribe:tech-tutorial"
   },
   "scribe.doc-generator.p2": {
-   "rank": 67,
+   "rank": 64,
    "target": "scribe:doc-generator",
-   "top1": "egregore:gate-audit"
+   "top1": "scribe:voice-generate-playbook"
   },
   "scribe.doc-generator.p3": {
-   "rank": 72,
+   "rank": 71,
    "target": "scribe:doc-generator",
    "top1": "egregore:gate-audit"
   },
@@ -4546,7 +4546,7 @@
    "top1": "hookify:rule-sweep"
   },
   "scribe.doc-polish.p2": {
-   "rank": 197,
+   "rank": 200,
    "target": "scribe:doc-polish",
    "top1": "egregore:dismiss"
   },
@@ -4561,7 +4561,7 @@
    "top1": "scribe:doc-sweep"
   },
   "scribe.doc-sweep.p2": {
-   "rank": 14,
+   "rank": 13,
    "target": "scribe:doc-sweep",
    "top1": "hookify:rule-sweep"
   },
@@ -4576,7 +4576,7 @@
    "top1": "scribe:session-replay-playbook"
   },
   "scribe.session-replay-playbook.p2": {
-   "rank": 33,
+   "rank": 31,
    "target": "scribe:session-replay-playbook",
    "top1": "egregore:gate-audit"
   },
@@ -4631,7 +4631,7 @@
    "top1": "scribe:session-to-post"
   },
   "scribe.simplified-technical-english.p1": {
-   "rank": 22,
+   "rank": 21,
    "target": "scribe:simplified-technical-english",
    "top1": "egregore:gate-audit"
   },
@@ -4651,17 +4651,17 @@
    "top1": "sanctum:update-readme"
   },
   "scribe.slop-detector.p2": {
-   "rank": 209,
+   "rank": 225,
    "target": "scribe:slop-detector",
    "top1": "oracle:quality-bench"
   },
   "scribe.slop-detector.p3": {
-   "rank": 158,
+   "rank": 163,
    "target": "scribe:slop-detector",
    "top1": "hookify:rule-sweep"
   },
   "scribe.style-learn.p1": {
-   "rank": 6,
+   "rank": 4,
    "target": "scribe:style-learn",
    "top1": "spec-kit:speckit-analyze"
   },
@@ -4686,9 +4686,9 @@
    "top1": "scribe:style-learner"
   },
   "scribe.style-learner.p3": {
-   "rank": 2,
+   "rank": 1,
    "target": "scribe:style-learner",
-   "top1": "scribe:session-to-post-playbook"
+   "top1": "scribe:style-learner"
   },
   "scribe.tech-tutorial.p1": {
    "rank": 1,
@@ -4701,14 +4701,14 @@
    "top1": "abstract:hook-scope-guide"
   },
   "scribe.tech-tutorial.p3": {
-   "rank": 2,
+   "rank": 3,
    "target": "scribe:tech-tutorial",
    "top1": "abstract:hook-scope-guide"
   },
   "scribe.voice-extract-playbook.p1": {
-   "rank": 26,
+   "rank": 25,
    "target": "scribe:voice-extract-playbook",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "scribe.voice-extract-playbook.p2": {
    "rank": 2,
@@ -4718,7 +4718,7 @@
   "scribe.voice-extract-playbook.p3": {
    "rank": 48,
    "target": "scribe:voice-extract-playbook",
-   "top1": "sanctum:git-catchup"
+   "top1": "imbue:graduated-implementation"
   },
   "scribe.voice-extract.p1": {
    "rank": 1,
@@ -4741,7 +4741,7 @@
    "top1": "scribe:style-learn"
   },
   "scribe.voice-generate-playbook.p2": {
-   "rank": 9,
+   "rank": 8,
    "target": "scribe:voice-generate-playbook",
    "top1": "scribe:style-learn"
   },
@@ -4751,34 +4751,34 @@
    "top1": "scribe:voice-extract"
   },
   "scribe.voice-generate.p1": {
-   "rank": 28,
+   "rank": 26,
    "target": "scribe:voice-generate",
    "top1": "scribe:session-to-post"
   },
   "scribe.voice-generate.p2": {
-   "rank": 2,
+   "rank": 1,
    "target": "scribe:voice-generate",
-   "top1": "parseltongue:python-async"
+   "top1": "scribe:voice-generate"
   },
   "scribe.voice-generate.p3": {
-   "rank": 37,
+   "rank": 41,
    "target": "scribe:voice-generate",
    "top1": "scribe:session-to-post"
   },
   "scribe.voice-learn-playbook.p1": {
-   "rank": 2,
+   "rank": 3,
    "target": "scribe:voice-learn-playbook",
-   "top1": "scribe:voice-generate-playbook"
+   "top1": "imbue:graduated-implementation"
   },
   "scribe.voice-learn-playbook.p2": {
-   "rank": 4,
+   "rank": 5,
    "target": "scribe:voice-learn-playbook",
    "top1": "spec-kit:speckit-checklist"
   },
   "scribe.voice-learn-playbook.p3": {
-   "rank": 8,
+   "rank": 7,
    "target": "scribe:voice-learn-playbook",
-   "top1": "sanctum:git-catchup"
+   "top1": "imbue:graduated-implementation"
   },
   "scribe.voice-learn.p1": {
    "rank": 8,
@@ -4801,12 +4801,12 @@
    "top1": "scribe:voice-review-playbook"
   },
   "scribe.voice-review-playbook.p2": {
-   "rank": 102,
+   "rank": 100,
    "target": "scribe:voice-review-playbook",
    "top1": "abstract:skill-audit"
   },
   "scribe.voice-review-playbook.p3": {
-   "rank": 3,
+   "rank": 2,
    "target": "scribe:voice-review-playbook",
    "top1": "gauntlet:gauntlet-progress"
   },
@@ -4831,7 +4831,7 @@
    "top1": "scry:gif-generation"
   },
   "scry.browser-recording.p2": {
-   "rank": 39,
+   "rank": 40,
    "target": "scry:browser-recording",
    "top1": "scry:capture-set"
   },
@@ -4876,17 +4876,17 @@
    "top1": "scry:browser-recording"
   },
   "scry.media-composition.p2": {
-   "rank": 71,
+   "rank": 70,
    "target": "scry:media-composition",
    "top1": "pensive:full-review"
   },
   "scry.media-composition.p3": {
-   "rank": 135,
+   "rank": 140,
    "target": "scry:media-composition",
    "top1": "scry:browser-recording"
   },
   "scry.record-browser.p1": {
-   "rank": 25,
+   "rank": 23,
    "target": "scry:record-browser",
    "top1": "spec-kit:spec-writing"
   },
@@ -5066,7 +5066,7 @@
    "top1": "spec-kit:speckit-orchestrator"
   },
   "spec-kit.speckit-orchestrator.p2": {
-   "rank": 22,
+   "rank": 21,
    "target": "spec-kit:speckit-orchestrator",
    "top1": "oracle:quality-bench"
   },
@@ -5096,7 +5096,7 @@
    "top1": "spec-kit:speckit-specify"
   },
   "spec-kit.speckit-specify.p2": {
-   "rank": 3,
+   "rank": 4,
    "target": "spec-kit:speckit-specify",
    "top1": "spec-kit:spec-writing"
   },
@@ -5116,7 +5116,7 @@
    "top1": "spec-kit:speckit-startup"
   },
   "spec-kit.speckit-startup.p3": {
-   "rank": 6,
+   "rank": 7,
    "target": "spec-kit:speckit-startup",
    "top1": "spec-kit:spec-review"
   },
@@ -5151,7 +5151,7 @@
    "top1": "minister:initiative-pulse"
   },
   "spec-kit.task-planning.p1": {
-   "rank": 5,
+   "rank": 4,
    "target": "spec-kit:task-planning",
    "top1": "spec-kit:speckit-orchestrator"
   },
@@ -5161,12 +5161,12 @@
    "top1": "conjure:agent-teams"
   },
   "spec-kit.task-planning.p3": {
-   "rank": 39,
+   "rank": 40,
    "target": "spec-kit:task-planning",
    "top1": "conjure:provider-setup"
   },
   "tome.cite.p1": {
-   "rank": 5,
+   "rank": 6,
    "target": "tome:cite",
    "top1": "tome:export-playbook"
   },
@@ -5201,7 +5201,7 @@
    "top1": "tome:papers"
   },
   "tome.dig-playbook.p2": {
-   "rank": 59,
+   "rank": 60,
    "target": "tome:dig-playbook",
    "top1": "tome:synthesize"
   },
@@ -5301,7 +5301,7 @@
    "top1": "tome:papers"
   },
   "tome.research-playbook.p1": {
-   "rank": 54,
+   "rank": 52,
    "target": "tome:research-playbook",
    "top1": "conserve:bloat-sweep"
   },
@@ -5311,7 +5311,7 @@
    "top1": "memory-palace:palace-sweep"
   },
   "tome.research-playbook.p3": {
-   "rank": 122,
+   "rank": 121,
    "target": "tome:research-playbook",
    "top1": "minister:initiative-pulse"
   },
@@ -5326,9 +5326,9 @@
    "top1": "memory-palace:palace"
   },
   "tome.research-session.p3": {
-   "rank": 20,
+   "rank": 17,
    "target": "tome:research-session",
-   "top1": "parseltongue:python-async"
+   "top1": "archetypes:architecture-paradigm-functional-core"
   },
   "tome.research.p1": {
    "rank": 2,
@@ -5336,9 +5336,9 @@
    "top1": "memory-palace:palace-sweep"
   },
   "tome.research.p2": {
-   "rank": 2,
+   "rank": 1,
    "target": "tome:research",
-   "top1": "tome:research-session"
+   "top1": "tome:research"
   },
   "tome.research.p3": {
    "rank": 1,
@@ -5351,9 +5351,9 @@
    "top1": "tome:synthesize"
   },
   "tome.synthesize.p2": {
-   "rank": 2,
+   "rank": 1,
    "target": "tome:synthesize",
-   "top1": "tome:research"
+   "top1": "tome:synthesize"
   },
   "tome.synthesize.p3": {
    "rank": 3,
@@ -5361,7 +5361,7 @@
    "top1": "tome:research"
   },
   "tome.triz.p1": {
-   "rank": 8,
+   "rank": 10,
    "target": "tome:triz",
    "top1": "leyline:ticket-writing"
   },
@@ -5386,54 +5386,55 @@
    "top1": "tome:web-search"
   },
   "tome.web-search.p3": {
-   "rank": 3,
+   "rank": 2,
    "target": "tome:web-search",
-   "top1": "parseltongue:python-async"
+   "top1": "egregore:dismiss"
   }
  },
  "collisions": {
+  "abstract:aggregate-logs -> abstract:improve-skills": 1,
   "abstract:aggregate-logs -> abstract:skill-audit": 1,
   "abstract:aggregate-logs -> attune:skill-library": 1,
-  "abstract:aggregate-logs -> cartograph:architecture-diagram": 1,
   "abstract:analyze-skill -> abstract:modular-skills": 1,
   "abstract:analyze-skill -> conjure:provider-sweep": 1,
   "abstract:analyze-skill -> conserve:bloat-sweep": 1,
+  "abstract:context-report -> abstract:scaffolding-audit": 1,
   "abstract:context-report -> conserve:token-conservation": 1,
   "abstract:context-report -> oracle:quality-bench": 1,
-  "abstract:context-report -> pensive:skill-history": 1,
   "abstract:create-command -> hookify:rule-sweep": 1,
   "abstract:create-command -> leyline:plugin-health": 1,
   "abstract:create-hook -> abstract:hook-scope-guide": 2,
   "abstract:create-hook -> archetypes:architecture-paradigm-functional-core": 1,
+  "abstract:create-skill -> leyline:plugin-health": 1,
   "abstract:create-skill -> parseltongue:analyze-tests": 1,
-  "abstract:create-skill -> parseltongue:python-async": 2,
-  "abstract:escalation-governance -> archetypes:paradigm-panel": 1,
+  "abstract:escalation-governance -> archetypes:architecture-paradigm-functional-core": 1,
+  "abstract:escalation-governance -> imbue:evidence-sweep": 1,
   "abstract:escalation-governance -> oracle:setup": 1,
-  "abstract:escalation-governance -> parseltongue:python-async": 1,
   "abstract:evaluate-skill -> attune:skill-library": 1,
   "abstract:evaluate-skill -> conserve:filter-log": 1,
   "abstract:evaluate-skill -> hookify:rule-sweep": 1,
   "abstract:friction-detector -> conjure:provider-sweep": 1,
-  "abstract:friction-detector -> imbue:workflow-monitor": 1,
+  "abstract:friction-detector -> leyline:error-patterns": 1,
   "abstract:friction-detector -> parseltongue:python-sweep": 1,
+  "abstract:hook-authoring -> abstract:rules-eval": 1,
   "abstract:hook-authoring -> egregore:gate-audit": 1,
   "abstract:hook-authoring -> herald:judge-panel": 1,
-  "abstract:hook-authoring -> phantom:control-desktop": 1,
   "abstract:hook-scope-guide -> conjure:provider-sweep": 1,
   "abstract:hook-scope-guide -> sanctum:update-plugins": 2,
   "abstract:hooks-eval -> egregore:gate-audit": 1,
   "abstract:hooks-eval-playbook -> abstract:hook-scope-guide": 1,
   "abstract:hooks-eval-playbook -> pensive:shell-review": 1,
-  "abstract:improve-skills -> abstract:aggregate-logs": 1,
+  "abstract:improve-skills -> abstract:aggregate-logs": 2,
   "abstract:improve-skills -> oracle:quality-bench": 1,
-  "abstract:improve-skills -> scry:capture-set": 1,
   "abstract:make-dogfood -> attune:makefile-generation": 1,
   "abstract:make-dogfood -> conjure:provider-setup": 1,
   "abstract:make-dogfood -> leyline:plugin-health": 1,
   "abstract:metacognitive-self-mod -> memory-palace:palace-sweep": 1,
   "abstract:metacognitive-self-mod -> parseltongue:analyze-tests": 1,
   "abstract:metacognitive-self-mod -> sanctum:git-catchup": 1,
-  "abstract:methodology-curator -> parseltongue:python-async": 3,
+  "abstract:methodology-curator -> archetypes:architecture-paradigm-functional-core": 1,
+  "abstract:methodology-curator -> attune:skill-library": 1,
+  "abstract:methodology-curator -> conserve:token-conservation": 1,
   "abstract:modular-skills -> abstract:aggregate-logs": 1,
   "abstract:modular-skills -> oracle:quality-bench": 1,
   "abstract:modular-skills -> pensive:parity-sweep": 1,
@@ -5441,25 +5442,26 @@
   "abstract:plugin-review-playbook -> hookify:rule-sweep": 1,
   "abstract:plugin-review-playbook -> leyline:plugin-health": 1,
   "abstract:plugin-review-playbook -> sanctum:update-version": 1,
-  "abstract:promote-discussions -> parseltongue:python-async": 1,
+  "abstract:promote-discussions -> sanctum:do-issue": 1,
   "abstract:rules-eval -> abstract:skill-audit": 1,
-  "abstract:skill-audit -> abstract:escalation-governance": 1,
   "abstract:skill-audit -> oracle:quality-bench": 1,
-  "abstract:skill-authoring -> conjure:provider-sweep": 1,
+  "abstract:skill-audit -> sanctum:acp": 1,
   "abstract:skill-authoring -> hookify:rule-sweep": 1,
   "abstract:skill-authoring -> oracle:quality-bench": 1,
+  "abstract:skill-authoring -> spec-kit:spec-writing": 1,
   "abstract:skill-graph-audit -> conjure:provider-setup": 1,
   "abstract:skill-graph-audit -> conserve:bloat-sweep": 2,
   "abstract:skills-eval -> abstract:rules-eval": 1,
   "abstract:skills-eval -> sanctum:fix-workflow-analysis": 1,
   "abstract:skills-eval-playbook -> abstract:aggregate-logs": 1,
   "abstract:skills-eval-playbook -> abstract:skill-audit": 1,
-  "abstract:skills-eval-playbook -> conserve:response-compression": 1,
+  "abstract:skills-eval-playbook -> sanctum:fix-workflow-analysis": 1,
   "abstract:subagent-testing -> conjure:provider-sweep": 1,
   "abstract:subagent-testing -> hookify:rule-sweep": 1,
   "abstract:subagent-testing -> oracle:setup": 1,
-  "abstract:test-skill -> parseltongue:python-async": 1,
-  "abstract:validate-hook -> egregore:gate-audit": 2,
+  "abstract:test-skill -> abstract:skill-audit": 1,
+  "abstract:validate-hook -> egregore:gate-audit": 1,
+  "abstract:validate-hook -> leyline:evaluation-framework": 1,
   "abstract:validate-plugin -> leyline:plugin-health": 1,
   "abstract:validate-plugin -> sanctum:sync-capabilities": 1,
   "abstract:validate-plugin -> sanctum:update-plugins": 1,
@@ -5473,26 +5475,25 @@
   "archetypes:architecture-paradigm-hexagonal -> pensive:unified-review": 1,
   "archetypes:architecture-paradigm-layered -> archetypes:architecture-paradigm-domain-driven": 1,
   "archetypes:architecture-paradigm-layered -> archetypes:architecture-paradigm-functional-core": 1,
+  "archetypes:architecture-paradigm-microkernel -> archetypes:architecture-paradigm-functional-core": 1,
   "archetypes:architecture-paradigm-microkernel -> leyline:plugin-health": 1,
-  "archetypes:architecture-paradigm-microkernel -> parseltongue:python-async": 1,
   "archetypes:architecture-paradigm-microservices -> archetypes:architecture-paradigm-domain-driven": 1,
   "archetypes:architecture-paradigm-microservices -> cartograph:data-flow": 1,
+  "archetypes:architecture-paradigm-modular-monolith -> cartograph:code-communities": 1,
   "archetypes:architecture-paradigm-modular-monolith -> egregore:dismiss": 1,
-  "archetypes:architecture-paradigm-modular-monolith -> leyline:progressive-loading": 1,
   "archetypes:architecture-paradigm-modular-monolith -> pensive:unified-review-playbook": 1,
-  "archetypes:architecture-paradigm-pipeline -> parseltongue:python-async": 1,
-  "archetypes:architecture-paradigm-pipeline -> scry:browser-recording": 1,
+  "archetypes:architecture-paradigm-pipeline -> scry:browser-recording": 2,
   "archetypes:architecture-paradigm-service-based -> gauntlet:knowledge-extract": 1,
   "archetypes:architecture-paradigm-space-based -> pensive:unified-review": 1,
   "archetypes:architecture-paradigms -> archetypes:architecture-paradigm-domain-driven": 2,
-  "archetypes:architecture-paradigms -> archetypes:architecture-paradigm-modular-monolith": 1,
+  "archetypes:architecture-paradigms -> archetypes:architecture-paradigm-functional-core": 1,
   "attune:arch-init -> archetypes:architecture-paradigm-hexagonal": 1,
   "attune:arch-init -> attune:upgrade-project": 1,
   "attune:architecture-aware-init -> attune:upgrade-project": 1,
   "attune:brainstorm -> attune:project-brainstorming": 2,
   "attune:dorodango -> egregore:gate-audit": 1,
   "attune:dorodango -> egregore:uninstall-watchdog": 1,
-  "attune:execute -> phantom:control-desktop": 1,
+  "attune:execute -> imbue:graduated-implementation": 1,
   "attune:execute -> spec-kit:speckit-implement": 1,
   "attune:execute -> spec-kit:task-planning": 1,
   "attune:makefile-generation -> parseltongue:python-packaging": 1,
@@ -5504,12 +5505,13 @@
   "attune:mission-orchestrator -> attune:skill-library": 1,
   "attune:precommit-setup -> abstract:create-hook": 1,
   "attune:precommit-setup -> attune:project-init": 1,
-  "attune:precommit-setup -> sanctum:update-ci": 1,
+  "attune:precommit-setup -> sanctum:acp": 1,
   "attune:project-brainstorming -> cartograph:atlas": 1,
   "attune:project-brainstorming -> egregore:gate-audit": 1,
   "attune:project-brainstorming -> gauntlet:problem-bank": 1,
   "attune:project-execution -> attune:execute": 1,
-  "attune:project-execution -> spec-kit:task-planning": 2,
+  "attune:project-execution -> imbue:graduated-implementation": 1,
+  "attune:project-execution -> spec-kit:task-planning": 1,
   "attune:project-init -> attune:precommit-setup": 1,
   "attune:project-init-playbook -> minister:initiative-pulse": 1,
   "attune:project-planning -> attune:blueprint": 1,
@@ -5523,18 +5525,17 @@
   "attune:specify -> attune:project-specification": 2,
   "attune:specify -> spec-kit:speckit-checklist": 1,
   "attune:upgrade-project -> attune:project-init-playbook": 2,
+  "attune:validate -> abstract:self-improve-playbook": 1,
   "attune:validate -> attune:project-init": 1,
-  "attune:validate -> conjure:provider-sweep": 1,
   "attune:validate -> pensive:makefile-review": 1,
   "attune:war-room -> conjure:provider-sweep": 1,
   "attune:war-room -> spec-kit:spec-review": 1,
   "attune:war-room-checkpoint -> archetypes:paradigm-panel": 1,
-  "attune:war-room-checkpoint -> egregore:gate-audit": 1,
-  "attune:war-room-checkpoint -> hookify:rule-sweep": 1,
+  "attune:war-room-checkpoint -> hookify:rule-sweep": 2,
   "attune:war-room-playbook -> abstract:create-command": 1,
   "attune:war-room-playbook -> archetypes:architecture-paradigm-modular-monolith": 1,
   "attune:war-room-playbook -> conjure:provider-sweep": 1,
-  "attune:workflow-setup -> sanctum:update-ci": 1,
+  "attune:workflow-setup -> sanctum:acp": 1,
   "cartograph:architecture-diagram -> memory-palace:palace-sweep": 1,
   "cartograph:call-chain -> gauntlet:graph-search": 1,
   "cartograph:call-chain -> hookify:rule-sweep": 1,
@@ -5548,25 +5549,23 @@
   "cartograph:workflow-diagram -> cartograph:call-chain": 1,
   "cartograph:workflow-diagram -> imbue:evidence-sweep": 1,
   "conjure:agent-teams -> gauntlet:knowledge-extract": 1,
-  "conjure:agent-teams -> phantom:control-desktop": 1,
-  "conjure:delegation-core -> conjure:provider-sweep": 1,
-  "conjure:delegation-core -> parseltongue:python-async": 2,
+  "conjure:agent-teams -> scry:capture-set": 1,
+  "conjure:delegation-core -> archetypes:architecture-paradigm-functional-core": 1,
+  "conjure:delegation-core -> conjure:provider-sweep": 2,
   "conjure:minimax-delegation -> conserve:filter-log": 1,
   "conjure:minimax-delegation -> imbue:dependency-verification": 1,
-  "conjure:muse-delegation -> parseltongue:python-async": 1,
-  "conjure:muse-delegation -> phantom:surface-check": 1,
+  "conjure:muse-delegation -> conjure:glimmer-delegation": 1,
+  "conjure:muse-delegation -> sanctum:stack-mode": 1,
   "conjure:muse-delegation -> scry:capture-set": 1,
-  "conjure:opencode-delegation -> archetypes:architecture-paradigm-functional-core": 1,
+  "conjure:opencode-delegation -> archetypes:architecture-paradigm-functional-core": 2,
   "conjure:opencode-delegation -> conjure:provider-sweep": 1,
-  "conjure:opencode-delegation -> parseltongue:python-async": 1,
   "conjure:provider-setup -> conjure:provider-sweep": 1,
   "conjure:provider-sweep -> conjure:delegation-core": 1,
-  "conjure:qwen-delegation -> parseltongue:python-async": 1,
   "conserve:agent-expenditure -> cartograph:atlas": 1,
-  "conserve:agent-expenditure -> leyline:evaluation-framework": 1,
+  "conserve:agent-expenditure -> memory-palace:palace-sweep": 1,
   "conserve:agent-expenditure -> tome:research": 1,
   "conserve:ai-hygiene-audit -> conserve:bloat-scan": 1,
-  "conserve:ai-hygiene-audit -> imbue:scope-guard": 1,
+  "conserve:ai-hygiene-audit -> oracle:quality-bench": 1,
   "conserve:bloat-detector -> abstract:hooks-eval": 1,
   "conserve:bloat-detector -> conserve:bloat-scan": 1,
   "conserve:bloat-detector -> conserve:unbloat": 1,
@@ -5574,30 +5573,27 @@
   "conserve:bloat-scan -> parseltongue:python-sweep": 1,
   "conserve:bloat-sweep -> conserve:bloat-scan": 1,
   "conserve:bloat-sweep -> gauntlet:knowledge-extract": 1,
-  "conserve:clear-context -> parseltongue:python-async": 1,
   "conserve:clear-context -> spec-kit:task-planning": 1,
   "conserve:code-quality-principles -> sanctum:git-catchup": 1,
   "conserve:context-optimization -> conserve:token-conservation": 1,
   "conserve:context-optimization -> minister:initiative-pulse": 1,
-  "conserve:cpu-gpu-performance -> parseltongue:python-async": 2,
+  "conserve:cpu-gpu-performance -> imbue:evidence-sweep": 1,
   "conserve:decisive-action -> imbue:graduated-implementation": 3,
-  "conserve:elegant-code -> parseltongue:python-async": 2,
+  "conserve:elegant-code -> archetypes:architecture-paradigm-functional-core": 2,
   "conserve:elegant-code -> spec-kit:spec-review": 1,
+  "conserve:elegant-code-review -> imbue:dependency-verification": 1,
   "conserve:elegant-code-review -> imbue:scope-guard": 1,
   "conserve:elegant-code-review -> minister:initiative-pulse": 1,
-  "conserve:elegant-code-review -> parseltongue:python-packaging": 1,
   "conserve:filter-log -> egregore:dismiss": 1,
-  "conserve:mcp-code-execution -> parseltongue:python-async": 1,
+  "conserve:optimize-context -> archetypes:architecture-paradigm-functional-core": 1,
   "conserve:optimize-context -> egregore:dismiss": 1,
-  "conserve:optimize-context -> parseltongue:python-async": 1,
   "conserve:response-compression -> memory-palace:palace-sweep": 1,
   "conserve:response-compression -> phantom:surface-check": 1,
+  "conserve:token-conservation -> archetypes:architecture-paradigm-functional-core": 1,
   "conserve:token-conservation -> conserve:clear-context": 1,
-  "conserve:token-conservation -> parseltongue:python-async": 2,
   "conserve:unbloat -> conserve:bloat-sweep": 2,
   "egregore:dismiss -> conjure:provider-sweep": 2,
   "egregore:dismiss -> hookify:rule-sweep": 1,
-  "egregore:gate-audit -> parseltongue:run-profiler": 1,
   "egregore:install-watchdog-playbook -> egregore:summon-playbook": 1,
   "egregore:quality-gate -> archetypes:paradigm-panel": 1,
   "egregore:quality-gate -> hookify:rule-sweep": 1,
@@ -5605,8 +5601,8 @@
   "egregore:status -> conjure:provider-setup": 1,
   "egregore:status -> egregore:install-watchdog": 1,
   "egregore:status -> spec-kit:spec-review": 1,
+  "egregore:summon -> archetypes:architecture-paradigm-functional-core": 1,
   "egregore:summon -> conserve:agent-expenditure": 1,
-  "egregore:summon -> parseltongue:python-async": 1,
   "egregore:summon -> sanctum:do-issue": 1,
   "egregore:uninstall-watchdog-playbook -> conjure:provider-sweep": 1,
   "egregore:uninstall-watchdog-playbook -> egregore:install-watchdog-playbook": 1,
@@ -5620,54 +5616,54 @@
   "gauntlet:gauntlet-extract -> tome:research": 1,
   "gauntlet:gauntlet-graph -> cartograph:call-chain": 2,
   "gauntlet:gauntlet-graph -> gauntlet:graph-search": 1,
-  "gauntlet:gauntlet-onboard -> parseltongue:python-async": 1,
+  "gauntlet:gauntlet-onboard -> cartograph:atlas": 1,
   "gauntlet:gauntlet-onboard -> tome:cite": 1,
-  "gauntlet:gauntlet-progress -> conjure:provider-sweep": 1,
+  "gauntlet:gauntlet-progress -> tome:research": 1,
   "gauntlet:graph-build -> gauntlet:gauntlet-graph": 1,
-  "gauntlet:graph-build -> parseltongue:python-async": 1,
   "gauntlet:graph-build -> sanctum:git-catchup": 1,
   "gauntlet:graph-search -> gauntlet:gauntlet-graph": 1,
   "gauntlet:graph-search -> gauntlet:graph-build": 1,
   "gauntlet:graph-search -> pensive:parity-sweep": 1,
+  "gauntlet:onboard -> archetypes:architecture-paradigm-functional-core": 1,
   "gauntlet:onboard -> gauntlet:challenge": 1,
-  "gauntlet:onboard -> parseltongue:python-async": 1,
   "gauntlet:onboard -> scribe:tech-tutorial": 1,
+  "herald:judge-panel -> cartograph:atlas": 1,
   "herald:judge-panel -> hookify:rule-sweep": 1,
-  "herald:judge-panel -> leyline:evaluation-framework": 1,
   "hookify:configure -> hookify:list": 1,
   "hookify:configure -> hookify:rule-sweep": 1,
   "hookify:configure -> spec-kit:spec-review": 1,
-  "hookify:from-hook -> parseltongue:python-async": 1,
+  "hookify:from-hook -> hookify:writing-rules": 1,
   "hookify:help -> cartograph:atlas": 1,
-  "hookify:help -> hookify:rule-sweep": 2,
+  "hookify:help -> hookify:rule-catalog": 1,
+  "hookify:help -> hookify:rule-sweep": 1,
   "hookify:hookify -> abstract:rules-eval": 1,
   "hookify:hookify -> hookify:rule-sweep": 2,
   "hookify:install -> abstract:rules-eval": 1,
   "hookify:list -> conjure:provider-setup": 2,
   "hookify:list -> imbue:evidence-sweep": 1,
   "hookify:rule-catalog -> hookify:rule-sweep": 1,
-  "hookify:rule-catalog -> parseltongue:python-async": 1,
+  "hookify:rule-catalog -> sanctum:git-catchup": 1,
   "hookify:writing-rules -> attune:skill-library-session": 1,
   "hookify:writing-rules -> conserve:filter-log": 1,
-  "hookify:writing-rules -> sanctum:acp": 1,
+  "hookify:writing-rules -> hookify:rule-sweep": 1,
   "imbue:assisted-mastery -> imbue:graduated-implementation": 1,
-  "imbue:assisted-mastery -> parseltongue:python-async": 2,
   "imbue:catchup -> minister:initiative-pulse": 1,
   "imbue:catchup -> sanctum:git-catchup": 2,
   "imbue:catchup-playbook -> sanctum:git-catchup": 3,
-  "imbue:dependency-verification -> hookify:rule-sweep": 1,
+  "imbue:dependency-verification -> archetypes:architecture-paradigm-functional-core": 1,
   "imbue:diff-analysis -> pensive:blast-radius": 1,
   "imbue:diff-analysis -> pensive:full-review": 1,
   "imbue:evidence-sweep -> pensive:parity-sweep": 1,
   "imbue:feature-review -> oracle:quality-bench": 1,
-  "imbue:graduated-implementation -> parseltongue:python-async": 3,
+  "imbue:graduated-implementation -> abstract:self-improve-playbook": 1,
+  "imbue:graduated-implementation -> archetypes:architecture-paradigm-functional-core": 1,
   "imbue:justify -> abstract:skill-audit": 1,
-  "imbue:justify -> imbue:graduated-implementation": 1,
-  "imbue:justify -> parseltongue:python-async": 1,
+  "imbue:justify -> imbue:review-core": 1,
+  "imbue:justify -> sanctum:validate-pr": 1,
+  "imbue:justify-playbook -> archetypes:architecture-paradigm-functional-core": 2,
   "imbue:justify-playbook -> conjure:provider-setup": 1,
-  "imbue:justify-playbook -> parseltongue:python-async": 2,
+  "imbue:karpathy-check -> archetypes:architecture-paradigm-functional-core": 1,
   "imbue:karpathy-check -> attune:dorodango": 1,
-  "imbue:karpathy-check -> parseltongue:python-async": 1,
   "imbue:karpathy-principles -> memory-palace:palace-sweep": 1,
   "imbue:karpathy-principles -> pensive:unified-review": 2,
   "imbue:latent-space-engineering -> conserve:filter-log": 1,
@@ -5675,13 +5671,13 @@
   "imbue:proof-of-work -> spec-kit:spec-review": 2,
   "imbue:review-core -> spec-kit:task-planning": 1,
   "imbue:rigorous-reasoning -> abstract:escalation-governance": 1,
+  "imbue:rigorous-reasoning -> archetypes:architecture-paradigm-functional-core": 1,
   "imbue:rigorous-reasoning -> egregore:gate-audit": 1,
-  "imbue:rigorous-reasoning -> parseltongue:python-async": 1,
   "imbue:scope-guard -> hookify:rule-sweep": 1,
   "imbue:scope-guard -> oracle:quality-bench": 1,
+  "imbue:stewardship-health -> archetypes:architecture-paradigm-functional-core": 1,
   "imbue:stewardship-health -> cartograph:data-flow": 1,
   "imbue:stewardship-health -> leyline:plugin-health": 1,
-  "imbue:stewardship-health -> parseltongue:python-async": 1,
   "imbue:structured-output -> oracle:quality-bench": 1,
   "imbue:structured-output -> pensive:harden": 1,
   "imbue:structured-output -> tome:cite": 1,
@@ -5696,20 +5692,19 @@
   "leyline:additive-bias-defense -> spec-kit:speckit-checklist": 1,
   "leyline:authentication-patterns -> conjure:gemini-delegation": 1,
   "leyline:authentication-patterns -> phantom:surface-check": 1,
+  "leyline:content-sanitization -> archetypes:architecture-paradigm-functional-core": 1,
   "leyline:content-sanitization -> conjure:glimmer-delegation": 1,
   "leyline:content-sanitization -> minister:create-issue": 1,
   "leyline:damage-control -> hookify:rule-sweep": 1,
   "leyline:damage-control -> oracle:quality-bench": 1,
   "leyline:damage-control -> sanctum:git-workspace-review": 1,
   "leyline:decision-journal -> oracle:quality-bench": 1,
-  "leyline:decision-journal -> parseltongue:python-packaging": 1,
   "leyline:decision-journal -> pensive:parity-sweep": 1,
   "leyline:decision-journal -> pensive:unified-review": 1,
+  "leyline:decision-journal -> scribe:doc-sweep": 1,
   "leyline:decision-journal -> tome:web-search": 1,
   "leyline:document-conversion -> hookify:rule-sweep": 1,
-  "leyline:document-conversion -> parseltongue:python-async": 1,
-  "leyline:error-patterns -> egregore:dismiss": 1,
-  "leyline:error-patterns -> leyline:authentication-patterns": 1,
+  "leyline:document-conversion -> scribe:session-to-post": 1,
   "leyline:evaluation-framework -> egregore:gate-audit": 1,
   "leyline:git-platform -> hookify:rule-sweep": 1,
   "leyline:git-platform -> sanctum:resolve-threads": 1,
@@ -5718,52 +5713,48 @@
   "leyline:markdown-formatting -> pensive:parity-sweep": 1,
   "leyline:progressive-loading -> abstract:modular-skills": 1,
   "leyline:progressive-loading -> conserve:token-conservation": 1,
-  "leyline:risk-classification -> egregore:dismiss": 1,
+  "leyline:risk-classification -> conserve:bloat-sweep": 1,
   "leyline:risk-classification -> imbue:evidence-sweep": 1,
   "leyline:risk-classification -> parseltongue:python-sweep": 1,
   "leyline:sem-integration -> sanctum:git-catchup": 1,
   "leyline:service-registry -> conserve:clear-context": 1,
   "leyline:service-registry -> conserve:token-conservation": 1,
-  "leyline:service-registry -> parseltongue:python-async": 2,
+  "leyline:service-registry -> leyline:plugin-health": 1,
   "leyline:service-registry -> scribe:doc-sweep": 1,
+  "leyline:service-registry -> scribe:session-replay": 1,
+  "leyline:stewardship -> archetypes:architecture-paradigm-functional-core": 2,
   "leyline:stewardship -> leyline:plugin-health": 1,
-  "leyline:stewardship -> parseltongue:python-async": 2,
-  "leyline:supply-chain-advisory -> parseltongue:python-packaging": 1,
+  "leyline:supply-chain-advisory -> conserve:bloat-sweep": 1,
   "leyline:supply-chain-advisory -> sanctum:version-updates": 2,
   "leyline:testing-quality-standards -> leyline:plugin-health": 2,
   "leyline:testing-quality-standards -> parseltongue:python-testing": 1,
   "leyline:ticket-writing -> spec-kit:spec-review": 1,
+  "leyline:verify-plugin -> archetypes:architecture-paradigm-functional-core": 1,
   "leyline:verify-plugin -> conjure:provider-sweep": 1,
   "leyline:verify-plugin -> leyline:plugin-health": 1,
-  "leyline:verify-plugin -> parseltongue:python-async": 1,
   "memory-palace:digital-garden-cultivator -> memory-palace:palace-sweep": 1,
-  "memory-palace:digital-garden-cultivator -> parseltongue:python-async": 1,
   "memory-palace:garden -> leyline:authentication-patterns": 1,
   "memory-palace:garden -> memory-palace:digital-garden-cultivator": 1,
-  "memory-palace:knowledge-intake -> leyline:evaluation-framework": 1,
   "memory-palace:knowledge-intake -> pensive:harden": 1,
-  "memory-palace:knowledge-intake -> scribe:session-to-post": 1,
-  "memory-palace:knowledge-locator -> archetypes:architecture-paradigm-functional-core": 1,
+  "memory-palace:knowledge-intake -> scribe:session-to-post": 2,
+  "memory-palace:knowledge-locator -> archetypes:architecture-paradigm-functional-core": 2,
   "memory-palace:knowledge-locator -> memory-palace:navigate": 1,
-  "memory-palace:knowledge-locator -> parseltongue:python-async": 1,
   "memory-palace:memory-clarity-probe -> conjure:provider-sweep": 1,
   "memory-palace:memory-clarity-probe -> oracle:quality-bench": 1,
   "memory-palace:memory-clarity-probe -> spec-kit:speckit-startup": 1,
+  "memory-palace:memory-palace-architect -> abstract:hook-authoring": 1,
   "memory-palace:memory-palace-architect -> attune:workflow-setup": 1,
-  "memory-palace:memory-palace-architect -> parseltongue:python-async": 1,
   "memory-palace:navigate -> memory-palace:palace-sweep": 3,
   "memory-palace:palace -> abstract:skill-audit": 1,
   "memory-palace:palace -> memory-palace:palace-sweep": 1,
-  "memory-palace:palace-diagram -> archetypes:architecture-paradigm-functional-core": 1,
-  "memory-palace:palace-diagram -> parseltongue:python-async": 1,
-  "memory-palace:review-chamber -> imbue:assisted-mastery": 1,
+  "memory-palace:palace-diagram -> archetypes:architecture-paradigm-functional-core": 2,
   "memory-palace:review-chamber -> memory-palace:palace-sweep": 1,
+  "memory-palace:review-chamber -> pensive:full-review": 1,
   "memory-palace:review-room -> tome:export-playbook": 1,
   "memory-palace:session-handoff -> pensive:unified-review": 1,
   "memory-palace:session-handoff -> scribe:session-to-post": 2,
   "memory-palace:session-palace-builder -> memory-palace:palace-sweep": 1,
-  "memory-palace:session-palace-builder -> parseltongue:python-async": 1,
-  "memory-palace:skill-logs -> scry:capture-set": 2,
+  "memory-palace:session-palace-builder -> sanctum:git-workspace-review": 1,
   "minister:create-issue -> hookify:rule-sweep": 1,
   "minister:create-issue -> minister:github-initiative-pulse": 1,
   "minister:create-issue -> minister:initiative-pulse": 2,
@@ -5783,49 +5774,49 @@
   "parseltongue:python-testing -> archetypes:architecture-paradigm-functional-core": 2,
   "parseltongue:run-profiler -> minister:release-health-gates": 1,
   "parseltongue:run-profiler -> scribe:voice-learn-playbook": 1,
+  "pensive:api-review -> imbue:evidence-sweep": 1,
   "pensive:api-review -> memory-palace:palace-sweep": 1,
-  "pensive:api-review -> phantom:surface-check": 1,
   "pensive:api-review-playbook -> cartograph:call-chain": 2,
   "pensive:architecture-review -> cartograph:code-communities": 2,
   "pensive:architecture-review-playbook -> cartograph:code-communities": 1,
   "pensive:architecture-review-playbook -> hookify:rule-sweep": 2,
-  "pensive:blast-radius -> parseltongue:python-async": 1,
+  "pensive:blast-radius -> archetypes:architecture-paradigm-functional-core": 1,
   "pensive:blast-radius -> pensive:full-review": 1,
   "pensive:blast-radius -> sanctum:git-catchup": 1,
   "pensive:bug-review -> archetypes:architecture-paradigm-functional-core": 1,
   "pensive:bug-review -> scribe:slop-detector": 1,
   "pensive:bug-review-playbook -> abstract:skill-audit": 1,
-  "pensive:bug-review-playbook -> pensive:refine-code": 1,
+  "pensive:bug-review-playbook -> archetypes:architecture-paradigm-functional-core": 1,
   "pensive:bug-review-playbook -> scribe:doc-sweep": 1,
   "pensive:code-refinement -> conserve:unbloat": 1,
   "pensive:code-refinement -> egregore:uninstall-watchdog": 1,
   "pensive:full-review -> pensive:rust-review-playbook": 1,
-  "pensive:full-review -> phantom:control-desktop": 1,
+  "pensive:full-review -> pensive:unified-review": 1,
   "pensive:full-review -> spec-kit:spec-review": 1,
   "pensive:harden-playbook -> attune:workflow-setup": 1,
-  "pensive:harden-playbook -> imbue:graduated-implementation": 1,
+  "pensive:harden-playbook -> pensive:full-review": 1,
   "pensive:harden-playbook -> sanctum:create-tag": 1,
   "pensive:makefile-review -> attune:makefile-generation": 1,
   "pensive:math-review -> imbue:graduated-implementation": 1,
   "pensive:math-review-playbook -> conserve:filter-log": 1,
-  "pensive:math-review-playbook -> hookify:rule-sweep": 1,
+  "pensive:math-review-playbook -> sanctum:acp": 1,
   "pensive:math-review-playbook -> sanctum:update-readme": 1,
   "pensive:parity-sweep -> tome:web-search": 1,
   "pensive:performance-review -> parseltongue:python-performance": 1,
   "pensive:performance-review -> parseltongue:python-sweep": 1,
-  "pensive:performance-review-playbook -> conserve:bloat-sweep": 1,
   "pensive:performance-review-playbook -> parseltongue:python-async": 1,
-  "pensive:refine-code -> archetypes:architecture-paradigm-functional-core": 1,
+  "pensive:performance-review-playbook -> parseltongue:python-performance": 1,
+  "pensive:red-team-review-playbook -> egregore:gate-audit": 1,
+  "pensive:refine-code -> archetypes:architecture-paradigm-functional-core": 2,
   "pensive:refine-code -> egregore:quality-gate": 1,
-  "pensive:refine-code -> hookify:rule-sweep": 1,
   "pensive:rust-review -> conjure:provider-sweep": 1,
   "pensive:rust-review-playbook -> abstract:skill-graph-audit": 1,
   "pensive:safety-critical-patterns -> cartograph:data-flow": 1,
-  "pensive:safety-critical-patterns -> parseltongue:python-async": 1,
+  "pensive:safety-critical-patterns -> imbue:scope-guard": 1,
   "pensive:shell-review -> egregore:gate-audit": 1,
   "pensive:skill-history -> memory-palace:palace-sweep": 1,
-  "pensive:skill-history -> parseltongue:python-async": 1,
   "pensive:skill-history -> scry:capture-set": 1,
+  "pensive:skill-history -> tome:research": 1,
   "pensive:skill-review -> conjure:provider-setup": 2,
   "pensive:test-review -> leyline:testing-quality-standards": 1,
   "pensive:test-review -> sanctum:update-tests": 1,
@@ -5838,15 +5829,15 @@
   "pensive:unified-review-playbook -> pensive:harden": 1,
   "pensive:unified-review-playbook -> pensive:shell-review": 1,
   "pensive:unified-review-playbook -> sanctum:git-catchup": 1,
-  "phantom:computer-control -> phantom:control-desktop": 1,
-  "phantom:control-desktop -> pensive:api-review-playbook": 1,
+  "phantom:control-desktop -> leyline:plugin-health": 1,
   "phantom:surface-check -> egregore:gate-audit": 1,
   "phantom:surface-check -> imbue:graduated-implementation": 1,
   "sanctum:commit-messages -> sanctum:commit-msg": 2,
   "sanctum:commit-msg -> sanctum:commit-messages": 1,
   "sanctum:do-issue -> abstract:promote-discussions": 1,
-  "sanctum:do-issue -> sanctum:fix-workflow-analysis": 1,
+  "sanctum:do-issue -> imbue:graduated-implementation": 1,
   "sanctum:do-issue-playbook -> hookify:rule-sweep": 1,
+  "sanctum:do-issue-playbook -> spec-kit:speckit-taskstoissues": 1,
   "sanctum:doc-consolidation -> sanctum:merge-docs": 1,
   "sanctum:doc-consolidation -> spec-kit:speckit-analyze": 2,
   "sanctum:doc-updates -> sanctum:sync-capabilities": 1,
@@ -5860,16 +5851,16 @@
   "sanctum:fixit -> conjure:provider-sweep": 1,
   "sanctum:fixit -> leyline:testing-quality-standards": 1,
   "sanctum:git-catchup -> conserve:filter-log": 1,
+  "sanctum:git-workspace-review -> archetypes:architecture-paradigm-functional-core": 1,
   "sanctum:git-workspace-review -> imbue:evidence-sweep": 1,
-  "sanctum:git-workspace-review -> parseltongue:python-async": 1,
   "sanctum:git-workspace-review -> sanctum:acp": 1,
-  "sanctum:merge-docs -> pensive:harden": 1,
-  "sanctum:merge-docs -> sanctum:doc-consolidation": 1,
+  "sanctum:merge-docs -> sanctum:doc-consolidation": 2,
   "sanctum:merge-docs -> spec-kit:speckit-implement": 1,
   "sanctum:pr-prep -> egregore:quality-gate": 1,
   "sanctum:pr-prep -> sanctum:validate-pr": 1,
   "sanctum:pr-prep -> sanctum:validate-pr-playbook": 1,
   "sanctum:pr-review -> hookify:rule-sweep": 1,
+  "sanctum:pr-review -> spec-kit:speckit-converge": 1,
   "sanctum:pr-review-playbook -> egregore:gate-audit": 1,
   "sanctum:pr-review-playbook -> hookify:rule-sweep": 1,
   "sanctum:pr-review-playbook -> spec-kit:spec-review": 1,
@@ -5877,11 +5868,11 @@
   "sanctum:prepare-pr -> imbue:scope-guard": 1,
   "sanctum:prepare-pr -> spec-kit:speckit-specify": 1,
   "sanctum:resolve-threads -> sanctum:fix-pr": 1,
-  "sanctum:resolve-threads -> sanctum:validate-pr-playbook": 1,
-  "sanctum:session-management -> parseltongue:python-async": 1,
+  "sanctum:resolve-threads -> sanctum:git-workspace-review": 1,
+  "sanctum:session-management -> archetypes:architecture-paradigm-functional-core": 1,
   "sanctum:session-management -> sanctum:validate-pr-playbook": 1,
   "sanctum:stack-create -> phantom:surface-check": 2,
-  "sanctum:stack-create -> spec-kit:speckit-checklist": 1,
+  "sanctum:stack-create -> sanctum:stack-push": 1,
   "sanctum:stack-mode -> scribe:doc-sweep": 1,
   "sanctum:stack-push -> sanctum:stack-rebase": 1,
   "sanctum:stack-rebase -> memory-palace:palace-sweep": 1,
@@ -5892,9 +5883,10 @@
   "sanctum:tutorial-updates -> sanctum:update-tutorial": 1,
   "sanctum:tutorial-updates -> scry:record-terminal": 1,
   "sanctum:tutorial-updates -> scry:vhs-recording": 1,
-  "sanctum:update-ci -> conserve:bloat-sweep": 1,
   "sanctum:update-ci -> hookify:rule-sweep": 1,
-  "sanctum:update-dependencies -> parseltongue:python-packaging": 2,
+  "sanctum:update-ci -> imbue:graduated-implementation": 1,
+  "sanctum:update-dependencies -> imbue:justify": 1,
+  "sanctum:update-dependencies -> parseltongue:python-packaging": 1,
   "sanctum:update-dependencies -> pensive:full-review": 1,
   "sanctum:update-docs -> hookify:rule-sweep": 1,
   "sanctum:update-docs -> sanctum:sync-capabilities": 1,
@@ -5902,21 +5894,22 @@
   "sanctum:update-readme -> attune:workflow-setup": 1,
   "sanctum:update-readme -> conserve:bloat-sweep": 1,
   "sanctum:update-readme -> hookify:rule-sweep": 1,
-  "sanctum:update-tests -> parseltongue:python-async": 1,
+  "sanctum:update-tests -> archetypes:architecture-paradigm-functional-core": 1,
   "sanctum:update-tests -> parseltongue:python-testing": 1,
   "sanctum:update-tutorial -> egregore:dismiss": 1,
   "sanctum:update-tutorial -> scry:vhs-recording": 2,
-  "sanctum:update-version -> parseltongue:python-packaging": 1,
+  "sanctum:update-version -> sanctum:version-updates": 1,
   "sanctum:update-version -> spec-kit:speckit-constitution": 2,
-  "sanctum:validate-pr-playbook -> hookify:rule-sweep": 1,
+  "sanctum:validate-pr-playbook -> archetypes:architecture-paradigm-functional-core": 1,
   "sanctum:validate-pr-playbook -> pensive:parity-sweep": 1,
   "sanctum:version-updates -> spec-kit:speckit-constitution": 2,
   "sanctum:workflow-improvement -> parseltongue:python-sweep": 1,
   "sanctum:workflow-improvement -> sanctum:fix-workflow-analysis": 1,
   "scribe:doc-generate -> pensive:api-review-playbook": 1,
   "scribe:doc-generate -> sanctum:update-readme": 2,
-  "scribe:doc-generator -> egregore:gate-audit": 2,
+  "scribe:doc-generator -> egregore:gate-audit": 1,
   "scribe:doc-generator -> scribe:tech-tutorial": 1,
+  "scribe:doc-generator -> scribe:voice-generate-playbook": 1,
   "scribe:doc-polish -> egregore:dismiss": 1,
   "scribe:doc-polish -> hookify:rule-sweep": 1,
   "scribe:doc-sweep -> hookify:rule-sweep": 1,
@@ -5930,21 +5923,18 @@
   "scribe:slop-detector -> sanctum:update-readme": 1,
   "scribe:style-learn -> scribe:session-to-post-playbook": 1,
   "scribe:style-learn -> spec-kit:speckit-analyze": 1,
-  "scribe:style-learner -> scribe:session-to-post-playbook": 1,
   "scribe:tech-tutorial -> abstract:hook-scope-guide": 2,
   "scribe:voice-extract -> scribe:voice-generate": 1,
-  "scribe:voice-extract-playbook -> parseltongue:python-async": 1,
-  "scribe:voice-extract-playbook -> sanctum:git-catchup": 1,
+  "scribe:voice-extract-playbook -> archetypes:architecture-paradigm-functional-core": 1,
+  "scribe:voice-extract-playbook -> imbue:graduated-implementation": 1,
   "scribe:voice-extract-playbook -> scribe:style-learn": 1,
-  "scribe:voice-generate -> parseltongue:python-async": 1,
   "scribe:voice-generate -> scribe:session-to-post": 2,
   "scribe:voice-generate-playbook -> scribe:style-learn": 2,
   "scribe:voice-generate-playbook -> scribe:voice-extract": 1,
   "scribe:voice-learn -> egregore:dismiss": 1,
   "scribe:voice-learn -> sanctum:version-updates": 1,
   "scribe:voice-learn -> scribe:session-to-post": 1,
-  "scribe:voice-learn-playbook -> sanctum:git-catchup": 1,
-  "scribe:voice-learn-playbook -> scribe:voice-generate-playbook": 1,
+  "scribe:voice-learn-playbook -> imbue:graduated-implementation": 2,
   "scribe:voice-learn-playbook -> spec-kit:speckit-checklist": 1,
   "scribe:voice-review -> attune:skill-library": 1,
   "scribe:voice-review -> sanctum:update-readme": 1,
@@ -5990,16 +5980,15 @@
   "tome:ideate -> attune:brainstorm": 2,
   "tome:ideate -> oracle:quality-bench": 1,
   "tome:research -> memory-palace:palace-sweep": 1,
-  "tome:research -> tome:research-session": 1,
   "tome:research-playbook -> conserve:bloat-sweep": 1,
   "tome:research-playbook -> memory-palace:palace-sweep": 1,
   "tome:research-playbook -> minister:initiative-pulse": 1,
+  "tome:research-session -> archetypes:architecture-paradigm-functional-core": 1,
   "tome:research-session -> memory-palace:palace": 1,
-  "tome:research-session -> parseltongue:python-async": 1,
-  "tome:synthesize -> tome:research": 2,
+  "tome:synthesize -> tome:research": 1,
   "tome:triz -> conjure:provider-sweep": 1,
   "tome:triz -> leyline:ticket-writing": 2,
-  "tome:web-search -> parseltongue:python-async": 1
+  "tome:web-search -> egregore:dismiss": 1
  },
  "item_hashes": {
   "abstract:aggregate-logs": "46def548e54ed43aeb43051513352aabb37266356a15a287b55bb8a5b6823664",
@@ -6010,7 +5999,7 @@
   "abstract:create-skill": "41047e88bb01a5a6fa93512bca49387c84bcd42dc77aaec11d0c37d331184f16",
   "abstract:escalation-governance": "09413a9dfd632a890fc8b8b78d21f3963cbb59988b304fd97fcde4c10cf701b5",
   "abstract:evaluate-skill": "fd31c25bbc928dc271a759d7ed1d1b614bd1e0feb024d55055f340d292ded71a",
-  "abstract:friction-detector": "3cabe4781d5ca549ca07e207bc94484509d3b6794ca6def2beb6ceff68328643",
+  "abstract:friction-detector": "58610b4efbaa6db8834e9202fe5e06b5da70993ce10da13dec2ba8094dab6be4",
   "abstract:hook-authoring": "3073e1b01432d8aa1a987f6b7673852012340a3fcd4abee3a7b76e1270845569",
   "abstract:hook-scope-guide": "fd666f247cf6bf9add25fe7fd0347c6365195ccfcaf0410b465043eb3ebb8b28",
   "abstract:hooks-eval": "f9e64062581aa814c7df8c236956ebd3c62b14a18848c55339f5c92fd77d04b0",
@@ -6025,11 +6014,15 @@
   "abstract:promote-discussions": "feab55765e5be16d209ce954cc3962d51bd58e904c7e8a8d91d0500a6f9d6e67",
   "abstract:rules-eval": "4e9fcd95eba1fbe20e0f3c3bb52c153a3f8e39ea9af11f79c2785b20708896a2",
   "abstract:rules-eval-playbook": "c50de7769166a0de56b845bafc48da226999b78c4760d6a574687fce50ea92c8",
+  "abstract:scaffolding-audit": "ef8075cf019563aa26d4eddca744c473d5722347739bd2ea1a9f8150d1259b50",
+  "abstract:self-improve": "8f0353c30e7b002a2256fc93bef66b80e834d898b3a1eee22c5d08c9f589783d",
+  "abstract:self-improve-playbook": "88386ce7e33a7da7ff310e580b1604a56da3949e140e502ee74c7b5a6e2903f7",
+  "abstract:self-improve-reflect": "d95e508717d1102669d201d2f176cdc63cbde2680af67bfe167e8c88a2cd9807",
   "abstract:skill-audit": "4f3de006f2184ce1dd34710dab198c3b0f440db2aedd29433cfc29dcebcd62b9",
-  "abstract:skill-authoring": "1138673d8da1d8d0c2687ed262e40b560ade6cc0fe8195ceb795f87f5bb5d5b4",
-  "abstract:skill-graph-audit": "e9a61fe387b01d1d08d93d800794f6396fdfa58c4d170c2d5d546899a84da60b",
+  "abstract:skill-authoring": "0d2b29f2e4ba41f656278ebab54a2b0d1c25c13b5660bbe4361a2b6f0dac370e",
+  "abstract:skill-graph-audit": "232c204c7c6b2272cd351d026a55160e6c4895b9fb2fefb66f2ec810ab4e9be1",
   "abstract:skills-eval": "c2c73ddcb89daa766ac19d1c58ff1e844420699f1597ab6e6af3cfccd76d20d1",
-  "abstract:skills-eval-playbook": "0c1c00c3e757fa33dea57111a4dcca5198cd81651d38fdc02a19c56947a37624",
+  "abstract:skills-eval-playbook": "e385f34c0d1defa8d85fa2887b64f0504099658d5af12bc47e0e88c4bfa4a42d",
   "abstract:subagent-testing": "8d2444e1234d3fc3795912e21c20c93bccb126b2344e2549970c08e884fe72fb",
   "abstract:test-skill": "1924eb9ccbe89c397d6ecd98a20765446cd813b45e472d7c9aad5579701407e4",
   "abstract:validate-hook": "e1bfe8bcaa67f9e4f9fec66735260556de3ccdd4e6eab10f141673bc8149a9a0",
@@ -6085,12 +6078,13 @@
   "cartograph:dependency-graph": "68a81c962c06d0a83e71a1067cfcc1748c4c45a574b02b81f2b6c29c482c53a6",
   "cartograph:visualize": "600384e9f799a1772d25dc4dd08169d8e2a85c0ef95c144878bb5af0d8dbc594",
   "cartograph:workflow-diagram": "a41939d4c6f2c05fd4f9721497431c1d93ca416aa38e09c522f5cc5c269e0360",
-  "conjure:agent-teams": "e66aa01a9cd3df618dfc168384f5889e03119e61f0648d34ada5cffcd6988f74",
+  "conjure:agent-teams": "e9acc4b2e0b6d264bd52317733030dc3b8329d03b3ab84b90f76fea6de2ebd5f",
+  "conjure:antigravity-delegation": "ca74b8d633a2afc34bdfb6436aab9e39c8abadd5849f1d77f6b993f8415e27d2",
   "conjure:codex-delegation": "72f02e5c6839cd0d147ff05fa4d19ea5f85859df156b5cbaf4116368da591c87",
-  "conjure:delegation-core": "8b13ba603265edd8fb97251fa1dcd31047856df1e3d95b5034610d3f01c3d149",
-  "conjure:gemini-delegation": "f6f1de7535d6354bb7f3f2008c9c284c6ecab621a113ea4cc06c18a26997c812",
+  "conjure:delegation-core": "b5715d7e65ee32c671e95b911b1c33ce1c8371ccb5cc1c91a46190dd95c344b0",
+  "conjure:gemini-delegation": "698226d8b763ab5cd626a7e94c22cda84df1b31955cbac36665d0eaf780370f3",
   "conjure:glimmer-delegation": "39523f4dcbd4e691f49a0be2832c1c421d34508e6a76b01166a14419d166117e",
-  "conjure:glm-delegation": "2575479dc84b26766113ce7a519fe3feb21b6f68d79f99822afea4a931198b57",
+  "conjure:glm-delegation": "bd7974fe91cc64b10fad1d9dec2358160e3fa058288c31f2b0ce1f5299545506",
   "conjure:minimax-delegation": "0f22ebf098dc64d7e88c9840e41d3ef5de438d48dc863303dfad4a366a2b1bcb",
   "conjure:muse-delegation": "2d2a92ae11d7e7a97a005e734aa6aa72bd503f98b45c8636909671d29d16febb",
   "conjure:opencode-delegation": "0204ee32723a1dabb4b6e5b0e2f085b187166202760853d3069155c4622917f9",
@@ -6106,13 +6100,13 @@
   "conserve:code-quality-principles": "0764565ae5f398241119fe0fc6d7a646dddc6e0a76dbd366e0566d808f950c57",
   "conserve:context-optimization": "6164b1ceb45ff438c6223130c39e974c151cabc777ad41781569c6c7648fdb59",
   "conserve:cpu-gpu-performance": "e7f335c65f6c3d238ced4357a0b53ea62f7ffafe03c7780991cf3eaca693b2db",
-  "conserve:decisive-action": "4745d1f43af85f0cbe7cea3ec53d9c56891ee308dd8517e6dfca84fe9be9d9d7",
+  "conserve:decisive-action": "69f2abb55a7d1f712167f258944600f5ac4dcef45dab9d1d77a8521923fcb65b",
   "conserve:elegant-code": "f4dc5ae79ddfba1b6c550da1c8859b00b54799adca9eaed9cda0c1b0924126bd",
   "conserve:elegant-code-review": "840e7077686541a3512e260f2b3a6e825fe9cf4add7a4e84796c601748ad6dfe",
   "conserve:filter-log": "c96d15dda9850d4e2606555d3d0ce37fcf1cf4b7fd78fe22140c8b95f68b40d8",
   "conserve:mcp-code-execution": "c891c2f2457ee9853a437f4588df2eb52f137458720454429d2228a78bf28669",
   "conserve:optimize-context": "c8c470aaf669d7e2d2d732b3c48f44e4379193a92985b12cbebd523608c4e685",
-  "conserve:response-compression": "872e7fd9aa8c7df1b0ed9aa41c26a7a8647eb86efb24f5d966d8fe18ec9f5788",
+  "conserve:response-compression": "cd59bf4105c972562b5a2baca554cc85d38362ce9199a93e666ea4318f02042c",
   "conserve:token-conservation": "0bc2d6b0ade084d52510f320e45a56a7397144c27aa6f2c7bae495533083033b",
   "conserve:unbloat": "d25c31d703ea8c1d4fdb1828d8cd2f490d898838dab3f2bc76b1b9a85e2b955d",
   "egregore:dismiss": "f9229dfe8a1864ee5a1b27aeafbeaea0c2f56b401ff69da5363a831abf2ec758",
@@ -6133,7 +6127,7 @@
   "gauntlet:gauntlet-extract": "09460021ec76252e7ed45ccf88962d24f2f7f65ae67319034d81f6f376205ebb",
   "gauntlet:gauntlet-graph": "0a4d65ae1f46083e1420e5a3404e8f34b653b2c93be450a02bff1d6b88b87ee6",
   "gauntlet:gauntlet-onboard": "abdc89255ce6ad7b7e82848b51573ec47d65faa857f3c71b294de93123caae3a",
-  "gauntlet:gauntlet-progress": "adb830f1c02a862d80eac0179a68a71cb58ba141d025082db6f60ff569cfb943",
+  "gauntlet:gauntlet-progress": "593bc71cf76e02acc6021442b5ec6e7c2bc761f95e016f8d90d1419dadb35921",
   "gauntlet:graph-build": "a5af68dca869d20b745dcd9ca67c1ac0e7e4379c6520398ed3193c6288bec19d",
   "gauntlet:graph-search": "56846bf40662df2f9a17b1b8b8c318c929f6638847fc2b7c4b2cd296f6f74bcb",
   "gauntlet:knowledge-extract": "866f945092afee2d51cf86ca9755f9907aa4efd22d0327c3011f666761f4b3be",
@@ -6149,19 +6143,19 @@
   "hookify:rule-catalog": "b6c56fd273dac0d3abdd5ff3aa0199ba5fe03e23a8b7eb4a05fea63f4331a1b7",
   "hookify:rule-sweep": "6c5450cb2e01f6eec74ac512ebb20ac63644ca45ce29b7fb5dc38a9288428b39",
   "hookify:writing-rules": "33f14e04e60c4349de8b231adf94e27c00ce909f10b19454ea105a7cb51fda1b",
-  "imbue:assisted-mastery": "0b56676d25ecbba085eb39a3572ec23f8a55c5cecb9232b71fed821f5d64606f",
+  "imbue:assisted-mastery": "8b5f689f373ccab3fd2f8b11ba5146739dd3283322359d2c60455ceb9f3faa7e",
   "imbue:catchup": "ac9200a637fc3ad144951e84316158ad6e7dc7e5763d08a324b029c8ea576625",
   "imbue:catchup-playbook": "aef1b7fad2ed93a9b547bb50768b732d9ed01d0bf6bf080d61662273c108d07f",
   "imbue:dependency-verification": "b30b9d2314e698944649189d21a725578eb1c457a218dce37608bfba9fda10fc",
   "imbue:diff-analysis": "d493899398f563ccefab900c8e457710ebe07f92b9ba95b15b9af083adf60097",
   "imbue:evidence-sweep": "8fa34d78e53e6203ceb6d29e2c114f2a5d530b1f1d40e62089a75491de1b675d",
   "imbue:feature-review": "ff2b76282f113b685c6a8b2f9d1759ef1a3af30ed11cb163cde2c068a099d47b",
-  "imbue:graduated-implementation": "9d60c9589812ae0d12c86abb0c4ce3c4067461321341f316fd17c803fe1a1096",
+  "imbue:graduated-implementation": "b2d760b7b9461e748078d2b090e07ad4920b24dd13b898eba7b684a30cb31db7",
   "imbue:justify": "50b89f692a36cdbaa4e248bbe472e98386bac79f826c440cdd7c549e09db972d",
   "imbue:justify-playbook": "9fe5006f2a098d759a49dca6aab9b7acedbfa78b4df7b36214a897c3cb7405fe",
   "imbue:karpathy-check": "f10270e8adfa9fac76e257a56b32cfc75d52eb0ea0cc3c10b971ddf571556206",
   "imbue:karpathy-principles": "fef2bcb390c6289a61d5d5e54412c745d9702b6dbffb87750a3d8f612f1c35c7",
-  "imbue:latent-space-engineering": "6be3d75868ed9113340a5dbea454c8064c0a00fcbefebafb1fbd4586b3e0844d",
+  "imbue:latent-space-engineering": "0489042f8c36ca6b61b0bfedee15276573211d36c6b435f16c4fdec1c9f64e6b",
   "imbue:proof-of-work": "fcc2d695d042fb00ccbadf82fcad2622f6796f7991deaaffc4fdb75ec3df0000",
   "imbue:review-core": "7d09692c81fa8d277877d7016b2d8a6278f8a1b78c96e6784d6fe7c7022f1a15",
   "imbue:rigorous-reasoning": "45c4fa27a29622418c601cd157fb3fefafdc0cfb922ee56149036f486f83fce6",
@@ -6177,13 +6171,13 @@
   "leyline:damage-control": "5955e215dce46f67df2c6655d237f833e2bbe3a5189f163974bcad92292c2456",
   "leyline:decision-journal": "fcdf646d6e4b0f213af070b51235c0f095cbb5090c7ce280f9b6d543668330b5",
   "leyline:document-conversion": "84534ad3297e1a976992212a20e765ccfd134e8d3c7a0ea39b375b57f8d1610e",
-  "leyline:error-patterns": "1636f7977c699429976563833e2c00de24dd20fcdc77af4cd579c51343d76ecc",
-  "leyline:evaluation-framework": "bf163f916cd5969112ebb3d56c34cd2261e6319a1a594f957a3e0f32bdf966bd",
+  "leyline:error-patterns": "1effee8d0ab3ea8db814d70069535b20a8372ee2cf9e20d9e96d1b74a728ec29",
+  "leyline:evaluation-framework": "6d50f707b4304b9fd096566f26137324bd67921452afe6fe0e92b5de7ddd3c66",
   "leyline:git-platform": "5e4bdcb14fe730d97516c140a2e65e292d6defd43646bcd673d621c9dc93ec78",
   "leyline:loop-optimization": "a789c7805cfbefc4867a240744d7ecf4a480deb107c2f2d4a7096d639baa1eac",
   "leyline:markdown-formatting": "3c9a6fc8e21eb13fdab63aa10189c59e0c355fca5992eb1b171766f8fa49033a",
   "leyline:plugin-health": "a23467fd097c766de6c14c6a31f048732fe6b05504d68e71c5565ee276a91b11",
-  "leyline:progressive-loading": "40ce2222c6f681ef966e7f7faa17c9a795b802589ec4db487aef58c3c2555b7f",
+  "leyline:progressive-loading": "16c6303717028e370028049c71217b4fc5e6788a2b37a16fffa6ebc394ca6fc7",
   "leyline:risk-classification": "505644da835869512e125650c0fc9abbfe762e63cdbb6eaebf7c8e728ea7b860",
   "leyline:sem-integration": "8687d73c1878e501d367f0bd78939b44a637513f9319ab5f39638cea536089c2",
   "leyline:service-registry": "afc1bfeadfa8dcdeeaba3171c43fb1800732a50d7aa10047153e2836439aefd3",
@@ -6207,7 +6201,6 @@
   "memory-palace:review-room": "7691c1bbab056d6be4891f648bc393e725a85f780ac2684654b6b0a3c690b225",
   "memory-palace:session-handoff": "0f6006d6e9df5933746b0173c132ff424d13f250bebd37413db5aa626fad4dbe",
   "memory-palace:session-palace-builder": "c9fa813e1c5669d8f743d998de752e17c088324cd8142369a477a0140fefcfed",
-  "memory-palace:skill-logs": "cea582dc4cd9a3dd85828de0ec18f0bc076b1dddaa9608838ac29c0a9782967b",
   "minister:create-issue": "8873249e1009b9aba0655274460f98c2b788dc2d1000fd132d664e189dc72208",
   "minister:dora-metrics": "9646df9419de25b91166d33ac2e4324d24d7f22678b0715a59cab04ec4131c78",
   "minister:github-initiative-pulse": "33f736ef2c8be3f433726a8200447693f4b029cccb6f50dbac94eb896036012b",
@@ -6218,8 +6211,8 @@
   "oracle:setup": "ad167613d10d70bc686f3c5abb974e3fb5ee571dd2f4f62af70b4aea520cc885",
   "parseltongue:analyze-tests": "d443758e007425ea2aa5724372bac7f0a74c654ba903aa8692878be64f858e50",
   "parseltongue:check-async": "e28b825c5a3c548b0d2dc23fdec2c4be1bbdf94447bee97f514f79293ce0e68d",
-  "parseltongue:python-async": "968e3fe71b4df28fcc1ad233d5201146d8aa1b6ed9b5768be0c0a8b003cf7529",
-  "parseltongue:python-packaging": "e40c3d618ca9c0d7ff3f178557b57132886658ce175c948c513550e399f4e2e2",
+  "parseltongue:python-async": "d3e4ba67e03bd26b7d66b42ffa9964895559334ad1eb61f865cdc3b78c84e031",
+  "parseltongue:python-packaging": "33474734d3298232622ab5a44c1063ee1ba455ef2ff83e27048f7b20c7669d4f",
   "parseltongue:python-performance": "93bfae7dfa82fe410b311ccc511decdfefd071485d4e8df1a1d182c9371a0a37",
   "parseltongue:python-sweep": "a32ff10d48798ba00ae90e54a73d6f058f3b6af0d3364af5d5dc10ceb6bf6ee3",
   "parseltongue:python-testing": "ee90a31fa2710f7c22f23a12280abebd09d87e28e7cd291d7bd61efe11f3ab7a",
@@ -6241,6 +6234,8 @@
   "pensive:parity-sweep": "38e8c08a1082a55bafa7b143e7be3956d24c12485ed501027068900b63db4a91",
   "pensive:performance-review": "c226890fb3341902374f4f2a3fc501706d0758d41ce3d79714a32e7014dc557c",
   "pensive:performance-review-playbook": "645e1ae0a57866cd7f2013a349dfdd02506630712409a5ffd763c3429619fcdd",
+  "pensive:red-team-review": "1c64d1bd7a8be76dcb11700ce4a9401cab0263a12d288f1be702a21d4be7c0e3",
+  "pensive:red-team-review-playbook": "1defface32038672c36e0fe1ccdb3a68ad79a56580f110cac22d0c4e135ba047",
   "pensive:refine-code": "63bc7b4817ed61e16d23a1664fac23d18b78884595140fb5ff6bb4311097a016",
   "pensive:rust-review": "19abd32909600e0f9e4851f03e32e36f8327665c01c8602c0593e22ebdc9cefd",
   "pensive:rust-review-playbook": "b1e8755ff73d7e00bd4cc83fe905a6bd7506e545327c05243ba5581fde37e5c5",
@@ -6254,9 +6249,9 @@
   "pensive:unified-review": "a4e6003d0915702574c0e837f7942be56b48fa54feccb397e2f60aa8e80d7e04",
   "pensive:unified-review-playbook": "620372eb648189f25b7b8ed1195cc1742ab9da9687deb90b70d5ff91d0b3c71f",
   "phantom:computer-control": "fbbff95211017624da25dc5c90b4de884b6a48608dd2194ce1c14058f5279512",
-  "phantom:control-desktop": "ac678794bbb234574ef735fa3ea8c62267b8f6b7d9e5ce84df59f407c5558e36",
+  "phantom:control-desktop": "bbcf36aedc81768feaf4247b179d26f70a854b1ab5afe4f04ef75db20c3c3d08",
   "phantom:surface-check": "2c4d4289d6daa5f0f1b68f7a5095722b971a4025d660a195f72e4222962a9c48",
-  "sanctum:acp": "efa8afffbb361658b7ca76acbc3307faa28e5905cb793641b4c4937e2bd12f7b",
+  "sanctum:acp": "e5c14ff76007742ede805ffe185274abafa145494cf93e03bee38d53a50ca79a",
   "sanctum:commit-messages": "62e65712645fb2ff1f51bd9a96ddae647525874936ea079750a3075c820f8d32",
   "sanctum:commit-msg": "a0aa9a3aa47af55de9899f6b1d6c16e12cf51e8a5e2513e8f3df858b2f9de291",
   "sanctum:create-tag": "0bcf81a79bd22f4751bdb8db917575cafb03acef453f0e97a8bff39103959a07",
@@ -6303,7 +6298,7 @@
   "scribe:session-replay": "a5eb28115ebde80a94b3db898c0e2568b332fe4dea8368fb1771d796f6be450e",
   "scribe:session-replay-playbook": "b92e4699f50577a34c0252a446d5648791f95c07972f1ddb94ba0e790e019e46",
   "scribe:session-to-post": "2995812b0b1c77a9399a5eb5731b1701b567186ed6b48a37678600e859e265bb",
-  "scribe:session-to-post-playbook": "a5de624e901b71cd872c7100efe0ce12d7edd59955ee862cc987687979ea7dd8",
+  "scribe:session-to-post-playbook": "a4cda24320172aa6cfe9182a8c28b826f162b279909cbc95a236e4a3f47f071b",
   "scribe:simplified-technical-english": "d44734b428afa099f6ce7b67c26f45875d3c682394c2fe2d21ded6137b78a7e5",
   "scribe:slop-detector": "88e6988dcbbc2eb66875d6b2b926efcd0965532871ddf1da52bed054ad9e50d0",
   "scribe:style-learn": "693e1c81a0d7919f4cbf24ef0f8654483bc82a74bf6b1a7fdc7495bfa6de9ccb",
@@ -6348,29 +6343,29 @@
   "tome:export-playbook": "add5c9164a7d877947354a2f844c0a091d514627e41f33254c328727b09ddde6",
   "tome:ideate": "1c792db609554547108f2f728838b8e8245d576b4e67a76b083d19b0170c8461",
   "tome:papers": "a2facac99590a93d55eceb8fcdee5d9ae031e7a90e90822287b41062fbb371b9",
-  "tome:research": "56270596b01bee73ac19492cdf2319ff5f7dd130793a0558eb6dcd92a670a2c1",
+  "tome:research": "c6b5d06db786e1bbf6a681d1687076b2a8bc0befec728f2292520b17c5815bab",
   "tome:research-playbook": "4c29d68624e1773575a493b6fdac1087a5cabca967afa27fecadeca783e74431",
   "tome:research-session": "13a05715619ee7b02afe572e6ea539647e9c179f40be1efcbb733c3af56bb574",
   "tome:synthesize": "839570fea558a4a2c098a11f3b8d3794a4dfece3c115624ad8eed1a2f5909bb7",
   "tome:triz": "aae83d3a9488c573e82df9f7b1eb80b33ae924c3833d30ceeddab9060cf80976",
   "tome:web-search": "86db435e94efee4af760b059e077321abd1c6d183d277ea777d40fe88654a763"
  },
- "mrr": 0.462893,
+ "mrr": 0.474968,
  "neighbors": {
   "abstract:aggregate-logs": [
    "abstract:improve-skills",
    "abstract:evaluate-skill",
-   "abstract:skill-audit"
+   "abstract:scaffolding-audit"
   ],
   "abstract:analyze-skill": [
    "abstract:aggregate-logs",
    "abstract:modular-skills",
-   "abstract:skill-audit"
+   "abstract:scaffolding-audit"
   ],
   "abstract:context-report": [
+   "abstract:scaffolding-audit",
    "conjure:provider-setup",
-   "conserve:token-conservation",
-   "leyline:plugin-health"
+   "conserve:token-conservation"
   ],
   "abstract:create-command": [
    "leyline:plugin-health",
@@ -6383,14 +6378,14 @@
    "abstract:hook-authoring"
   ],
   "abstract:create-skill": [
-   "parseltongue:python-async",
    "abstract:evaluate-skill",
-   "abstract:hooks-eval"
+   "abstract:hooks-eval",
+   "abstract:skill-audit"
   ],
   "abstract:escalation-governance": [
    "abstract:evaluate-skill",
    "abstract:promote-discussions",
-   "abstract:skill-audit"
+   "abstract:self-improve"
   ],
   "abstract:evaluate-skill": [
    "abstract:skill-audit",
@@ -6398,19 +6393,19 @@
    "memory-palace:palace-sweep"
   ],
   "abstract:friction-detector": [
-   "parseltongue:python-async",
    "pensive:unified-review",
+   "abstract:self-improve",
    "cartograph:call-chain"
   ],
   "abstract:hook-authoring": [
-   "hookify:rule-sweep",
    "abstract:hook-scope-guide",
-   "egregore:gate-audit"
+   "egregore:gate-audit",
+   "herald:judge-panel"
   ],
   "abstract:hook-scope-guide": [
-   "abstract:skill-audit",
    "leyline:plugin-health",
-   "minister:initiative-pulse"
+   "oracle:quality-bench",
+   "sanctum:update-plugins"
   ],
   "abstract:hooks-eval": [
    "abstract:hook-scope-guide",
@@ -6453,19 +6448,19 @@
    "conjure:provider-sweep"
   ],
   "abstract:plugin-review-playbook": [
-   "leyline:plugin-health",
    "abstract:skill-audit",
-   "hookify:rule-sweep"
+   "hookify:rule-sweep",
+   "leyline:plugin-health"
   ],
   "abstract:promote-discussions": [
    "abstract:aggregate-logs",
-   "abstract:skill-audit",
-   "archetypes:architecture-paradigm-functional-core"
+   "abstract:self-improve-playbook",
+   "abstract:self-improve-reflect"
   ],
   "abstract:rules-eval": [
    "abstract:skill-audit",
-   "attune:blueprint",
-   "conjure:provider-sweep"
+   "conjure:provider-sweep",
+   "abstract:rules-eval-playbook"
   ],
   "abstract:rules-eval-playbook": [
    "abstract:rules-eval",
@@ -6478,24 +6473,24 @@
    "abstract:methodology-curator"
   ],
   "abstract:skill-authoring": [
+   "abstract:skill-audit",
    "egregore:gate-audit",
-   "hookify:rule-sweep",
-   "abstract:modular-skills"
+   "hookify:rule-sweep"
   ],
   "abstract:skill-graph-audit": [
    "conserve:bloat-sweep",
    "oracle:quality-bench",
-   "abstract:skill-audit"
+   "abstract:scaffolding-audit"
   ],
   "abstract:skills-eval": [
+   "oracle:quality-bench",
    "abstract:aggregate-logs",
-   "abstract:analyze-skill",
-   "abstract:evaluate-skill"
+   "abstract:analyze-skill"
   ],
   "abstract:skills-eval-playbook": [
+   "abstract:scaffolding-audit",
    "abstract:aggregate-logs",
-   "abstract:improve-skills",
-   "abstract:metacognitive-self-mod"
+   "abstract:improve-skills"
   ],
   "abstract:subagent-testing": [
    "abstract:analyze-skill",
@@ -6509,8 +6504,8 @@
   ],
   "abstract:validate-hook": [
    "abstract:hooks-eval",
-   "abstract:skill-audit",
-   "attune:precommit-setup"
+   "abstract:self-improve-reflect",
+   "abstract:skill-audit"
   ],
   "abstract:validate-plugin": [
    "leyline:plugin-health",
@@ -6519,13 +6514,13 @@
   ],
   "archetypes:architecture-paradigm-client-server": [
    "sanctum:version-updates",
-   "gauntlet:knowledge-extract",
-   "phantom:control-desktop"
+   "phantom:control-desktop",
+   "gauntlet:knowledge-extract"
   ],
   "archetypes:architecture-paradigm-cqrs-es": [
    "abstract:validate-plugin",
    "gauntlet:gauntlet-extract",
-   "memory-palace:palace-sweep"
+   "parseltongue:python-async"
   ],
   "archetypes:architecture-paradigm-domain-driven": [
    "attune:arch-init",
@@ -6538,9 +6533,9 @@
    "attune:mission-orchestrator"
   ],
   "archetypes:architecture-paradigm-functional-core": [
-   "parseltongue:python-async",
    "pensive:unified-review",
-   "archetypes:architecture-paradigm-domain-driven"
+   "archetypes:architecture-paradigm-domain-driven",
+   "sanctum:validate-pr"
   ],
   "archetypes:architecture-paradigm-hexagonal": [
    "archetypes:architecture-paradigm-functional-core",
@@ -6550,12 +6545,12 @@
   "archetypes:architecture-paradigm-layered": [
    "archetypes:architecture-paradigm-domain-driven",
    "archetypes:architecture-paradigm-functional-core",
-   "abstract:hooks-eval"
+   "sanctum:acp"
   ],
   "archetypes:architecture-paradigm-microkernel": [
    "archetypes:architecture-paradigm-functional-core",
    "egregore:gate-audit",
-   "archetypes:paradigm-panel"
+   "abstract:self-improve-playbook"
   ],
   "archetypes:architecture-paradigm-microservices": [
    "archetypes:architecture-paradigm-client-server",
@@ -6563,19 +6558,19 @@
    "archetypes:architecture-paradigm-modular-monolith"
   ],
   "archetypes:architecture-paradigm-modular-monolith": [
+   "abstract:self-improve-playbook",
    "archetypes:architecture-paradigm-domain-driven",
-   "archetypes:architecture-paradigm-functional-core",
-   "cartograph:architecture-diagram"
+   "archetypes:architecture-paradigm-functional-core"
   ],
   "archetypes:architecture-paradigm-pipeline": [
    "archetypes:architecture-paradigm-functional-core",
    "conserve:unbloat",
-   "parseltongue:python-async"
+   "pensive:parity-sweep"
   ],
   "archetypes:architecture-paradigm-serverless": [
    "leyline:service-registry",
    "sanctum:stack-push",
-   "parseltongue:python-async"
+   "cartograph:call-chain"
   ],
   "archetypes:architecture-paradigm-service-based": [
    "abstract:analyze-skill",
@@ -6594,8 +6589,8 @@
   ],
   "archetypes:paradigm-panel": [
    "oracle:quality-bench",
-   "parseltongue:python-async",
-   "spec-kit:speckit-checklist"
+   "spec-kit:speckit-checklist",
+   "memory-palace:palace-sweep"
   ],
   "attune:arch-init": [
    "archetypes:paradigm-panel",
@@ -6619,8 +6614,8 @@
   ],
   "attune:dorodango": [
    "abstract:skill-audit",
-   "cartograph:atlas",
-   "conjure:provider-sweep"
+   "archetypes:architecture-paradigm-functional-core",
+   "cartograph:atlas"
   ],
   "attune:execute": [
    "spec-kit:speckit-converge",
@@ -6628,8 +6623,8 @@
    "attune:blueprint"
   ],
   "attune:makefile-generation": [
-   "parseltongue:analyze-tests",
    "parseltongue:python-packaging",
+   "parseltongue:analyze-tests",
    "parseltongue:python-sweep"
   ],
   "attune:mission": [
@@ -6649,8 +6644,8 @@
   ],
   "attune:project-brainstorming": [
    "archetypes:paradigm-panel",
-   "spec-kit:spec-review",
-   "egregore:gate-audit"
+   "egregore:gate-audit",
+   "gauntlet:knowledge-extract"
   ],
   "attune:project-execution": [
    "spec-kit:task-planning",
@@ -6679,8 +6674,8 @@
   ],
   "attune:skill-library": [
    "attune:skill-library-mission",
-   "abstract:skill-audit",
-   "attune:skill-library-session"
+   "attune:skill-library-session",
+   "abstract:skill-audit"
   ],
   "attune:skill-library-mission": [
    "attune:skill-library-session",
@@ -6724,13 +6719,13 @@
   ],
   "attune:workflow-setup": [
    "attune:project-init-playbook",
-   "sanctum:stack-push",
-   "sanctum:update-ci"
+   "sanctum:acp",
+   "sanctum:stack-push"
   ],
   "cartograph:architecture-diagram": [
    "abstract:skill-audit",
-   "attune:skill-library",
-   "attune:validate"
+   "attune:blueprint",
+   "attune:skill-library"
   ],
   "cartograph:atlas": [
    "minister:initiative-pulse",
@@ -6739,8 +6734,8 @@
   ],
   "cartograph:call-chain": [
    "attune:mission-orchestrator",
-   "conjure:provider-sweep",
-   "egregore:gate-audit"
+   "egregore:gate-audit",
+   "hookify:rule-sweep"
   ],
   "cartograph:class-diagram": [
    "memory-palace:palace-sweep",
@@ -6753,13 +6748,13 @@
    "memory-palace:palace-sweep"
   ],
   "cartograph:data-flow": [
-   "archetypes:paradigm-panel",
    "attune:skill-library",
-   "cartograph:call-chain"
+   "cartograph:call-chain",
+   "cartograph:class-diagram"
   ],
   "cartograph:dependency-graph": [
    "conjure:provider-setup",
-   "parseltongue:python-async",
+   "archetypes:architecture-paradigm-functional-core",
    "cartograph:atlas"
   ],
   "cartograph:visualize": [
@@ -6778,14 +6773,14 @@
    "abstract:skill-audit"
   ],
   "conjure:codex-delegation": [
-   "phantom:control-desktop",
    "egregore:gate-audit",
-   "scribe:session-replay"
+   "scribe:session-replay",
+   "pensive:unified-review"
   ],
   "conjure:delegation-core": [
-   "parseltongue:python-async",
    "conjure:provider-setup",
-   "conjure:provider-sweep"
+   "conjure:provider-sweep",
+   "archetypes:architecture-paradigm-cqrs-es"
   ],
   "conjure:gemini-delegation": [
    "hookify:rule-sweep",
@@ -6798,9 +6793,9 @@
    "cartograph:call-chain"
   ],
   "conjure:glm-delegation": [
-   "parseltongue:python-async",
    "conjure:provider-sweep",
-   "phantom:control-desktop"
+   "phantom:surface-check",
+   "spec-kit:spec-review"
   ],
   "conjure:minimax-delegation": [
    "conserve:filter-log",
@@ -6809,13 +6804,13 @@
   ],
   "conjure:muse-delegation": [
    "oracle:quality-bench",
-   "conserve:agent-expenditure",
-   "parseltongue:python-async"
+   "scry:capture-set",
+   "abstract:self-improve-reflect"
   ],
   "conjure:opencode-delegation": [
+   "archetypes:architecture-paradigm-functional-core",
    "conjure:provider-sweep",
-   "parseltongue:python-async",
-   "archetypes:architecture-paradigm-domain-driven"
+   "abstract:self-improve"
   ],
   "conjure:provider-setup": [
    "abstract:create-command",
@@ -6823,19 +6818,19 @@
    "abstract:modular-skills"
   ],
   "conjure:provider-sweep": [
+   "abstract:self-improve-playbook",
    "archetypes:architecture-paradigm-functional-core",
-   "archetypes:architecture-paradigms",
-   "archetypes:paradigm-panel"
+   "archetypes:architecture-paradigms"
   ],
   "conjure:qwen-delegation": [
-   "parseltongue:python-async",
    "conjure:delegation-core",
+   "archetypes:architecture-paradigm-functional-core",
    "hookify:rule-sweep"
   ],
   "conserve:agent-expenditure": [
    "attune:skill-library",
-   "conjure:agent-teams",
-   "conserve:bloat-sweep"
+   "conserve:bloat-sweep",
+   "egregore:gate-audit"
   ],
   "conserve:ai-hygiene-audit": [
    "conserve:bloat-scan",
@@ -6843,9 +6838,9 @@
    "sanctum:git-catchup"
   ],
   "conserve:bloat-detector": [
+   "abstract:self-improve-reflect",
    "abstract:skill-audit",
-   "conserve:unbloat",
-   "hookify:rule-sweep"
+   "conserve:unbloat"
   ],
   "conserve:bloat-scan": [
    "abstract:skill-audit",
@@ -6859,8 +6854,8 @@
   ],
   "conserve:clear-context": [
    "attune:project-execution",
-   "parseltongue:python-async",
-   "spec-kit:speckit-converge"
+   "spec-kit:speckit-converge",
+   "spec-kit:speckit-implement"
   ],
   "conserve:code-quality-principles": [
    "sanctum:git-catchup",
@@ -6873,19 +6868,19 @@
    "conserve:token-conservation"
   ],
   "conserve:cpu-gpu-performance": [
-   "parseltongue:python-async",
    "archetypes:architecture-paradigm-functional-core",
-   "imbue:evidence-sweep"
+   "imbue:evidence-sweep",
+   "leyline:plugin-health"
   ],
   "conserve:decisive-action": [
    "imbue:graduated-implementation",
    "archetypes:architecture-paradigm-functional-core",
-   "hookify:rule-sweep"
+   "conjure:provider-sweep"
   ],
   "conserve:elegant-code": [
+   "abstract:self-improve-reflect",
    "abstract:skill-audit",
-   "archetypes:architecture-paradigm-functional-core",
-   "archetypes:architecture-paradigms"
+   "archetypes:architecture-paradigm-functional-core"
   ],
   "conserve:elegant-code-review": [
    "conjure:provider-sweep",
@@ -6898,29 +6893,29 @@
    "pensive:full-review"
   ],
   "conserve:mcp-code-execution": [
-   "parseltongue:python-async",
    "pensive:unified-review",
-   "cartograph:call-chain"
+   "cartograph:call-chain",
+   "archetypes:architecture-paradigm-functional-core"
   ],
   "conserve:optimize-context": [
    "oracle:quality-bench",
    "tome:cite",
-   "archetypes:architecture-paradigm-functional-core"
+   "abstract:scaffolding-audit"
   ],
   "conserve:response-compression": [
-   "pensive:unified-review",
    "phantom:surface-check",
-   "cartograph:call-chain"
+   "abstract:promote-discussions",
+   "abstract:skill-audit"
   ],
   "conserve:token-conservation": [
-   "parseltongue:python-async",
    "abstract:promote-discussions",
+   "abstract:self-improve-reflect",
    "abstract:skill-audit"
   ],
   "conserve:unbloat": [
    "conserve:bloat-sweep",
-   "minister:initiative-pulse",
-   "abstract:aggregate-logs"
+   "abstract:aggregate-logs",
+   "abstract:self-improve"
   ],
   "egregore:dismiss": [
    "conjure:provider-sweep",
@@ -6928,9 +6923,9 @@
    "egregore:summon-playbook"
   ],
   "egregore:gate-audit": [
-   "parseltongue:run-profiler",
    "pensive:parity-sweep",
-   "hookify:rule-sweep"
+   "hookify:rule-sweep",
+   "imbue:evidence-sweep"
   ],
   "egregore:install-watchdog": [
    "egregore:install-watchdog-playbook",
@@ -6948,14 +6943,14 @@
    "hookify:rule-sweep"
   ],
   "egregore:status": [
+   "abstract:self-improve-reflect",
    "abstract:skill-audit",
-   "archetypes:architecture-paradigm-functional-core",
-   "archetypes:paradigm-panel"
+   "archetypes:architecture-paradigm-functional-core"
   ],
   "egregore:summon": [
+   "abstract:self-improve-reflect",
    "gauntlet:knowledge-extract",
-   "hookify:rule-sweep",
-   "abstract:promote-discussions"
+   "hookify:rule-sweep"
   ],
   "egregore:summon-playbook": [
    "egregore:summon",
@@ -6968,9 +6963,9 @@
    "egregore:install-watchdog"
   ],
   "egregore:uninstall-watchdog-playbook": [
-   "conjure:provider-sweep",
    "egregore:install-watchdog-playbook",
-   "leyline:plugin-health"
+   "abstract:self-improve",
+   "abstract:self-improve-reflect"
   ],
   "gauntlet:challenge": [
    "gauntlet:extract",
@@ -7010,12 +7005,12 @@
   "gauntlet:gauntlet-onboard": [
    "egregore:uninstall-watchdog",
    "gauntlet:gauntlet-extract",
-   "imbue:graduated-implementation"
+   "abstract:self-improve"
   ],
   "gauntlet:gauntlet-progress": [
+   "archetypes:architecture-paradigm-functional-core",
    "cartograph:atlas",
-   "conjure:provider-sweep",
-   "leyline:service-registry"
+   "conjure:provider-sweep"
   ],
   "gauntlet:graph-build": [
    "gauntlet:gauntlet-graph",
@@ -7054,8 +7049,8 @@
   ],
   "hookify:from-hook": [
    "hookify:writing-rules",
-   "parseltongue:python-async",
-   "hookify:rule-sweep"
+   "hookify:rule-sweep",
+   "parseltongue:python-sweep"
   ],
   "hookify:help": [
    "abstract:create-skill",
@@ -7063,9 +7058,9 @@
    "abstract:improve-skills"
   ],
   "hookify:hookify": [
-   "abstract:rules-eval",
-   "abstract:rules-eval-playbook",
-   "abstract:skill-audit"
+   "abstract:create-skill",
+   "abstract:hook-authoring",
+   "abstract:rules-eval"
   ],
   "hookify:install": [
    "abstract:create-skill",
@@ -7078,9 +7073,9 @@
    "archetypes:architecture-paradigm-domain-driven"
   ],
   "hookify:rule-catalog": [
-   "archetypes:architecture-paradigm-domain-driven",
    "archetypes:architecture-paradigm-functional-core",
-   "parseltongue:python-async"
+   "abstract:promote-discussions",
+   "archetypes:architecture-paradigm-domain-driven"
   ],
   "hookify:rule-sweep": [
    "leyline:plugin-health",
@@ -7089,13 +7084,13 @@
   ],
   "hookify:writing-rules": [
    "hookify:rule-sweep",
-   "scribe:session-replay-playbook",
-   "archetypes:paradigm-panel"
+   "scribe:session-replay",
+   "scribe:session-replay-playbook"
   ],
   "imbue:assisted-mastery": [
-   "parseltongue:python-async",
-   "abstract:analyze-skill",
-   "abstract:create-command"
+   "abstract:create-hook",
+   "abstract:hook-authoring",
+   "archetypes:architecture-paradigm-functional-core"
   ],
   "imbue:catchup": [
    "minister:initiative-pulse",
@@ -7105,7 +7100,7 @@
   "imbue:catchup-playbook": [
    "archetypes:architecture-paradigm-functional-core",
    "hookify:rule-sweep",
-   "parseltongue:python-async"
+   "parseltongue:python-sweep"
   ],
   "imbue:dependency-verification": [
    "abstract:promote-discussions",
@@ -7128,9 +7123,9 @@
    "archetypes:paradigm-panel"
   ],
   "imbue:graduated-implementation": [
+   "abstract:self-improve-playbook",
    "archetypes:architecture-paradigm-functional-core",
-   "parseltongue:python-async",
-   "pensive:unified-review"
+   "leyline:authentication-patterns"
   ],
   "imbue:justify": [
    "archetypes:architecture-paradigm-functional-core",
@@ -7143,29 +7138,29 @@
    "conserve:token-conservation"
   ],
   "imbue:karpathy-check": [
-   "abstract:skill-audit",
-   "archetypes:architecture-paradigm-domain-driven",
-   "archetypes:architecture-paradigm-functional-core"
+   "abstract:self-improve-playbook",
+   "abstract:self-improve-reflect",
+   "abstract:skill-audit"
   ],
   "imbue:karpathy-principles": [
    "pensive:unified-review",
-   "abstract:skill-audit",
-   "archetypes:paradigm-panel"
+   "abstract:scaffolding-audit",
+   "abstract:self-improve-reflect"
   ],
   "imbue:latent-space-engineering": [
-   "abstract:skill-audit",
-   "archetypes:architecture-paradigm-domain-driven",
-   "archetypes:architecture-paradigm-functional-core"
+   "abstract:aggregate-logs",
+   "abstract:analyze-skill",
+   "abstract:create-hook"
   ],
   "imbue:proof-of-work": [
+   "abstract:self-improve-reflect",
    "conjure:provider-sweep",
-   "scribe:doc-sweep",
-   "conserve:bloat-sweep"
+   "scribe:doc-sweep"
   ],
   "imbue:review-core": [
-   "egregore:gate-audit",
    "spec-kit:task-planning",
-   "oracle:quality-bench"
+   "oracle:quality-bench",
+   "memory-palace:palace-sweep"
   ],
   "imbue:rigorous-reasoning": [
    "abstract:escalation-governance",
@@ -7175,7 +7170,7 @@
   "imbue:scope-guard": [
    "archetypes:paradigm-panel",
    "egregore:gate-audit",
-   "oracle:quality-bench"
+   "leyline:evaluation-framework"
   ],
   "imbue:stewardship-health": [
    "leyline:plugin-health",
@@ -7184,8 +7179,8 @@
   ],
   "imbue:structured-output": [
    "abstract:skill-audit",
-   "archetypes:architecture-paradigm-functional-core",
-   "cartograph:class-diagram"
+   "cartograph:class-diagram",
+   "conjure:provider-sweep"
   ],
   "imbue:structured-review": [
    "imbue:review-core",
@@ -7198,9 +7193,9 @@
    "abstract:skill-audit"
   ],
   "imbue:workflow-monitor": [
+   "abstract:self-improve-reflect",
    "cartograph:atlas",
-   "imbue:review-core",
-   "leyline:plugin-health"
+   "imbue:review-core"
   ],
   "leyline:additive-bias-defense": [
    "abstract:skill-audit",
@@ -7209,16 +7204,16 @@
   ],
   "leyline:authentication-patterns": [
    "conjure:gemini-delegation",
-   "conserve:decisive-action",
-   "hookify:rule-sweep"
+   "hookify:rule-sweep",
+   "imbue:evidence-sweep"
   ],
   "leyline:content-sanitization": [
+   "archetypes:architecture-paradigm-functional-core",
    "abstract:promote-discussions",
-   "archetypes:architecture-paradigm-client-server",
-   "archetypes:architecture-paradigm-functional-core"
+   "abstract:self-improve"
   ],
   "leyline:damage-control": [
-   "conjure:agent-teams",
+   "archetypes:paradigm-panel",
    "gauntlet:knowledge-extract",
    "herald:judge-panel"
   ],
@@ -7233,9 +7228,9 @@
    "hookify:rule-sweep"
   ],
   "leyline:error-patterns": [
-   "archetypes:architecture-paradigm-functional-core",
-   "archetypes:architecture-paradigm-microkernel",
-   "archetypes:paradigm-panel"
+   "leyline:authentication-patterns",
+   "minister:initiative-pulse",
+   "conserve:unbloat"
   ],
   "leyline:evaluation-framework": [
    "egregore:gate-audit",
@@ -7244,8 +7239,8 @@
   ],
   "leyline:git-platform": [
    "hookify:rule-sweep",
-   "archetypes:architecture-paradigm-functional-core",
-   "archetypes:architecture-paradigms"
+   "abstract:self-improve-playbook",
+   "archetypes:architecture-paradigm-functional-core"
   ],
   "leyline:loop-optimization": [
    "hookify:rule-sweep",
@@ -7264,13 +7259,13 @@
   ],
   "leyline:progressive-loading": [
    "abstract:modular-skills",
-   "cartograph:call-chain",
-   "conjure:gemini-delegation"
+   "conserve:token-conservation",
+   "hookify:rule-sweep"
   ],
   "leyline:risk-classification": [
    "abstract:skill-audit",
-   "conserve:bloat-sweep",
-   "egregore:gate-audit"
+   "archetypes:architecture-paradigm-functional-core",
+   "conserve:bloat-sweep"
   ],
   "leyline:sem-integration": [
    "abstract:skill-audit",
@@ -7284,8 +7279,8 @@
   ],
   "leyline:stewardship": [
    "abstract:hooks-eval",
-   "abstract:skill-audit",
-   "archetypes:architecture-paradigm-domain-driven"
+   "abstract:self-improve-reflect",
+   "abstract:skill-audit"
   ],
   "leyline:supply-chain-advisory": [
    "hookify:rule-sweep",
@@ -7299,8 +7294,8 @@
   ],
   "leyline:ticket-writing": [
    "abstract:make-dogfood",
-   "abstract:skill-audit",
-   "archetypes:architecture-paradigm-functional-core"
+   "abstract:self-improve-reflect",
+   "abstract:skill-audit"
   ],
   "leyline:verify-plugin": [
    "conjure:provider-sweep",
@@ -7308,39 +7303,39 @@
    "abstract:skill-audit"
   ],
   "memory-palace:digital-garden-cultivator": [
-   "parseltongue:python-async",
    "abstract:skill-audit",
-   "archetypes:architecture-paradigm-functional-core"
+   "archetypes:architecture-paradigm-functional-core",
+   "conjure:provider-sweep"
   ],
   "memory-palace:garden": [
    "leyline:plugin-health",
    "memory-palace:digital-garden-cultivator",
-   "archetypes:architecture-paradigm-functional-core"
+   "abstract:self-improve-reflect"
   ],
   "memory-palace:knowledge-intake": [
    "pensive:parity-sweep",
-   "abstract:skill-audit",
-   "archetypes:paradigm-panel"
+   "abstract:self-improve-reflect",
+   "abstract:skill-audit"
   ],
   "memory-palace:knowledge-locator": [
    "archetypes:architecture-paradigm-functional-core",
-   "parseltongue:python-async",
-   "cartograph:atlas"
+   "cartograph:atlas",
+   "conjure:provider-setup"
   ],
   "memory-palace:memory-clarity-probe": [
-   "abstract:skill-audit",
-   "archetypes:paradigm-panel",
-   "attune:skill-library"
+   "scribe:session-to-post",
+   "abstract:self-improve-playbook",
+   "abstract:skill-audit"
   ],
   "memory-palace:memory-palace-architect": [
    "abstract:hook-authoring",
-   "imbue:assisted-mastery",
-   "parseltongue:python-async"
+   "abstract:create-hook",
+   "abstract:create-skill"
   ],
   "memory-palace:navigate": [
-   "memory-palace:palace",
    "memory-palace:palace-sweep",
-   "attune:mission-orchestrator"
+   "attune:mission-orchestrator",
+   "conserve:bloat-sweep"
   ],
   "memory-palace:palace": [
    "hookify:rule-sweep",
@@ -7350,12 +7345,12 @@
   "memory-palace:palace-diagram": [
    "archetypes:architecture-paradigm-functional-core",
    "conjure:provider-setup",
-   "leyline:loop-optimization"
+   "memory-palace:palace-sweep"
   ],
   "memory-palace:palace-index-curator": [
    "hookify:rule-sweep",
-   "memory-palace:palace-sweep",
-   "tome:research"
+   "tome:research",
+   "memory-palace:palace-sweep"
   ],
   "memory-palace:palace-sweep": [
    "tome:research",
@@ -7368,24 +7363,19 @@
    "hookify:rule-sweep"
   ],
   "memory-palace:review-room": [
-   "leyline:error-patterns",
+   "memory-palace:knowledge-locator",
    "tome:export",
    "tome:export-playbook"
   ],
   "memory-palace:session-handoff": [
+   "abstract:self-improve-reflect",
    "attune:skill-library",
-   "conserve:bloat-sweep",
-   "conserve:token-conservation"
+   "conserve:bloat-sweep"
   ],
   "memory-palace:session-palace-builder": [
    "abstract:skill-audit",
    "memory-palace:palace-sweep",
    "oracle:quality-bench"
-  ],
-  "memory-palace:skill-logs": [
-   "abstract:aggregate-logs",
-   "abstract:improve-skills",
-   "egregore:uninstall-watchdog"
   ],
   "minister:create-issue": [
    "hookify:rule-sweep",
@@ -7398,9 +7388,9 @@
    "abstract:create-hook"
   ],
   "minister:github-initiative-pulse": [
+   "abstract:self-improve-reflect",
    "conserve:filter-log",
-   "leyline:ticket-writing",
-   "attune:workflow-setup"
+   "leyline:ticket-writing"
   ],
   "minister:initiative-pulse": [
    "scry:capture-set",
@@ -7424,8 +7414,8 @@
   ],
   "oracle:setup": [
    "oracle:oracle-setup",
-   "egregore:install-watchdog",
-   "hookify:rule-sweep"
+   "parseltongue:python-packaging",
+   "egregore:install-watchdog"
   ],
   "parseltongue:analyze-tests": [
    "archetypes:architecture-paradigm-functional-core",
@@ -7434,13 +7424,13 @@
   ],
   "parseltongue:check-async": [
    "parseltongue:python-async",
-   "abstract:escalation-governance",
-   "archetypes:architecture-paradigm-client-server"
+   "leyline:error-patterns",
+   "abstract:scaffolding-audit"
   ],
   "parseltongue:python-async": [
    "archetypes:architecture-paradigm-functional-core",
    "conjure:provider-sweep",
-   "spec-kit:spec-review"
+   "parseltongue:python-sweep"
   ],
   "parseltongue:python-packaging": [
    "conjure:provider-sweep",
@@ -7459,8 +7449,8 @@
   ],
   "parseltongue:python-testing": [
    "archetypes:architecture-paradigm-functional-core",
-   "archetypes:paradigm-panel",
-   "cartograph:call-chain"
+   "abstract:self-improve-playbook",
+   "archetypes:paradigm-panel"
   ],
   "parseltongue:run-profiler": [
    "conjure:provider-sweep",
@@ -7488,8 +7478,8 @@
    "hookify:rule-sweep"
   ],
   "pensive:blast-radius": [
+   "archetypes:architecture-paradigm-functional-core",
    "gauntlet:challenge",
-   "parseltongue:python-async",
    "sanctum:git-catchup"
   ],
   "pensive:bug-review": [
@@ -7499,8 +7489,8 @@
   ],
   "pensive:bug-review-playbook": [
    "abstract:create-skill",
-   "abstract:skill-authoring",
-   "abstract:skills-eval-playbook"
+   "abstract:self-improve-reflect",
+   "abstract:skill-authoring"
   ],
   "pensive:code-refinement": [
    "egregore:uninstall-watchdog",
@@ -7510,17 +7500,17 @@
   "pensive:full-review": [
    "pensive:unified-review",
    "conjure:provider-sweep",
-   "hookify:rule-sweep"
+   "egregore:gate-audit"
   ],
   "pensive:harden": [
    "pensive:harden-playbook",
-   "parseltongue:python-async",
-   "attune:workflow-setup"
+   "attune:workflow-setup",
+   "egregore:gate-audit"
   ],
   "pensive:harden-playbook": [
    "attune:workflow-setup",
-   "conjure:provider-sweep",
-   "conserve:bloat-sweep"
+   "abstract:self-improve",
+   "conjure:provider-sweep"
   ],
   "pensive:makefile-review": [
    "attune:makefile-generation",
@@ -7533,14 +7523,14 @@
    "abstract:create-hook"
   ],
   "pensive:math-review-playbook": [
+   "abstract:self-improve-reflect",
    "archetypes:paradigm-panel",
-   "cartograph:atlas",
-   "cartograph:call-chain"
+   "cartograph:atlas"
   ],
   "pensive:parity-sweep": [
    "archetypes:architecture-paradigm-client-server",
    "conjure:provider-setup",
-   "egregore:install-watchdog-playbook"
+   "hookify:list"
   ],
   "pensive:performance-review": [
    "conserve:bloat-sweep",
@@ -7549,8 +7539,13 @@
   ],
   "pensive:performance-review-playbook": [
    "conserve:bloat-sweep",
-   "leyline:loop-optimization",
-   "parseltongue:python-async"
+   "parseltongue:python-async",
+   "parseltongue:python-performance"
+  ],
+  "pensive:red-team-review-playbook": [
+   "abstract:escalation-governance",
+   "abstract:plugin-review-playbook",
+   "abstract:promote-discussions"
   ],
   "pensive:refine-code": [
    "abstract:skill-audit",
@@ -7584,13 +7579,13 @@
   ],
   "pensive:skill-review": [
    "abstract:improve-skills",
-   "abstract:skill-audit",
-   "abstract:skills-eval-playbook"
+   "abstract:scaffolding-audit",
+   "abstract:self-improve"
   ],
   "pensive:test-review": [
    "sanctum:update-tests",
-   "imbue:graduated-implementation",
-   "leyline:testing-quality-standards"
+   "leyline:testing-quality-standards",
+   "parseltongue:analyze-tests"
   ],
   "pensive:test-review-playbook": [
    "leyline:testing-quality-standards",
@@ -7610,7 +7605,7 @@
   "pensive:unified-review-playbook": [
    "pensive:full-review",
    "pensive:unified-review",
-   "spec-kit:spec-review"
+   "sanctum:acp"
   ],
   "phantom:computer-control": [
    "phantom:control-desktop",
@@ -7619,13 +7614,13 @@
   ],
   "phantom:control-desktop": [
    "archetypes:paradigm-panel",
-   "egregore:gate-audit",
-   "leyline:plugin-health"
+   "leyline:plugin-health",
+   "pensive:api-review-playbook"
   ],
   "phantom:surface-check": [
    "abstract:aggregate-logs",
-   "abstract:skill-audit",
-   "attune:skill-library"
+   "abstract:self-improve-playbook",
+   "abstract:skill-audit"
   ],
   "sanctum:acp": [
    "sanctum:commit-msg",
@@ -7634,23 +7629,23 @@
   ],
   "sanctum:commit-messages": [
    "sanctum:commit-msg",
-   "sanctum:acp",
-   "hookify:rule-sweep"
+   "hookify:rule-sweep",
+   "pensive:full-review"
   ],
   "sanctum:commit-msg": [
    "sanctum:commit-messages",
-   "sanctum:acp",
-   "sanctum:git-workspace-review"
+   "sanctum:git-workspace-review",
+   "hookify:rule-sweep"
   ],
   "sanctum:create-tag": [
+   "sanctum:acp",
    "conserve:bloat-sweep",
-   "hookify:rule-sweep",
-   "parseltongue:python-sweep"
+   "hookify:rule-sweep"
   ],
   "sanctum:do-issue": [
-   "archetypes:paradigm-panel",
-   "attune:brainstorm",
-   "attune:skill-library"
+   "abstract:self-improve",
+   "abstract:self-improve-reflect",
+   "archetypes:paradigm-panel"
   ],
   "sanctum:do-issue-playbook": [
    "abstract:hooks-eval",
@@ -7660,7 +7655,7 @@
   "sanctum:doc-consolidation": [
    "spec-kit:speckit-analyze",
    "abstract:aggregate-logs",
-   "phantom:control-desktop"
+   "sanctum:git-catchup"
   ],
   "sanctum:doc-updates": [
    "abstract:analyze-skill",
@@ -7668,24 +7663,24 @@
    "abstract:create-hook"
   ],
   "sanctum:fix-pr": [
+   "abstract:skill-audit",
    "imbue:evidence-sweep",
-   "sanctum:pr-review",
-   "sanctum:stack-mode"
+   "sanctum:pr-review"
   ],
   "sanctum:fix-workflow": [
    "sanctum:fix-workflow-analysis",
-   "attune:skill-library",
-   "conserve:bloat-sweep"
+   "abstract:scaffolding-audit",
+   "abstract:self-improve-reflect"
   ],
   "sanctum:fix-workflow-analysis": [
    "cartograph:atlas",
    "conserve:bloat-sweep",
-   "pensive:unified-review"
+   "herald:judge-panel"
   ],
   "sanctum:fixit": [
+   "abstract:self-improve-reflect",
    "conjure:provider-sweep",
-   "egregore:gate-audit",
-   "hookify:rule-sweep"
+   "egregore:gate-audit"
   ],
   "sanctum:git-catchup": [
    "conserve:filter-log",
@@ -7710,7 +7705,7 @@
   "sanctum:pr-review": [
    "egregore:gate-audit",
    "hookify:rule-sweep",
-   "sanctum:pr-review-playbook"
+   "spec-kit:speckit-converge"
   ],
   "sanctum:pr-review-playbook": [
    "egregore:gate-audit",
@@ -7724,8 +7719,8 @@
   ],
   "sanctum:resolve-threads": [
    "sanctum:fix-pr",
-   "sanctum:validate-pr-playbook",
-   "scribe:doc-sweep"
+   "sanctum:git-workspace-review",
+   "sanctum:validate-pr-playbook"
   ],
   "sanctum:session-management": [
    "abstract:aggregate-logs",
@@ -7744,8 +7739,8 @@
   ],
   "sanctum:stack-push": [
    "sanctum:stack-rebase",
-   "phantom:surface-check",
-   "sanctum:stack-create"
+   "sanctum:acp",
+   "phantom:surface-check"
   ],
   "sanctum:stack-rebase": [
    "sanctum:stack-push",
@@ -7764,7 +7759,7 @@
   ],
   "sanctum:tutorial-updates": [
    "scry:record-terminal",
-   "conserve:elegant-code-review",
+   "abstract:self-improve",
    "egregore:uninstall-watchdog"
   ],
   "sanctum:update-ci": [
@@ -7778,9 +7773,9 @@
    "abstract:create-skill"
   ],
   "sanctum:update-docs": [
+   "cartograph:code-communities",
    "conserve:elegant-code-review",
-   "hookify:rule-sweep",
-   "imbue:evidence-sweep"
+   "conserve:response-compression"
   ],
   "sanctum:update-plugins": [
    "abstract:hook-scope-guide",
@@ -7793,14 +7788,14 @@
    "attune:project-init-playbook"
   ],
   "sanctum:update-tests": [
-   "parseltongue:python-async",
-   "gauntlet:knowledge-extract",
-   "parseltongue:python-testing"
+   "archetypes:architecture-paradigm-functional-core",
+   "parseltongue:python-testing",
+   "sanctum:test-updates"
   ],
   "sanctum:update-tutorial": [
-   "cartograph:atlas",
-   "conjure:glm-delegation",
-   "conjure:provider-sweep"
+   "abstract:self-improve",
+   "conjure:provider-sweep",
+   "conserve:elegant-code-review"
   ],
   "sanctum:update-version": [
    "sanctum:version-updates",
@@ -7824,8 +7819,8 @@
   ],
   "sanctum:workflow-improvement": [
    "sanctum:fix-workflow-analysis",
-   "attune:skill-library",
-   "conjure:provider-sweep"
+   "abstract:self-improve-reflect",
+   "attune:skill-library"
   ],
   "scribe:doc-generate": [
    "abstract:context-report",
@@ -7835,7 +7830,7 @@
   "scribe:doc-generator": [
    "abstract:create-hook",
    "abstract:hook-authoring",
-   "abstract:skill-audit"
+   "abstract:self-improve-reflect"
   ],
   "scribe:doc-polish": [
    "conserve:bloat-sweep",
@@ -7860,7 +7855,7 @@
   "scribe:session-to-post": [
    "imbue:evidence-sweep",
    "scribe:session-to-post-playbook",
-   "parseltongue:python-async"
+   "conjure:provider-sweep"
   ],
   "scribe:session-to-post-playbook": [
    "hookify:rule-sweep",
@@ -7879,18 +7874,18 @@
   ],
   "scribe:style-learn": [
    "scribe:style-learner",
-   "sanctum:merge-docs",
-   "sanctum:update-docs"
+   "sanctum:update-docs",
+   "scribe:session-to-post-playbook"
   ],
   "scribe:style-learner": [
-   "scribe:session-to-post-playbook",
    "scribe:style-learn",
-   "scribe:voice-generate-playbook"
+   "scribe:voice-generate-playbook",
+   "scribe:voice-extract"
   ],
   "scribe:tech-tutorial": [
    "abstract:hook-scope-guide",
-   "conserve:unbloat",
-   "leyline:plugin-health"
+   "abstract:hook-authoring",
+   "conserve:unbloat"
   ],
   "scribe:voice-extract": [
    "scribe:voice-generate",
@@ -7899,8 +7894,8 @@
   ],
   "scribe:voice-extract-playbook": [
    "abstract:skill-audit",
-   "egregore:gate-audit",
-   "imbue:assisted-mastery"
+   "cartograph:call-chain",
+   "egregore:gate-audit"
   ],
   "scribe:voice-generate": [
    "attune:skill-library",
@@ -7915,12 +7910,12 @@
   "scribe:voice-learn": [
    "hookify:rule-sweep",
    "parseltongue:python-sweep",
-   "spec-kit:spec-review"
+   "abstract:self-improve-reflect"
   ],
   "scribe:voice-learn-playbook": [
+   "imbue:graduated-implementation",
    "hookify:rule-sweep",
-   "imbue:evidence-sweep",
-   "imbue:graduated-implementation"
+   "memory-palace:palace-sweep"
   ],
   "scribe:voice-review": [
    "abstract:make-dogfood",
@@ -7928,9 +7923,9 @@
    "attune:mission-orchestrator"
   ],
   "scribe:voice-review-playbook": [
-   "parseltongue:python-async",
    "abstract:aggregate-logs",
-   "abstract:friction-detector"
+   "abstract:friction-detector",
+   "abstract:make-dogfood"
   ],
   "scry:browser-recording": [
    "spec-kit:spec-review",
@@ -7945,7 +7940,7 @@
   "scry:gif-generation": [
    "scribe:session-replay-playbook",
    "conjure:provider-sweep",
-   "parseltongue:python-async"
+   "archetypes:architecture-paradigm-functional-core"
   ],
   "scry:media-composition": [
    "conserve:bloat-sweep",
@@ -7954,8 +7949,8 @@
   ],
   "scry:record-browser": [
    "sanctum:tutorial-updates",
-   "attune:skill-library",
-   "cartograph:atlas"
+   "cartograph:atlas",
+   "pensive:unified-review"
   ],
   "scry:record-terminal": [
    "sanctum:tutorial-updates",
@@ -7984,7 +7979,7 @@
   ],
   "spec-kit:speckit-checklist": [
    "egregore:quality-gate",
-   "imbue:scope-guard",
+   "attune:project-brainstorming",
    "archetypes:paradigm-panel"
   ],
   "spec-kit:speckit-clarify": [
@@ -8018,14 +8013,14 @@
    "spec-kit:speckit-orchestrator"
   ],
   "spec-kit:speckit-specify": [
+   "imbue:graduated-implementation",
    "imbue:scope-guard",
-   "spec-kit:spec-writing",
-   "spec-kit:speckit-checklist"
+   "spec-kit:spec-writing"
   ],
   "spec-kit:speckit-startup": [
    "spec-kit:spec-review",
    "spec-kit:speckit-orchestrator",
-   "spec-kit:speckit-constitution"
+   "spec-kit:speckit-analyze"
   ],
   "spec-kit:speckit-tasks": [
    "spec-kit:speckit-analyze",
@@ -8040,7 +8035,7 @@
   "spec-kit:task-planning": [
    "conjure:provider-sweep",
    "imbue:evidence-sweep",
-   "parseltongue:python-async"
+   "spec-kit:speckit-orchestrator"
   ],
   "tome:cite": [
    "hookify:list",
@@ -8060,7 +8055,7 @@
   "tome:dig-playbook": [
    "tome:papers",
    "imbue:evidence-sweep",
-   "memory-palace:palace-index-curator"
+   "imbue:graduated-implementation"
   ],
   "tome:discourse": [
    "tome:web-search",
@@ -8103,8 +8098,8 @@
    "cartograph:atlas"
   ],
   "tome:synthesize": [
-   "tome:research",
    "attune:skill-library",
+   "tome:research",
    "memory-palace:palace-sweep"
   ],
   "tome:triz": [
@@ -8114,10 +8109,10 @@
   ],
   "tome:web-search": [
    "egregore:dismiss",
-   "parseltongue:python-async",
-   "memory-palace:palace-sweep"
+   "memory-palace:palace-sweep",
+   "gauntlet:gauntlet-graph"
   ]
  },
  "positives": 1078,
- "top1": 0.355288
+ "top1": 0.371058
 }

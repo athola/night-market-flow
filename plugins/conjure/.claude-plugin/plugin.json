@@ -11,6 +11,7 @@
     "./skills/muse-delegation",
     "./skills/codex-delegation",
     "./skills/opencode-delegation",
+    "./skills/antigravity-delegation",
     "./skills/agent-teams",
     "./skills/glimmer-delegation",
     "./skills/provider-setup"
@@ -25,6 +26,7 @@
     "muse",
     "codex",
     "opencode",
+    "antigravity",
     "orchestration",
     "routing",
     "agent-teams",

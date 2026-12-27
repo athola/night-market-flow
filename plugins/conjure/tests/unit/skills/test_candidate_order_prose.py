@@ -40,13 +40,18 @@ def _provider_of(skill: Path) -> str | None:
     return name if name in RANK else None
 
 
+def _prose(skill: Path) -> str:
+    """Read a skill as one line, because a claim may wrap anywhere."""
+    return " ".join(skill.read_text(encoding="utf-8").split())
+
+
 def _skills_with_claims() -> list[tuple[Path, str]]:
     found = []
     for skill in sorted(SKILLS.glob("*/SKILL.md")):
         provider = _provider_of(skill)
         if provider is None:
             continue
-        text = skill.read_text(encoding="utf-8")
+        text = _prose(skill)
         if BEHIND.search(text) or LAST.search(text):
             found.append((skill, provider))
     return found
@@ -67,17 +72,19 @@ def test_the_claims_are_still_being_found() -> None:
     ("skill", "provider"), CLAIMANTS, ids=lambda v: getattr(v, "parent", v)
 )
 def test_a_rank_claim_matches_the_priority_order(skill: Path, provider: str) -> None:
-    """Every provider a skill claims to rank behind must actually precede it."""
-    text = skill.read_text(encoding="utf-8")
+    """The providers named are all of those ahead, and only those.
+
+    Naming a subset passed here, so registering a provider in the middle of
+    the order left the later skills' lists short and nothing said so.
+    """
+    text = _prose(skill)
 
     for clause in BEHIND.findall(text):
-        named = [name for name in RANK if re.search(rf"\b{name}\b", clause)]
-        assert named, f"{skill.parent.name}: no known provider in {clause!r}"
-        for ahead in named:
-            assert RANK[ahead] < RANK[provider], (
-                f"{skill.parent.name} says it ranks behind {ahead}, but the "
-                f"candidate order is {ORDER}"
-            )
+        named = {name for name in RANK if re.search(rf"\b{name}\b", clause)}
+        assert named == set(ORDER[: RANK[provider]]), (
+            f"{skill.parent.name} says it ranks behind {sorted(named)}, but "
+            f"the candidate order is {ORDER}"
+        )
 
     if LAST.search(text):
         assert RANK[provider] == len(ORDER) - 1, (

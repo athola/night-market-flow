@@ -53,6 +53,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `additive-bias-defense` | [leyline](../plugins/leyline.md) | Scrutiny questions to challenge unnecessary additions |
 | `agent-expenditure` | [conserve](../plugins/conserve.md) | Per-agent token usage tracking |
 | `agent-teams` | [conjure](../plugins/conjure.md) | Coordinate Claude Code Agent Teams through filesystem-based protocol |
+| `antigravity-delegation` | [conjure](../plugins/conjure.md) | Antigravity CLI (agy) integration, read-only by default |
 | `api-review-playbook` | [pensive](../plugins/pensive.md) | API surface evaluation |
 | `architecture-aware-init` | [attune](../plugins/attune.md) | Architecture-aware project initialization with research |
 | `architecture-diagram` | [cartograph](../plugins/cartograph.md) | Component relationship diagrams |

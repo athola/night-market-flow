@@ -1,6 +1,6 @@
 ---
 name: agent-teams
-description: Claude Code only. Coordinates its agent teams over a filesystem protocol. Use for parallel agents with task dependencies.
+description: Coordinates Claude Code agent teams. Use for parallel agents with task dependencies.
 alwaysApply: false
 category: delegation-framework
 tags:

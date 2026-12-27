@@ -64,7 +64,7 @@ python3 scripts/delegation_setup.py --all
 ```
 
 Every install asks first. Declining is a recorded outcome, not a
-failure, so `--all` on a machine where two of eight CLIs are wanted
+failure, so `--all` on a machine where two of these CLIs are wanted
 still exits 0.
 
 ## What is remembered, and what is not

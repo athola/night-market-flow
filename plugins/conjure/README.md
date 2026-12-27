@@ -4,7 +4,8 @@ Delegate tasks to other models from any coding agent.
 The host agent (Claude Code, Codex, Gemini CLI, OpenCode, Cursor, or
 another) keeps the reasoning; delegate models do the bulk work.
 Delegate analysis, bulk work, and summarization to Gemini, Qwen, MiniMax,
-GLM, Meta Muse, Codex, OpenCode, or a Muse Glimmer running locally.
+Antigravity, GLM, Meta Muse, Codex, OpenCode, or a Muse Glimmer running
+locally.
 
 Track quotas, log usage, and suggest delegation for large tasks.
 
@@ -43,8 +44,8 @@ pip install tiktoken
 
 It was opt-in until the provider chain landed, under
 [docs/inclusive-defaults.md][inc] TRUE-exception category
-3: the external CLIs (`gemini`, `qwen`, `mmx`, `muse`,
-`codex`, `opencode`, `claude`, `ollama`) are separately
+3: the external CLIs (`gemini`, `qwen`, `mmx`, `agy`,
+`muse`, `codex`, `opencode`, `claude`, `ollama`) are separately
 installed and authenticated, and `smart_delegate` raised
 when none of them was. Defaulting on would have failed
 every task on an unconfigured machine.
@@ -133,6 +134,7 @@ make delegate-test
 make delegate-gemini PROMPT="Analyze" FILES="src/main.py"
 make delegate-qwen   PROMPT="Extract" FILES="src/**/*.py"
 make delegate-minimax PROMPT="Summarize" FILES="src/**/*.py"
+make delegate-antigravity PROMPT="List defects" FILES="src/main.py"
 make delegate-glm     PROMPT="Review this design"
 make delegate-muse    PROMPT="Run the tests and summarize failures"
 make delegate-codex   PROMPT="Explain this module"
@@ -204,6 +206,7 @@ Skill(conjure:delegation-core)
 Skill(conjure:gemini-delegation)
 Skill(conjure:qwen-delegation)
 Skill(conjure:minimax-delegation)
+Skill(conjure:antigravity-delegation)
 Skill(conjure:glm-delegation)
 Skill(conjure:muse-delegation)
 Skill(conjure:codex-delegation)
@@ -222,7 +225,7 @@ Select the best external service based on requirements.
 
 Force a specific service with optional file globs and model hints.
 One target per registered provider: `gemini`, `qwen`, `minimax`,
-`glm`, `muse`, `codex`, `opencode`, `glimmer`.
+`antigravity`, `glm`, `muse`, `codex`, `opencode`, `glimmer`.
 
 ### `delegate-setup` / `delegate-doctor` / `delegate-install`
 

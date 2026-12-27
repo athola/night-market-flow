@@ -8,6 +8,7 @@ code that spawns a delegation. This module spawns only probes.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess  # nosec B404
 
@@ -27,6 +28,27 @@ def _not_found(service: ServiceConfig) -> str:
     """Name the missing command, with its install hint when it has one."""
     remedy = f". Install with: {service.install_hint}" if service.install_hint else ""
     return f"Command '{service.command}' not found{remedy}"
+
+
+def _version(text: str) -> tuple[int, ...]:
+    """Read the first dotted number in ``text``, or () when there is none."""
+    found = re.search(r"\d+(?:\.\d+)+", text)
+    return tuple(int(part) for part in found.group().split(".")) if found else ()
+
+
+def _version_issues(service: ServiceConfig, printed: str) -> list[str]:
+    """Report a CLI older than the flags its registry entry relies on.
+
+    A version that cannot be read is reported too. The floor is there
+    because an older CLI may ignore or lack the flags that restrict it.
+    """
+    if not service.min_version or _version(printed) >= _version(service.min_version):
+        return []
+    remedy = f". Update with: {service.upgrade_hint}" if service.upgrade_hint else ""
+    return [
+        f"{service.name} needs {service.command} {service.min_version} or later "
+        f"and found {printed.strip() or 'no version'}{remedy}"
+    ]
 
 
 def verify_service(service: ServiceConfig) -> tuple[bool, list[str]]:
@@ -66,13 +88,16 @@ def verify_service(service: ServiceConfig) -> tuple[bool, list[str]]:
     # CLI answers --version, so the argv comes from the config.
     if service.version_probe:
         try:
-            subprocess.run(  # nosec B603
+            probed = subprocess.run(  # nosec B603
                 [service.command, *service.version_probe],
                 capture_output=True,
                 timeout=10,
                 check=True,
+                text=True,
+                errors="replace",
                 env=child_env,
             )
+            issues.extend(_version_issues(service, probed.stdout))
         except FileNotFoundError:
             issues.append(_not_found(service))
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):

@@ -1,6 +1,6 @@
 ---
 name: gemini-delegation
-description: Delegates to the Gemini CLI. Use when delegation-core selects Gemini or 1M+ token context is needed.
+description: Delegates to the Gemini CLI. Use when delegation-core selects Gemini or for 1M+ token context.
 alwaysApply: false
 category: delegation-implementation
 tags:
@@ -57,15 +57,18 @@ For shared delegation patterns, see `Skill(conjure:delegation-core)`.
 # Verify installation
 gemini --version
 
-# Credentials: GEMINI_API_KEY, or ~/.gemini/oauth_creds.json after a
-# sign-in. `gemini auth status` is not evidence (see Exit Criteria).
-
-# Login if needed
-gemini auth login
-
-# Or set API key
+# `gemini auth status` is not evidence (see Exit Criteria).
 export GEMINI_API_KEY="your-key"
 ```
+
+A personal Google sign-in no longer works here. Since 2026-06-18 Gemini
+CLI has not served unpaid, Google One, AI Pro or AI Ultra accounts, nor
+Code Assist for individuals ([Google's announcement][cutoff]). Paid API
+keys and Code Assist Standard or Enterprise licenses still do. With a
+personal account, use `Skill(conjure:antigravity-delegation)`.
+
+[cutoff]: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/
+
 **Verification:** Run the command with `--help` flag to verify availability.
 
 ## Quick Start

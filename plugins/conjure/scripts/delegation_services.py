@@ -19,6 +19,7 @@ from typing import Any
 
 from scripts.delegation_envelope import ENVELOPE_KINDS
 from scripts.quota_tracker import (
+    DEFAULT_ANTIGRAVITY_LIMITS,
     DEFAULT_CODEX_LIMITS,
     DEFAULT_GEMINI_LIMITS,
     DEFAULT_GLM_LIMITS,
@@ -79,6 +80,14 @@ VERIFIED_BINARIES: dict[str, dict[str, str]] = {
         "install": "npm install -g opencode-ai@latest",
         "source": "https://github.com/sst/opencode",
     },
+    # Google publishes no npm or PyPI artifact for the Antigravity CLI: the
+    # documented install is a script served from its own domain.
+    "agy": {
+        "package": "antigravity-cli (standalone installer)",
+        "publisher": "Google",
+        "install": "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+        "source": "https://github.com/google-antigravity/antigravity-cli",
+    },
     "ollama": {
         "package": "ollama",
         "publisher": "Ollama",
@@ -103,6 +112,29 @@ AUTH_METHODS = frozenset({"api_key", "cli", "none"})
 
 #: What a caller may let a delegate do, and the field naming the flags for it.
 ACCESS_FIELDS = {"read": "read_only_args", "write": "write_args"}
+
+
+#: Held to by the Antigravity read-only run. The deny list outranks every
+#: mode and every allow rule in the user's saved settings, and it held in a
+#: subagent. The mode is reset because agy runs as "auto" in print mode.
+_AGY_READ_ONLY = json.dumps(
+    {
+        "agentMode": "",
+        "permissions": {
+            "deny": [
+                "write_file(*)",
+                "command(*)",
+                "mcp(*)",
+                "read_url(*)",
+                "execute_url(*)",
+            ]
+        },
+    }
+)
+
+#: Refuses a write to the home directory even where the user's saved
+#: settings allow paths outside the workspace.
+_AGY_WRITE = json.dumps({"allowNonWorkspaceAccess": False})
 
 
 @dataclass(frozen=True)
@@ -188,6 +220,9 @@ class ServiceConfig:
     default_access: str | None = None
     # Flag that continues an earlier session by id.
     resume_flag: str | None = None
+    # Flag for the CLI's own time limit, given in seconds as ``290s``. A CLI
+    # that stops itself still prints its result. One that is killed does not.
+    timeout_flag: str | None = None
     temperature_flag: str | None = "--temperature"
     inline_files: bool = False
     # Prompt on stdin rather than argv. execve caps a single argument at
@@ -201,6 +236,10 @@ class ServiceConfig:
     # Probes, because not every CLI answers --version or `auth status`.
     version_probe: tuple[str, ...] = ("--version",)
     auth_probe: tuple[str, ...] = ("auth", "status")
+    # Oldest version the flags above were seen to work on, checked before
+    # the auth probe because an older CLI can lack that command too.
+    min_version: str = ""
+    upgrade_hint: str = ""
     # Files the CLI writes its credentials to, ``~`` accepted. The check is
     # one-directional: all of them absent means the CLI cannot be
     # authenticated, and any of them present means only that the question
@@ -296,6 +335,8 @@ class ServiceConfig:
         # that names no variable, so it reads as configured.
         if self.auth_method == "api_key" and not self.auth_env_var:
             self._refuse("auth_env_var is required when auth_method is 'api_key'")
+        if self.min_version and not self.version_probe:
+            self._refuse("min_version is never checked without a version_probe")
         # verify_service reads these only after running readiness_probe.
         for name in ("readiness_expect", "readiness_hint"):
             if getattr(self, name) and not self.readiness_probe:
@@ -521,6 +562,45 @@ SERVICES: dict[str, ServiceConfig] = {
         # https://platform.minimax.io/docs/faq/models.md
         large_context_model="MiniMax-M4",
         fast_response_model="MiniMax-M3.1-Flash",
+        strengths=("code_execution",),
+    ),
+    # Google's Antigravity CLI. Everything here was measured on agy 1.6.4 on
+    # 2026-12-27. With no flags, `agy -p` edited a file and ran a command
+    # unasked, so the default is the read-only run below. `--mode plan` is a
+    # request to the model and was not relied on.
+    "antigravity": ServiceConfig(
+        name="antigravity",
+        command="agy",
+        auth_method="cli",
+        quota_limits=DEFAULT_ANTIGRAVITY_LIMITS,
+        # Without this a prompt starting with "/" runs as an agy command.
+        subcommand=("--disable-slash-commands",),
+        prompt_long_flag="--print",
+        temperature_flag=None,
+        # Print mode does not expand @path.
+        inline_files=True,
+        envelope="agy",
+        read_only_args=("--settings", _AGY_READ_ONLY),
+        write_args=(
+            "--mode",
+            "accept-edits",
+            "--sandbox",
+            "--settings",
+            _AGY_WRITE,
+        ),
+        default_access="read",
+        resume_flag="--conversation",
+        timeout_flag="--print-timeout",
+        # agy replaced its own binary during a --help probe.
+        env={"AGY_CLI_DISABLE_AUTO_UPDATE": "true"},
+        # `login` arrived in 1.5.28. On 1.2.12 it was an unknown subcommand.
+        min_version="1.5.28",
+        upgrade_hint="agy update",
+        auth_probe=("login", "--status"),
+        install_hint="curl -fsSL https://antigravity.google/cli/install.sh | bash",
+        login_hint="agy login",
+        priority=35,
+        # No model ids: `agy models` lists what this account may use.
         strengths=("code_execution",),
     ),
     # GLM has no CLI of its own. Z.ai serves an Anthropic-compatible

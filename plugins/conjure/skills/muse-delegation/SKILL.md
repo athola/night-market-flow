@@ -104,7 +104,8 @@ muse exec "Explain the retry logic in this package"
 ## Smart Delegation
 
 `muse` declares the strengths `code_execution` and `large_context`,
-and ranks behind gemini, qwen, minimax and glm in the candidate order.
+and ranks behind gemini, qwen, minimax, antigravity and glm in the
+candidate order.
 It declares `muse-spark-1.3` as its default and passes it with
 `--model`, because Muse Code's own default is `muse-spark-1.2`
 ([configuration](https://dev.meta.ai/docs/muse-code/configuration)).

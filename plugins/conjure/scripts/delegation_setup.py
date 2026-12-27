@@ -43,7 +43,7 @@ _PROBE_TIMEOUT_SECONDS = 10
 
 # Outcomes of one install offer. Three, not two: an operator who declines
 # has made a choice, and reporting that as a failed install turns the
-# ordinary path through `--all`, where somebody wants two of eight CLIs,
+# ordinary path through `--all`, where somebody wants two of these CLIs,
 # into a non-zero exit and a red build.
 INSTALLED = "installed"
 DECLINED = "declined"

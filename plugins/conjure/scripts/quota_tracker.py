@@ -128,7 +128,7 @@ DEFAULT_MINIMAX_LIMITS: dict[str, int] = {
     "tokens_per_day": 2000000,
 }
 
-# The four dicts below are deliberately conservative placeholders in the shape
+# The dicts below are deliberately conservative placeholders in the shape
 # the tracker expects, not quoted vendor numbers. Z.ai's rate-limit page is a
 # JS-rendered app that publishes nothing machine-readable, and the per-plan
 # figures circulating in blog posts are not sourced from docs.z.ai. Guessing
@@ -153,6 +153,14 @@ DEFAULT_CODEX_LIMITS: dict[str, int] = {
 }
 
 DEFAULT_OPENCODE_LIMITS: dict[str, int] = {
+    "requests_per_minute": 60,
+    "requests_per_day": 1000,
+    "tokens_per_day": 1000000,
+}
+
+# Antigravity meters per account and per model. `agy usage` shows the real
+# figure.
+DEFAULT_ANTIGRAVITY_LIMITS: dict[str, int] = {
     "requests_per_minute": 60,
     "requests_per_day": 1000,
     "tokens_per_day": 1000000,

@@ -3,7 +3,7 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: check clean debug-variables delegate-auto delegate-codex delegate-doctor \
+.PHONY: check clean debug-variables delegate-antigravity delegate-auto delegate-codex delegate-doctor \
 	delegate-gemini delegate-glimmer delegate-glm delegate-install delegate-minimax delegate-muse \
 	delegate-opencode delegate-qwen delegate-setup \
 	delegate-status delegate-test delegate-usage delegate-verify demo-delegation demo-plugin \
@@ -45,6 +45,7 @@ help: ## Show this help message
 	@echo "  make delegate-gemini PROMPT='Analyze code' FILES='src/main.py'"
 	@echo "  make delegate-qwen PROMPT='Extract patterns' FILES='src/**/*.py'"
 	@echo "  make delegate-minimax PROMPT='Summarize' FILES='src/**/*.py'"
+	@echo "  make delegate-antigravity PROMPT='List defects' FILES='src/main.py'   # read-only"
 	@echo "  make delegate-glm PROMPT='Review this design'"
 	@echo "  make delegate-muse PROMPT='Run the tests and summarize failures'"
 	@echo "  make delegate-codex PROMPT='Explain this module'"
@@ -154,7 +155,7 @@ delegate-usage: ## Show usage analytics across services
 
 
 # One rule for every provider: each recipe differed only in the name.
-PROVIDERS := gemini qwen minimax glm muse codex opencode glimmer auto
+PROVIDERS := gemini qwen minimax antigravity glm muse codex opencode glimmer auto
 DELEGATE_TARGETS := $(addprefix delegate-,$(PROVIDERS))
 
 $(DELEGATE_TARGETS): delegate-%:

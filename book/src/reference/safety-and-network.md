@@ -57,8 +57,9 @@ when you start it.
 - **Delegation** (`conjure`, also reached by `attune` missions and
   `egregore` steps) sends the prompt and the file contents it carries to
   the first external model CLI that answers, in the order Gemini, Qwen,
-  MiniMax, GLM, Muse, Codex, OpenCode, under the credentials you
-  configured for it. It runs by default. `CONJURE_DELEGATION=off`
+  MiniMax, Antigravity, GLM, Muse, Codex, OpenCode, under the
+  credentials you configured for it. A signed-in Antigravity CLI counts
+  as configured. It runs by default. `CONJURE_DELEGATION=off`
   declines it for one run, and `"enabled": false` in
   `~/.claude/hooks/delegation/config.json` declines it on one machine.
   When no provider answers, the work stays on your machine.

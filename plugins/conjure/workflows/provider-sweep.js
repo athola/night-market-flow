@@ -1,8 +1,8 @@
 // One agent per delegation provider, asking each the same question:
 // can this machine actually call you right now, and if not, why not.
 //
-// The sequential path spawns up to sixteen subprocesses and reports the
-// first failure it meets. That is the wrong shape for setup, where an
+// The sequential path spawns up to three subprocesses per provider and
+// reports the first failure it meets. That is the wrong shape for setup, where an
 // operator wants the whole picture before deciding which one CLI to fix.
 // Fanning out gets every provider's verdict at once, and separates the
 // three causes that a failed delegation collapses into one: the binary
@@ -24,6 +24,7 @@ const ALL_PROVIDERS = [
   'gemini',
   'qwen',
   'minimax',
+  'antigravity',
   'glm',
   'muse',
   'codex',

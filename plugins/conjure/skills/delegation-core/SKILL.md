@@ -1,6 +1,6 @@
 ---
 name: delegation-core
-description: Delegates execution to external CLIs (Gemini, Qwen, MiniMax, GLM, Muse, Codex, OpenCode, Glimmer). Use for execution tasks. Do not use for secrets.
+description: Delegates execution to external CLIs (Gemini, Qwen, MiniMax, Antigravity, GLM, Muse, Codex, OpenCode, Glimmer). Do not use for secrets.
 alwaysApply: false
 category: delegation-framework
 tags:
@@ -9,6 +9,7 @@ tags:
 - gemini
 - qwen
 - minimax
+- antigravity
 - glm
 - muse
 - codex
@@ -227,10 +228,12 @@ For detailed service workflows:
 - `Skill(conjure:gemini-delegation)`: Gemini CLI specifics.
 - `Skill(conjure:qwen-delegation)`: Qwen MCP specifics.
 - `Skill(conjure:minimax-delegation)`: MiniMax CLI specifics.
+- `Skill(conjure:antigravity-delegation)`: Antigravity CLI specifics.
 - `Skill(conjure:glm-delegation)`: GLM via the Z.ai endpoint swap.
 - `Skill(conjure:muse-delegation)`: Meta Muse Code CLI specifics.
 - `Skill(conjure:codex-delegation)`: OpenAI Codex CLI specifics.
 - `Skill(conjure:opencode-delegation)`: OpenCode CLI specifics.
+- `Skill(conjure:glimmer-delegation)`: Muse Glimmer on this machine.
 
 ## Execution Modes
 

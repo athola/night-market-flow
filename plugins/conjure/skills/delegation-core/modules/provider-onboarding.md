@@ -53,6 +53,7 @@ identical to a working one until a call is made.
 | gemini | `gemini` | `export GEMINI_API_KEY=<key>` from AI Studio |
 | qwen | `qwen` | `qwen` once interactively, or `--openai-api-key` with a key its endpoint accepts |
 | minimax | `mmx` | `mmx auth login` |
+| antigravity | `agy` | `agy login`, on 1.5.28 or later |
 | glm | `claude` | `export ZAI_API_KEY=<key>` from z.ai |
 | muse | `muse` | `muse login`, or `export META_API_KEY=<key>` |
 | codex | `codex` | `codex login` |

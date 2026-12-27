@@ -87,6 +87,10 @@ _ENV_ON_VALUES = frozenset({"1", "on", "true", "yes"})
 #: The only output format a valueless boolean flag can request.
 _BOOLEAN_FORMAT = "json"
 
+#: Seconds a CLI with its own time limit gets to print its result before the
+#: executor's limit kills it. agy takes a moment to start before it counts.
+_TIMEOUT_GRACE_SECONDS = 10
+
 FALLBACK_DISABLED = "delegation_disabled"
 FALLBACK_EXHAUSTED = "providers_exhausted"
 
@@ -390,6 +394,9 @@ class Delegator:
                         f"supports {_BOOLEAN_FORMAT!r} and not "
                         f"{options['output_format']!r}"
                     )
+            if "timeout" in options and service.timeout_flag:
+                own_limit = max(1, options["timeout"] - _TIMEOUT_GRACE_SECONDS)
+                command.extend([service.timeout_flag, f"{own_limit}s"])
             if "resume" in options:
                 if service.resume_flag is None:
                     raise ValueError(f"{service.name} cannot resume a session by id")
@@ -489,7 +496,11 @@ class Delegator:
         service = self.services[service_name]
         delivered = _delivered_prompt(service, prompt, files)
         command = self.build_command(
-            service_name, prompt, files, options, delivered=delivered
+            service_name,
+            prompt,
+            files,
+            {**(options or {}), "timeout": timeout},
+            delivered=delivered,
         )
         child_env, missing = child_environment(service)
         if missing:
@@ -661,7 +672,7 @@ class Delegator:
 
         requirements = requirements or {}
         attempts: list[Attempt] = []
-        # Eight providers at `timeout` each had no caller-visible bound.
+        # Every provider at `timeout` each had no caller-visible bound.
         deadline = time.monotonic() + total_timeout if total_timeout else None
 
         for service_name in self._ordered_candidates(requirements):

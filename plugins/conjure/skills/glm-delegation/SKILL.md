@@ -1,6 +1,6 @@
 ---
 name: glm-delegation
-description: Delegates to Z.ai GLM-5.x via the claude binary and an endpoint swap. Use when delegation-core selects GLM or 1M-token context is needed.
+description: Delegates to Z.ai GLM-5.x via the claude binary and an endpoint swap. Use when delegation-core selects GLM or for 1M-token context.
 alwaysApply: false
 category: delegation-implementation
 tags:
@@ -102,7 +102,8 @@ claude --model glm-5.3 -p "Review this design"
 ## Smart Delegation
 
 `glm` declares `code_execution` and `large_context` strengths and ranks
-behind gemini, qwen and minimax in the candidate order. It declares
+behind gemini, qwen, minimax and antigravity in the candidate order. It
+declares
 `glm-5.3` as its default, `glm-5.3[1m]` for large context, and
 `glm-5.3-flash` for fast response.
 

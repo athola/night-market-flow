@@ -42,7 +42,8 @@ checked 2026-10-26.
 ## Gemini-Specific Troubleshooting
 
 ### Rate Limit (HTTP 429)
-- Free tier: ~60 RPM, ~1000 requests/day
+- Limits follow the plan behind `GEMINI_API_KEY`. The 60 RPM and 1000
+  requests a day in `quota_tracker.py` are old free-tier figures
 - Consider `gemini-3.8-flash` to reduce RPM usage
 - Use `~/conjure/hooks/gemini/status.sh` for quick check
 

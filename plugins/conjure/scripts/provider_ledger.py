@@ -1,8 +1,8 @@
 """What this machine already knows about its delegation providers.
 
 ``Delegator.verify_service`` spawns the CLI for a version probe and,
-for four providers, an auth probe on top. With eight registered
-services that is up to sixteen subprocesses to answer "who can take
+for four providers, an auth probe on top. Over every registered
+service that is more than a dozen subprocesses to answer "who can take
 this work", paid again on the next call because nothing was written
 down.
 

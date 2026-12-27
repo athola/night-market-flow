@@ -67,7 +67,10 @@ resolved.
 - **Gemini CLI:** `.gemini/agents/*.md`, `~/.gemini/agents/*.md`. Fields
   `name`, `description` required; `model` defaults to `inherit`;
   `max_turns` 30; `timeout_mins` 10. The page banner says Gemini CLI was
-  replaced by Antigravity CLI on 2026-06-18.
+  replaced by Antigravity CLI on 2026-06-18. That applies to unpaid,
+  Google One, AI Pro and AI Ultra accounts and Code Assist for
+  individuals. Paid API keys and Code Assist Standard or Enterprise
+  licenses still work.
 
 ## MCP configuration
 
