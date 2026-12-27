@@ -144,3 +144,19 @@ def test_the_plugin_table_has_one_row_for_every_plugin() -> None:
 @pytest.mark.parametrize("layer", ["Foundation", "Utility", "Domain", "Meta"])
 def test_every_layer_has_a_group_in_the_table(layer: str) -> None:
     assert f"| **{layer}** | [`" in _readme()
+
+
+_SKILL_COUNT_CLAIMS = {
+    "archetypes": r"plugin: (\d+) skills",
+    "memory-palace": r"skills/\s+# (\d+) skills",
+}
+
+
+@pytest.mark.parametrize("plugin", sorted(_SKILL_COUNT_CLAIMS))
+def test_a_plugin_readme_counts_the_skills_it_ships(plugin: str) -> None:
+    """Both were one short: a skill was added and the prose was not."""
+    root = REPO_ROOT / "plugins" / plugin
+    text = (root / "README.md").read_text(encoding="utf-8")
+    claim = re.search(_SKILL_COUNT_CLAIMS[plugin], text)
+    assert claim is not None, "the README no longer states a count"
+    assert int(claim.group(1)) == len(list(root.glob("skills/*/SKILL.md")))

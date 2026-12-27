@@ -122,7 +122,7 @@ When neither Tier 1 nor Tier 2 can handle the format:
 >     "markitdown": {
 >       "type": "stdio",
 >       "command": "uvx",
->       "args": ["markitdown-mcp"]
+>       "args": ["markitdown-mcp==0.0.1a9"]
 >     }
 >   }
 > }

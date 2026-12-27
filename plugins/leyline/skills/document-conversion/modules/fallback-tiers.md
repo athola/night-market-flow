@@ -113,7 +113,7 @@ ZIP archives, EPUB.
 > `.mcp.json`:
 > ```json
 > {"mcpServers": {"markitdown": {"type": "stdio",
->   "command": "uvx", "args": ["markitdown-mcp"]}}}
+>   "command": "uvx", "args": ["markitdown-mcp==0.0.1a9"]}}}
 > ```
 >
 > **Option B**: Convert the file to PDF or HTML manually,

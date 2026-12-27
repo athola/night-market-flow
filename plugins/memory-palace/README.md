@@ -120,7 +120,7 @@ and periodic garden maintenance. See `hooks/hooks.json` for configuration.
 memory-palace/
 ├── .claude-plugin/
 │   └── plugin.json
-├── skills/              # 9 skills (see Skills table above)
+├── skills/              # 10 skills (see Skills table above)
 ├── commands/            # 4 commands (palace, garden, navigate, review-room)
 ├── agents/              # 4 agents (architect, navigator, librarian, curator)
 ├── hooks/               # 6 runtime hooks + setup hook
