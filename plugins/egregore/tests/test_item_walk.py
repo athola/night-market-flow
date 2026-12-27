@@ -246,6 +246,23 @@ class TestFullSuite:
         assert result.full_suite is not None
         assert result.full_suite["exit"] == 0
 
+    @pytest.mark.parametrize(
+        "suite", [(0, "running 0 tests\n"), (124, ""), (127, "could not run")]
+    )
+    def test_a_full_suite_with_no_result_is_neither_ready_nor_red(
+        self, tmp_path: Path, suite: tuple[int, str]
+    ) -> None:
+        """The morning reader looks for a bug in one case and a command in the other."""
+        runner = FakeRunner({"pytest -q -k T1": (1, "1 failed"), "pytest -q": suite})
+        result = night_run.run_item(
+            HANDOFF,
+            [mktask("T1", [], expect="fail")],
+            tmp_path,
+            runner,
+            babysitter=passing_sitter,
+        )
+        assert result.status == "full_suite_inconclusive"
+
     def test_a_red_full_suite_does_not_report_ready(self, tmp_path: Path) -> None:
         runner = FakeRunner(
             {

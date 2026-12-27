@@ -333,6 +333,17 @@ exits 0. A task that means to remove tests says why in
 see an assertion that got weaker or source that special-cases a
 test's input.
 
+**An empty run is not a pass** (`scripts/verdict.py`): cargo, go
+and `jest --passWithNoTests` exit 0 when a filter matches no test,
+and pytest exits 0 when it skips them all. A night run reads the
+runner's own output, and blocks a task whose command ran no test. A
+final suite that ran no test or did not finish ends the item as
+`full_suite_inconclusive`, apart from `full_suite_red`. The check
+knows pytest, unittest, cargo, go, jest and node. It cannot see that
+`node --test` matched no name, because node reports the file as one
+passing test. Give each task an `evidence.match` that only a real run
+can print.
+
 **Modes**: self-review (pre-PR, runs all 5 quality steps)
 and PR-review (invoked by other agents for cross-review).
 

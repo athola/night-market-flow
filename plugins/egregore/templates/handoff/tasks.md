@@ -25,6 +25,8 @@ tasks:
     evidence:
       command: uv run pytest path/to/test_file.py::test_name -q
       expect: pass
+      # Text only a real run prints. Some runners exit 0 when the name
+      # selects no test, and not every one says so.
       match: "1 passed"
     depends_on: [T1]
 ---

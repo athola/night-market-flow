@@ -38,6 +38,7 @@ anything. Nothing downstream may proceed on an unproven guard.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -69,6 +70,66 @@ class Verdict:
 #: proven able to go red. 127 is the shell's "not found"; 124 is what
 #: `SubprocessRunner` reports for a timeout.
 _COULD_NOT_RUN = frozenset({127, 124})
+
+_COLOR = re.compile(r"\x1b\[[0-9;]*m")
+
+#: What a test runner prints when it executed no test. Only cargo, go,
+#: jest, node and an all-skipped pytest run exit 0 with it, but a make
+#: target can also turn pytest's exit 5 into 0.
+_RAN_NOTHING = re.compile(
+    r"""^running\ 0\ tests$                       # cargo
+      | ^test\ result:\ ok\.\ 0\ passed           # cargo, all ignored
+      | \bno\ tests\ ran\b                        # pytest and unittest
+      | ^[=\s]*\d+\ (?:skipped|deselected)\b.*\ in\ [\d.]+s  # pytest
+      | ^testing:\ warning:\ no\ tests\ to\ run   # go
+      | \[no\ (?:tests\ to\ run|test\ files)\]    # go
+      | ^No\ tests\ found,\ exiting\ with\ code\ 0  # jest
+      | ^\S\ tests\ 0$                            # node
+    """,
+    re.VERBOSE | re.MULTILINE | re.IGNORECASE,
+)
+#: Any sign that some test did run. cargo prints "running 0 tests" for
+#: empty doc tests beside a full unit suite, so a marker above is not
+#: enough alone. A failure counts, because a failing test ran.
+_RAN_SOMETHING = re.compile(
+    r"""\b[1-9]\d*\ (?:passed|failed|xfailed|xpassed|errors?)\b
+      | ^ok\s+\S+\s+(?:\(cached\)|[\d.]+s)(?!.*\[no\ tests)  # go
+      | ^\s*---\ (?:PASS|FAIL)                    # go
+      | ^FAIL\b                                   # go
+      | ^\S\ (?:pass|fail)\ [1-9]                 # node
+      | ^Ran\ [1-9]\d*\ tests?\b                 # unittest
+    """,
+    re.VERBOSE | re.MULTILINE,
+)
+
+
+def ran_no_test(output: str) -> bool:
+    """Whether a test runner's own output says it executed no test.
+
+    This knows the runners it names and no others. ``node --test`` with a
+    name pattern that matches nothing reports the file as one passing
+    test, which no reading of the output can tell from a real one, so a
+    task's ``evidence.match`` is still the stronger check.
+    """
+    text = _COLOR.sub("", output)
+    return bool(_RAN_NOTHING.search(text)) and not _RAN_SOMETHING.search(text)
+
+
+def no_result(exit_code: int, output: str) -> str:
+    """Say why a command reached no result, or "" when it reached one.
+
+    A limit that was hit says nothing about the code under test, and
+    neither does a suite that ran no test.
+    """
+    if exit_code in _COULD_NOT_RUN:
+        what = "did not finish in time" if exit_code == 124 else "was not run"  # noqa: PLR2004 - the timeout exit named above
+        return f"the command {what} (exit {exit_code}), so it neither passed nor failed"
+    if ran_no_test(output):
+        return (
+            f"the command ran no test (exit {exit_code}), so it neither passed "
+            "nor failed. Check the name or filter it selects"
+        )
+    return ""
 
 
 def objective_check(
@@ -109,6 +170,14 @@ def objective_check(
                 "task, and `expect: fail` counted it as proof."
             ),
             blocking=True,
+        )
+
+    unresolved = no_result(exit_code, output)
+    if unresolved:
+        # A retry can fix a hang the change caused. Asking again for a
+        # test the filter matches invites one that proves nothing.
+        return Objective(
+            ok=False, why=unresolved, blocking=exit_code not in _COULD_NOT_RUN
         )
 
     if expects_failure and exit_code == 0:

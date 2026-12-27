@@ -748,8 +748,13 @@ def _commit_task(runner: Runner, worktree: Path, task: Mapping[str, Any]) -> str
 
 def _final_full_suite(
     runner: Runner, worktree: Path, handoff: Handoff
-) -> tuple[dict[str, Any], str | None]:
-    """Run the item's last gate. Returns its record and any failure reason."""
+) -> tuple[dict[str, Any], tuple[str, str] | None]:
+    """Run the item's last gate.
+
+    Returns its record, and the status and reason when it did not pass. A
+    suite that reached no result is not called red: one sends the reader
+    to the code, the other to the command.
+    """
     full = handoff.commands.get("full_test")
     if not full:
         # Recorded rather than skipped. Omitting the section made "the
@@ -773,14 +778,18 @@ def _final_full_suite(
         "output": observed.output,
         "skipped": False,
     }
+    unresolved = verdict_mod.no_result(observed.returncode, observed.output)
+    if unresolved:
+        return record, ("full_suite_inconclusive", f"full suite: {unresolved}")
     if observed.returncode != 0:
-        return record, f"the full suite exited {observed.returncode}"
+        reason = f"the full suite exited {observed.returncode}"
+        return record, ("full_suite_red", reason)
     return record, None
 
 
 def _suite_on_committed_tree(
     runner: Runner, worktree: Path, handoff: Handoff, result: ItemResult
-) -> tuple[dict[str, Any], str | None]:
+) -> tuple[dict[str, Any], tuple[str, str] | None]:
     """Revert uncommitted edits, then run the final suite.
 
     Edits to allowed files that no task lists are never committed, so a
@@ -975,10 +984,11 @@ def _close_item(
     if result.status != "ready":
         _discard_at_park(runner, worktree, result)
         return
-    result.full_suite, red = _suite_on_committed_tree(runner, worktree, handoff, result)
-    if red is not None:
-        result.status = "full_suite_red"
-        result.reason = red
+    result.full_suite, stopped = _suite_on_committed_tree(
+        runner, worktree, handoff, result
+    )
+    if stopped is not None:
+        result.status, result.reason = stopped
 
 
 def write_proof(item_dir: Path, result: ItemResult) -> Path:
