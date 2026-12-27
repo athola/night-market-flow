@@ -27,28 +27,37 @@ files.
 
 ## Workflow
 
-### Phase -1: Iron Law Interlock (Blocking)
+### Phase -1: Show the Gap
 
-**This phase is required and cannot be skipped.**
+**Look for a skill that already covers it.** Search the descriptions:
 
+```bash
+rg -i "^description:.*(<keyword>|<keyword>)" plugins/*/skills/*/SKILL.md
+```
 
-#### Quick Reference
+If one covers the same trigger, a module or a paragraph there costs less
+than a new skill: every description is read in every session. Extend it
+instead of continuing here.
 
-1. **Create test file FIRST**: `tests/test_${skill_name}_skill.py`
-2. **Write structural tests**: File exists, frontmatter valid, registered in plugin.json
-3. **Run tests - capture RED state**:
-   ```bash
-   pytest tests/test_${skill_name}_skill.py -v
-   # Expected: FAILED (skill does not exist)
-   ```
-4. **Capture evidence**:
-   ```markdown
-   [E1] Command: pytest tests/test_${skill_name}_skill.py -v
-   Output: FAILED - FileNotFoundError
-   Status: RED - Interlock satisfied
-   ```
+**Then capture RED as behavior.** Give three realistic prompts to fresh
+subagents that do not have the skill (`Skill(abstract:subagent-testing)`).
+Do not mention that it is a test. Record what each run gets wrong:
 
-**Only after completing Phase -1 may you proceed.**
+```markdown
+[E1] Prompt: <the request, as a user would type it>
+Without the skill: <what the agent did>
+Gap: <the fact, step or limit it lacked>
+Status: RED
+```
+
+A missing file is not RED. A structural test that fails with
+`FileNotFoundError` passes as soon as any file exists at that path, so it
+says nothing about what the skill teaches. Keep structural tests for the
+frontmatter and the registration, and do not count them as evidence.
+
+If the runs without the skill already succeed, stop: the skill has nothing
+to add. The recorded gaps are what the skill must close, and the same
+prompts are its GREEN check.
 
 ---
 

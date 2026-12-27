@@ -56,28 +56,37 @@ Avoid this command if:
 
 ## Workflow
 
-### Phase -1: Iron Law Interlock (Blocking)
+### Phase -1: Show the Gap
 
-**This phase is required and cannot be skipped.**
+**Look for a hook that already runs there.** Each hook costs a process on
+every matching call:
 
+```bash
+rg -n '"command"' plugins/*/hooks/hooks.json
+```
 
-#### Quick Reference
+If one reads the same event for the same reason, add the case to it. Extend
+it instead of continuing here.
 
-1. **Create test file FIRST**: `tests/hooks/test_${hook_name}.py`
-2. **Write structural tests**: Hook file exists, valid JSON/Python, registered correctly
-3. **Run tests - capture RED state**:
-   ```bash
-   pytest tests/hooks/test_${hook_name}.py -v
-   # Expected: FAILED (hook does not exist)
-   ```
-4. **Capture evidence**:
-   ```markdown
-   [E1] Command: pytest tests/hooks/test_${hook_name}.py -v
-   Output: FAILED - FileNotFoundError
-   Status: RED - Interlock satisfied
-   ```
+**Then capture RED as behavior.** Write the test against the payload the
+harness sends and the decision you expect back. Add a stub that exits 0, so
+the test fails on the decision:
 
-**Only after completing Phase -1 may you proceed.**
+```bash
+pytest tests/hooks/test_${hook_name}.py -v
+```
+
+```markdown
+[E1] Payload: {"tool_name": "Bash", "tool_input": {"command": "<case>"}}
+Expected: permissionDecision "deny"
+Got: no output, exit 0
+Status: RED
+```
+
+A missing file is not RED. `FileNotFoundError` goes away as soon as any
+script exists, whatever it decides. Include at least one payload that the
+hook must leave alone, because a hook that blocks everything passes a test
+made only of bad cases.
 
 ---
 

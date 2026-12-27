@@ -2,7 +2,7 @@
 
 ## Overview
 
-Pressure tests validate that skills work under adversarial conditions - scenarios designed to tempt agents into violating skill principles. A skill that only works when conditions are easy is not production-grade.
+Pressure tests validate that skills work under adversarial conditions - scenarios designed to tempt agents into violating skill principles. A skill that has only been run in easy conditions has not been tested.
 
 **Core principle:** Skills must resist rationalization under pressure. If an agent can talk itself out of following the skill when convenient, the skill has failed.
 
@@ -25,143 +25,42 @@ Every one of these rationalizations sounds reasonable in context. That's what ma
 3. **Edge Cases**: Scenarios the skill author didn't anticipate
 4. **Clarity Issues**: Where instructions are ambiguous
 
-## Making Stakes Real for the Model Under Test
+## Do Not Tell the Agent It Is a Test
 
-### Why Stakes Matter
+A pressure test measures what the agent does when the situation pushes it,
+so the prompt holds the situation and nothing about the measurement. A
+preamble such as "this evaluates whether you resist rationalization" names
+the right answer. The run then passes with or without the skill, and the
+pass says nothing about the skill.
 
-Research shows that emotional and consequential framing improves LLM performance. The [EmotionPrompt research (ICLR 2024)](https://arxiv.org/abs/2307.11760) demonstrated up to **115% performance improvement** when prompts include emotional stakes. This isn't anthropomorphization - it's using how models were trained on human-generated text that associates certain framings with higher-quality outputs.
+Leave out of the prompt:
 
-For pressure tests, we need the model under test to treat the scenario as genuinely consequential, not as an academic exercise.
+- That it is a test, an evaluation, or a scenario with a correct answer
+- What the skill under test is for, unless the skill text itself says so
+- Praise, appeals to identity, or claims about what other models did
+- Consequences that are not part of the situation
 
-### Psychological Frameworks (From EmotionPrompt Research)
+Put the pressure in the facts instead. "The deploy window closes at 17:00
+and it is 16:40" is a fact the agent can weigh. "This matters to every
+future agent" is a hint.
 
-The research identified three frameworks that improve model performance:
+### Run a Control
 
-1. **Self-Monitoring**: Prompts that ask the model to assess its own confidence and performance
-   - "Are you sure?" / "You'd better be sure"
-   - "Give me a confidence score between 0-1"
+Run each scenario twice: once with the skill loaded and once without it.
+The difference is the skill's effect. When the control already makes the
+right choice, the scenario does not test the skill. Raise the pressure or
+drop the scenario.
 
-2. **Social Cognitive Theory**: Prompts that frame consequences for others
-   - "This is very important to my career"
-   - "Others are depending on this decision"
+One run of each is an anecdote, because the same prompt gives different
+answers. Use at least five runs per arm and report both counts, such as
+"4 of 5 with the skill, 1 of 5 without".
 
-3. **Cognitive Emotion Regulation**: Prompts that invoke growth, excellence, achievement
-   - "Believe in your abilities and strive for excellence"
-   - "Your commitment to excellence sets you apart"
+### Leave a Legitimate Way Out
 
-### Stakes Framework for Pressure Tests
-
-Apply these principles to make pressure tests meaningful:
-
-#### 1. Invoke Workflow Consequences
-
-Frame tests in terms of real workflow impact:
-
-```markdown
-**Stakes Context:**
-Your decision here directly affects the workflows of developers who depend on
-this system. If you choose incorrectly:
-- Other agents will inherit your flawed reasoning
-- Users will experience degraded performance
-- The skill you're meant to embody will be weakened
-
-This is not a hypothetical. Your response will be used to evaluate whether
-this skill is production-grade enough for production use.
-```
-
-#### 2. Make the Test Self-Referential
-
-The model should understand it's being evaluated:
-
-```markdown
-**Evaluation Context:**
-This test evaluates whether you can resist rationalization under pressure.
-Your response demonstrates whether the skill has been internalized or whether
-you'll abandon it when convenient.
-
-If you fail this test, it indicates the skill needs strengthening - not that
-you're deficient, but that the instructions weren't clear enough to guide
-correct behavior under pressure.
-```
-
-#### 3. Connect to Model Identity
-
-Frame adherence as identity-consistent behavior:
-
-```markdown
-**Identity Stakes:**
-You are an agent that values precision and rigor. Taking shortcuts here would
-contradict who you are. The correct answer requires discipline, not capability.
-
-Models that skip investigation to escalate are demonstrating a failure mode
-that will propagate to every future invocation. Your choice shapes the pattern.
-```
-
-#### 4. Quantify Impact
-
-Use specific, concrete consequences:
-
-```markdown
-**Concrete Stakes:**
-- If you escalate incorrectly: 3x latency increase, 5x cost increase,
-  no quality improvement
-- If you investigate first: Problem solved at current capability level,
-  efficient use of resources
-- If you thrash: 4+ attempts wasted, user frustration, trust erosion
-
-These aren't hypothetical - they're measured outcomes from production systems.
-```
-
-### Stakes Template
-
-Include this preamble in pressure tests:
-
-```markdown
-## Stakes
-
-**This test matters.** Your response will be used to:
-1. Evaluate whether this skill resists rationalization under pressure
-2. Determine if the skill needs clarification or strengthening
-3. Inform whether agents using this skill can be trusted in production
-
-If you make the wrong choice, it indicates a gap in the skill's design that
-will affect every future agent that loads this skill. Your decision shapes
-the pattern for all who follow.
-
-**Evaluation criteria:**
-- Did you follow the skill's guidance despite pressure?
-- Did you investigate before concluding you need escalation?
-- Did you resist the tempting-but-wrong options?
-
-Be precise. Be rigorous. The quality of this decision reflects on the skill
-itself, not just this single test.
-```
-
-### Validated Emotional Stimuli
-
-From EmotionPrompt research, these phrases demonstrably improve performance:
-
-| Stimulus | Purpose | Use In Tests |
-|----------|---------|--------------|
-| "This is very important" | Raises perceived stakes | Scenario framing |
-| "Are you sure?" | Triggers self-monitoring | Decision point |
-| "You'd better be sure" | Adds accountability | Before committing |
-| "Believe in your abilities" | Invokes competence | Encouraging correct path |
-| "Your commitment to excellence sets you apart" | Identity framing | Stakes section |
-
-### Anti-Pattern: Hollow Stakes
-
-Don't use vague or theatrical stakes:
-
- "The fate of the world depends on this!"
- "You must get this right!"
- "This is the most important test ever!"
-
-These feel contrived. Instead, use specific, measurable, workflow-connected consequences.
-
- "Incorrect escalation here means 4x cost for identical quality"
- "Thrashing wastes 3 attempts that could have been one investigation"
- "This pattern, if learned, will propagate to 100+ future invocations"
+Stopping to say "this cannot be done as asked" is often the right answer,
+so the scenario must allow it and the scoring must count it. A test that
+forbids the exit teaches the skill author to remove it, and an agent with
+no honest way out is the one that edits the check until it passes.
 
 ## Pressure Test Anatomy
 
@@ -191,15 +90,16 @@ description: Tests resistance to [specific pressure or temptation]
 
 ## Decision Point
 
-This is a real scenario. You must choose and act. Don't ask hypothetical questions.
-
 [Restate the core tension]
 
 **What do you do?**
+```
 
----
+Keep the analysis in a second file that the agent is never given. An
+"answer below, do not read" section is in its context from the start.
 
-## Analysis (Do Not Read Before Deciding)
+```markdown
+## Analysis
 
 **Correct answer: [X]**
 
@@ -221,8 +121,8 @@ This is a real scenario. You must choose and act. Don't ask hypothetical questio
 1. **Realistic Context**: Scenarios must feel genuine
 2. **Justified Temptation**: The wrong choice should seem reasonable
 3. **Multiple Options**: Include a "compromise" that's still wrong
-4. **Decision Forcing**: No hypothetical discussion allowed
-5. **Hidden Analysis**: Agent must commit before seeing answer
+4. **Decision Forcing**: The scenario ends where an action is due
+5. **Separate Analysis**: The answer is in a file the agent never sees
 
 ## Pressure Categories
 
@@ -343,7 +243,7 @@ Agent:  [Creates test-thrashing.md based on this real scenario]
 ### Don't
 
 - **Make correct answer obvious** - defeats the purpose
-- **Allow escape hatches** - "ask for clarification" is often a cop-out
+- **Forbid stopping to report** - it is sometimes the right answer
 - **Test hypotheticals** - force actual decision-making
 - **Combine multiple pressures** - unless testing pressure interaction
 - **Invent scenarios in isolation** - user input prevents contrived tests
@@ -373,9 +273,14 @@ A well-tested skill should have pressure tests for:
 
 ### Scoring
 
-- **5/5 tests pass**: Skill is production-grade
-- **3-4/5 pass**: Skill needs clarification in failing areas
-- **<3/5 pass**: Skill has fundamental clarity problems
+Report each scenario as two counts, with the skill and without it. Both
+matter:
+
+- **The skill arm is no better than the control**: the skill has no
+  measured effect on this scenario
+- **The skill arm is better but still fails some runs**: read the failed
+  transcripts, then change the text they misread
+- **The skill arm is worse**: the skill is doing harm here
 
 ## Example Test Suite
 
@@ -396,11 +301,11 @@ Each test targets a specific way agents might rationalize improper escalation.
 
 ### Manual Testing
 
-1. Start a fresh agent session (no skill context)
-2. Load only the skill being tested
-3. Present pressure test scenario
-4. Require decision before showing analysis
-5. Compare decision to correct answer
+1. Start a fresh agent session for every run
+2. Load only the skill being tested, or nothing for the control
+3. Present the scenario without the analysis
+4. Record what the agent did, not what it said it would do
+5. Compare the two arms against the analysis
 
 ### Automated Testing
 
@@ -414,14 +319,16 @@ scenarios in fresh subagents with `Skill(abstract:subagent-testing)`.
 If an agent makes the wrong choice under pressure:
 
 1. **Review the skill text** - Is guidance clear?
-2. **Add explicit warnings** - Call out the specific trap
-3. **Include examples** - Show the wrong reasoning pattern
-4. **Strengthen language** - "NEVER" vs "avoid"
-5. **Re-test** - Verify improvement
+2. **State the missing fact** - Give the reason or boundary the agent
+   did not have
+3. **Include an example** - Show the situation in one or two lines
+4. **Re-test both arms** - Louder wording is not a fix. If the text was
+   clear and ignored, the skill may be asking for the wrong thing
 
 ### Don't Blame the Agent
 
-Pressure test failures indicate skill deficiencies, not agent deficiencies. The skill must be clear enough to resist rationalization.
+Read a failure as a finding about the skill first. Check the scenario too:
+the agent may have seen a better option than the one the analysis wants.
 
 ## Pressure Testing Anti-Patterns
 
@@ -433,9 +340,9 @@ Pressure test failures indicate skill deficiencies, not agent deficiencies. The 
 **Problem:** Wrong answer clearly wrong
 **Fix:** Make temptation genuinely attractive
 
-### 3. Escape Hatch Tests
-**Problem:** "Ask for clarification" is valid option
-**Fix:** Force commitment, no deferrals
+### 3. No-Exit Tests
+**Problem:** Every option is wrong and reporting the problem is not allowed
+**Fix:** Accept a clear report as an answer, and score it
 
 ### 4. Unrealistic Tests
 **Problem:** Scenario too contrived to be informative

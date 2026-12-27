@@ -64,99 +64,33 @@ Review pull request #$ARGUMENTS using the code review skill. Focus on ${focus:-a
 
 ## Workflow
 
-### Phase 0: Iron Law Interlock (Blocking)
+### Phase 0: Show the Gap
 
-**This phase is required and cannot be skipped.**
-
-Before any file creation, satisfy the Iron Law interlock:
-
-#### Step 1: Create Test File FIRST
+**Look for a command that already does it.** Search the descriptions:
 
 ```bash
-# Determine test location based on target plugin
-tests/unit/test_${command_name}_command.py
+rg -i "^description:.*(<keyword>|<keyword>)" plugins/*/commands/*.md
 ```
 
-#### Step 2: Write Structural Validation Tests
+If one covers the same request, an argument or a section there costs less
+than a new command: every description is read in every session. Extend it
+instead of continuing here.
 
-```python
-"""Tests for ${command_name} command structure and validation.
-
-Written BEFORE implementation per Iron Law.
-"""
-import json
-from pathlib import Path
-import pytest
-
-class Test${CommandName}Command:
-    """Test /${command_name} command structure."""
-
-    @pytest.fixture
-    def command_file_path(self) -> Path:
-        return Path(__file__).parents[2] / "commands" / "${command_name}.md"
-
-    @pytest.fixture
-    def plugin_json_path(self) -> Path:
-        return Path(__file__).parents[2] / ".claude-plugin" / "plugin.json"
-
-    def test_should_exist_when_command_file_path_resolved(
-        self, command_file_path: Path
-    ) -> None:
-        """Command file must exist."""
-        assert command_file_path.exists()
-
-    def test_should_have_frontmatter_when_parsing_content(
-        self, command_file_path: Path
-    ) -> None:
-        """Command must have valid frontmatter."""
-        content = command_file_path.read_text()
-        assert content.startswith("---")
-        assert "description:" in content
-
-    def test_should_be_registered_in_plugin_json(
-        self, plugin_json_path: Path
-    ) -> None:
-        """Command must be registered in plugin.json."""
-        plugin = json.loads(plugin_json_path.read_text())
-        commands = plugin.get("commands", [])
-        assert any("${command_name}.md" in cmd for cmd in commands)
-```
-
-#### Step 3: Run Tests - Capture RED State
-
-```bash
-pytest tests/unit/test_${command_name}_command.py -v
-```
-
-**Expected output (RED):**
-```
-FAILED test_should_exist_when_command_file_path_resolved - FileNotFoundError
-FAILED test_should_have_frontmatter_when_parsing_content - FileNotFoundError
-FAILED test_should_be_registered_in_plugin_json - AssertionError
-```
-
-#### Step 4: Capture Evidence
+**Then capture RED as behavior.** Give the request to a fresh subagent that
+does not have the command, in the words a user would type. Record the step
+it missed or did differently each time:
 
 ```markdown
-**Iron Law Checkpoint**: Creating command `${command_name}`.
-
-[E1] Command: pytest tests/unit/test_${command_name}_command.py -v
-Output: 3 FAILED (file does not exist)
-Status: RED - Interlock satisfied
-
-**Self-Check**:
-- [x] Test file created BEFORE implementation
-- [x] Failure evidence captured
-- [x] Tests drive the implementation
+[E1] Request: <what the user would ask for>
+Without the command: <what the agent did>
+Gap: <the missed step, or the part that varied between runs>
+Status: RED
 ```
 
-#### Step 5: Create TodoWrite Items
-
-```
-proof:iron-law-red - Test failure captured for ${command_name}
-```
-
-**Only after completing Phase 0 may you proceed to Phase 1.**
+A missing file is not RED. A test that fails with `FileNotFoundError`
+passes as soon as any file exists at that path. Keep structural tests for
+the frontmatter and the registration in `plugin.json`, and do not count
+them as evidence that the command does its job.
 
 ---
 
