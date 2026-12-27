@@ -237,7 +237,9 @@ def _existing_text(file_path: object) -> str:
     try:
         with open(file_path, encoding="utf-8", errors="replace") as handle:
             return handle.read()
-    except OSError:  # a new file, or one we cannot read: nothing to keep
+    # A new file, or one we cannot read: nothing to keep. ValueError is a
+    # path no file can have, with a null byte or half an emoji in it.
+    except (OSError, ValueError):
         return ""
 
 

@@ -1,0 +1,15 @@
+{
+ "hook": "plugins/memory-palace/hooks/research_queue.py",
+ "args": [],
+ "small_limits": false,
+ "env": {},
+ "payload": {
+  "session_id": "s",
+  "transcript_path": "@PROJECT@/transcript.jsonl",
+  "cwd": "@PROJECT@",
+  "hook_event_name": "Stop"
+ },
+ "files": {
+  "transcript.jsonl": "eyJ0eXBlIjogInVzZXIiLCAibWVzc2FnZSI6IHsiY29udGVudCI6ICJSZXNlYXJjaCBob3cgcHJvcGVydHkgdGVzdHMgY29tcGFyZSB3aXRoIGZ1enppbmcsIGFuZCB3aGF0IGFyZSB0aGUgYmVzdCBwcmFjdGljZXMgXHVkODNkIn19CnsidHlwZSI6ICJhc3Npc3RhbnQiLCAibWVzc2FnZSI6IHsiY29udGVudCI6IFt7InR5cGUiOiAidG9vbF91c2UiLCAibmFtZSI6ICJXZWJTZWFyY2giLCAiaW5wdXQiOiB7InF1ZXJ5IjogIngifX0sIHsidHlwZSI6ICJ0b29sX3VzZSIsICJuYW1lIjogIldlYlNlYXJjaCIsICJpbnB1dCI6IHsicXVlcnkiOiAieCJ9fSwgeyJ0eXBlIjogInRvb2xfdXNlIiwgIm5hbWUiOiAiV2ViU2VhcmNoIiwgImlucHV0IjogeyJxdWVyeSI6ICJ4In19LCB7InR5cGUiOiAidG9vbF91c2UiLCAibmFtZSI6ICJXZWJTZWFyY2giLCAiaW5wdXQiOiB7InF1ZXJ5IjogIngifX0sIHsidHlwZSI6ICJ0b29sX3VzZSIsICJuYW1lIjogIldlYlNlYXJjaCIsICJpbnB1dCI6IHsicXVlcnkiOiAieCJ9fSwgeyJ0eXBlIjogInRvb2xfdXNlIiwgIm5hbWUiOiAiV2ViU2VhcmNoIiwgImlucHV0IjogeyJxdWVyeSI6ICJ4In19XX19Cg=="
+ }
+}

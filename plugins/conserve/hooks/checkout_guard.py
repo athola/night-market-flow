@@ -24,6 +24,7 @@ It never blocks, and it reads only the filesystem, never git.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -47,7 +48,9 @@ def git_root(path: Path) -> Path | None:
     either counts.
     """
     for candidate in (path, *path.parents):
-        if (candidate / ".git").exists():
+        # os.path.exists is False for a name too long to be a file, where
+        # Path.exists raises.
+        if os.path.exists(candidate / ".git"):
             return candidate
     return None
 
@@ -82,7 +85,7 @@ def missing_skill_note(command: str, run_dir: Path, session_id: str) -> str | No
             created.add(skills / wanted)
         if (
             not skills.is_dir()
-            or (skills / wanted).exists()
+            or os.path.exists(skills / wanted)
             or skills / wanted in created
         ):
             continue

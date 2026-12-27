@@ -38,8 +38,10 @@ def _find_plugin_root(path: Path) -> Path | None:
     """
     plugin_root = path.parent
     while plugin_root != plugin_root.parent:
-        has_pyproject = (plugin_root / "pyproject.toml").exists()
-        has_plugin = (plugin_root / ".claude-plugin").exists()
+        # os.path.exists is False for a name too long to be a file, where
+        # Path.exists raises.
+        has_pyproject = os.path.exists(plugin_root / "pyproject.toml")
+        has_plugin = os.path.exists(plugin_root / ".claude-plugin")
         if has_pyproject or has_plugin:
             return plugin_root
         plugin_root = plugin_root.parent
@@ -89,7 +91,7 @@ def _find_skill_test(path: Path, tests_dir: Path) -> Path:
         tests_dir / "unit" / f"test_{skill_name}_skill.py",
         tests_dir / f"test_{skill_name}.py",
     ]
-    return next((t for t in candidates if t.exists()), candidates[0])
+    return next((t for t in candidates if os.path.exists(t)), candidates[0])
 
 
 def _find_python_test(path: Path, tests_dir: Path) -> Path:
@@ -100,7 +102,7 @@ def _find_python_test(path: Path, tests_dir: Path) -> Path:
         path.parent / f"test_{impl_name}.py",
         tests_dir / f"test_{impl_name}.py",
     ]
-    found = next((t for t in candidates if t.exists()), None)
+    found = next((t for t in candidates if os.path.exists(t)), None)
     if found is not None:
         return found
     # Tests grouped by subsystem (tests/unit/hooks/, tests/unit/validators/)
@@ -135,7 +137,7 @@ def find_test_file(impl_path: str, impl_type: str) -> Path | None:
 
 def is_new_file(file_path: str) -> bool:
     """Check if the file doesn't exist yet (new implementation)."""
-    return not Path(file_path).exists()
+    return not os.path.exists(file_path)
 
 
 def format_tdd_bdd_reminder(impl_path: str, impl_type: str, test_path: Path) -> str:
@@ -174,8 +176,8 @@ class TestFeatureName:
         pass
 ```
 """
-    test_status = "Yes" if test_path.exists() else "NO - Write tests first!"
-    template = bdd_template if not test_path.exists() else ""
+    test_status = "Yes" if os.path.exists(test_path) else "NO - Write tests first!"
+    template = bdd_template if not os.path.exists(test_path) else ""
 
     return f"""IRON LAW + BDD REMINDER
 
@@ -282,7 +284,7 @@ def main() -> None:
     file_path, impl_type = gated
 
     test_path = find_test_file(file_path, impl_type)
-    if test_path is None or test_path.exists():
+    if test_path is None or os.path.exists(test_path):
         sys.exit(0)
 
     if is_new_file(file_path):

@@ -30,6 +30,7 @@ from shared.query_classifier import (
     needs_freshness,  # noqa: F401 - re-export
 )
 from shared.telemetry import emit_telemetry_event
+from shared.text_utils import storable
 from shared.web_tools import is_web_tool
 
 logger = logging.getLogger(__name__)
@@ -330,7 +331,7 @@ def _report_missing_pyyaml_once() -> None:
 def main() -> None:
     """Intercept research requests through the hook."""
     try:
-        payload: dict[str, Any] = json.load(sys.stdin)
+        payload: dict[str, Any] = storable(json.load(sys.stdin))
     except json.JSONDecodeError as e:
         logger.warning("research_interceptor: Failed to parse payload: %s", e)
         sys.exit(0)

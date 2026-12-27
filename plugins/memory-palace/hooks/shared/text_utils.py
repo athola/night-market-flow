@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 # Redaction, not detection: anything shaped like a credential is dropped
 # before it can be written to a file that outlives the session.
@@ -11,6 +12,23 @@ SECRET_PATTERN = re.compile(
     r"|api[_-]?key\s*[:=]\s*\S+|(?:pass(?:word|wd)?|secret|token)\s*[:=]\s*\S+)",
     re.IGNORECASE,
 )
+
+
+def storable(value: Any) -> Any:
+    """Return parsed JSON with every half of a cut emoji turned into ``?``.
+
+    JavaScript counts an emoji as two characters and may cut a string
+    between them. JSON carries the half, and Python raises when it writes
+    or hashes it as UTF-8. Call this where outside JSON is read, and
+    nothing after it has to know.
+    """
+    if isinstance(value, str):
+        return value.encode("utf-8", errors="replace").decode("utf-8")
+    if isinstance(value, list):
+        return [storable(item) for item in value]
+    if isinstance(value, dict):
+        return {storable(key): storable(item) for key, item in value.items()}
+    return value
 
 
 def slugify(text: str, max_length: int = 50) -> str:

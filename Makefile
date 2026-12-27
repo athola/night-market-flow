@@ -55,7 +55,7 @@ $(1):
 endef
 $(foreach p,$(ALL_PLUGIN_NAMES),$(eval $(call plugin_delegation,$(p))))
 
-.PHONY: help all test lint fix typecheck clean prune-plugin-cache status validate-all plugin-check check-examples docs-sync-check graph demo verify-deferred-capture supply-chain-scan \
+.PHONY: help all test fuzz-hooks lint fix typecheck clean prune-plugin-cache status validate-all plugin-check check-examples docs-sync-check graph demo verify-deferred-capture supply-chain-scan \
 	test-ecosystem test-mods validate-plugins check-json-utils check-discussions writeback-discussions validate-skills analyze-skills shellcheck
 
 # The plugin delegation rules above are generated with $(eval), so the first
@@ -118,6 +118,12 @@ test-ecosystem: ## Run the root ecosystem suite (tests/): cross-plugin metadata 
 # fail, because neither is a plugin defect: no claude CLI on PATH, and the
 # remote switch that turns installed mods off (`claude plugin test` then
 # exits 1 saying "hooks modules are turned off").
+# On demand rather than in CI: a random search finds different things on
+# each run. What it found is replayed on every run by tests/test_hook_corpus.py.
+fuzz-hooks: ## Fuzz every Python hook for hidden crashes (ONLY=path SECS=5 SEED=n SAVE=dir)
+	@uv run python tests/hook_decisions/fuzz.py $(if $(ONLY),--only $(ONLY)) \
+		$(if $(SECS),--seconds $(SECS)) $(if $(SEED),--seed $(SEED)) $(if $(SAVE),--save $(SAVE))
+
 test-mods: ## Validate and kit-test every plugin whose hooks.json declares "modules"
 	@echo "=== Testing Plugin Mods ==="
 	@mods=""; for hooks in $(sort $(wildcard $(PLUGINS_DIR)/*/hooks/hooks.json)); do \

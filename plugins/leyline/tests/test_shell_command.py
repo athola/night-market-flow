@@ -510,8 +510,19 @@ def test_command_invocations_report_each_command_with_its_own_words() -> None:
     ],
 )
 def test_unbalanced_nesting_is_read_in_linear_time(piece: str) -> None:
-    """A hook that outlives its timeout allows the command."""
-    started = time.perf_counter()
-    is_git_commit(piece * 20_000)
-    git_invocations(piece * 20_000)
-    assert time.perf_counter() - started < 5
+    """A hook that outlives its timeout allows the command.
+
+    Four times the input may take about four times as long. Quadratic work
+    takes sixteen. CPU time and the best of three keep a busy machine out
+    of the answer.
+    """
+
+    def cost(count: int) -> float:
+        times = []
+        for _ in range(3):
+            started = time.process_time()
+            git_invocations(piece * count)
+            times.append(time.process_time() - started)
+        return min(times)
+
+    assert cost(8_000) < 10 * cost(2_000)

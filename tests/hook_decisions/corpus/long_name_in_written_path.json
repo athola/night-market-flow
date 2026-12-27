@@ -1,0 +1,18 @@
+{
+ "hook": "plugins/imbue/hooks/tdd_bdd_gate.py",
+ "args": [],
+ "small_limits": false,
+ "env": {},
+ "payload": {
+  "session_id": "s",
+  "transcript_path": "@PROJECT@/transcript.jsonl",
+  "cwd": "@PROJECT@",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Write",
+  "tool_input": {
+   "file_path": "@PROJECT@/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/a.py",
+   "content": "x = 1"
+  }
+ },
+ "files": {}
+}

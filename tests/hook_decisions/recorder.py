@@ -253,25 +253,29 @@ def _seed_project(project: Path) -> None:
     )
 
 
+def isolated_env(home: Path, project: Path, hook: Path) -> dict[str, str]:
+    """Environment in which a hook reaches no network and no user state."""
+    return {
+        "HOME": str(home),
+        "PATH": "/usr/bin:/bin",
+        "CLAUDE_PLUGIN_ROOT": str(hook.parent.parent),
+        "CLAUDE_PROJECT_DIR": str(project),
+        "CLAUDE_CONFIG_DIR": str(home / ".claude"),
+        # A hook that persists state (an index rebuild, a queue entry)
+        # writes here, never into the checkout being recorded.
+        "CLAUDE_PLUGIN_DATA": str(home / "plugin-data"),
+        "MEMORY_PALACE_DATA_DIR": str(home / "palace-data"),
+        "IMBUE_PKG_REGISTRY_CHECK": "0",
+        "LANG": "C.UTF-8",
+    }
+
+
 def run_one(hook: Hook, stdin: str, env_extra: dict[str, str]) -> str:
     """Run a hook once in an isolated environment; return 'exit:decision'."""
     with tempfile.TemporaryDirectory(prefix="nm_hook_") as home:
         project = Path(home) / "project"
         _seed_project(project)
-        env = {
-            "HOME": home,
-            "PATH": "/usr/bin:/bin",
-            "CLAUDE_PLUGIN_ROOT": str(hook.path.parent.parent),
-            "CLAUDE_PROJECT_DIR": str(project),
-            "CLAUDE_CONFIG_DIR": str(Path(home) / ".claude"),
-            # A hook that persists state (an index rebuild, a queue entry)
-            # writes here, never into the checkout being recorded.
-            "CLAUDE_PLUGIN_DATA": str(Path(home) / "plugin-data"),
-            "MEMORY_PALACE_DATA_DIR": str(Path(home) / "palace-data"),
-            "IMBUE_PKG_REGISTRY_CHECK": "0",
-            "LANG": "C.UTF-8",
-            **env_extra,
-        }
+        env = {**isolated_env(Path(home), project, hook.path), **env_extra}
         interpreter = "/bin/bash" if hook.path.suffix == ".sh" else "/usr/bin/python3"
         try:
             proc = subprocess.run(

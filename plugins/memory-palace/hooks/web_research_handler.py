@@ -47,7 +47,7 @@ from shared.fetch_checks import (
 from shared.frontmatter import render_frontmatter
 from shared.graph_entity import try_register_graph_entity
 from shared.safety_checks import is_safe_content
-from shared.text_utils import slugify
+from shared.text_utils import slugify, storable
 from shared.web_tools import fetched_pages, search_hits
 
 if TYPE_CHECKING:
@@ -817,12 +817,10 @@ def _screened(text: Any, config: dict[str, Any]) -> str:
     """Return ``text`` as it may be stored, under the checks WebFetch gets.
 
     Text that fails a check is replaced by the reason, so the hit keeps its
-    URL. A lone surrogate, left when page text is cut inside an emoji,
-    cannot be written as UTF-8 and becomes ``?``.
+    URL.
     """
     if not isinstance(text, str):
         return ""
-    text = text.encode("utf-8", errors="replace").decode("utf-8")
     verdict = is_safe_content(text, config)
     if not verdict.is_safe:
         return f"[not stored: {verdict.reason}]"
@@ -912,7 +910,7 @@ def _read_payload() -> tuple[str, dict[str, Any], Any]:
     does for any other tool.
     """
     try:
-        payload = json.load(sys.stdin)
+        payload = storable(json.load(sys.stdin))
     except json.JSONDecodeError as e:
         logger.warning("web_research_handler: Failed to parse payload: %s", e)
         sys.exit(0)

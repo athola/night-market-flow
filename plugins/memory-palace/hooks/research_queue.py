@@ -38,7 +38,7 @@ if _SRC_DIR not in sys.path:
 
 from memory_palace.paths import user_data_dir
 from shared.frontmatter import render_frontmatter
-from shared.text_utils import SECRET_PATTERN
+from shared.text_utils import SECRET_PATTERN, storable
 from shared.web_tools import is_web_tool
 
 MIN_WEB_SEARCHES = 3
@@ -156,7 +156,7 @@ def _transcript_signal(transcript_path: str) -> tuple[int, str]:
                     # session, which must never reach a file under docs/.
                     text = _message_text(content)
                     if _is_topic(text):
-                        topic = text
+                        topic = storable(text)
                 elif kind == "assistant" and isinstance(content, list):
                     searches += sum(
                         1
