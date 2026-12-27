@@ -298,6 +298,11 @@ pipeline advances.
 Treating it as a failure would burn the retry budget on a machine where
 nothing is broken.
 
+A delegate that answers has not finished the step.
+Its answer and its exit code are claims: read the diff and run the
+step's own checks before advancing, and treat a `Tools refused` note as
+work that was not done.
+
 To run the egregore with no external models, export
 `CONJURE_DELEGATION=off` in the environment that launches it.
 

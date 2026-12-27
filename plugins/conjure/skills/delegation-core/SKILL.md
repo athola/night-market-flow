@@ -168,6 +168,7 @@ Verify prerequisites:
 Create a delegation plan:
 - See `modules/handoff-patterns.md` for request template.
 - Document service, command, input context, expected output.
+- State the allowed paths and whether edits are authorized.
 - Define validation method.
 
 **Exit Criteria**: Delegation plan documented.
@@ -176,7 +177,8 @@ Create a delegation plan:
 
 Execute and validate results:
 - Run delegation and capture output.
-- Validate format and correctness.
+- Validate format and correctness. The delegate's report and exit code
+  are claims: read the diff and run the checks here.
 - Integrate only after validation passes.
 - Log usage.
 
@@ -264,5 +266,5 @@ matrix, mode compatibility notes, and anti-patterns to avoid.
 - [ ] Work that stayed local names which Keep Local clause held it.
 - [ ] A `providers_exhausted` result was reported with its attempts
       trail and then completed locally, not abandoned.
-- [ ] Results validated before integration.
+- [ ] Results validated before integration, by a check the caller ran.
 - [ ] Lessons captured.

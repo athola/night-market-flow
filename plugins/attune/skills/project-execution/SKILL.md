@@ -162,6 +162,11 @@ Otherwise hand it to the delegator and validate what comes back through
 the same TDD workflow below.
 The tests are the validation: a delegated implementation that fails the
 RED test is rejected exactly like a local one.
+Run them here, after reading the diff.
+A delegate that says the tests pass has made a claim, and it exits 0
+whether or not it was allowed to run them.
+A delegate that edits this workspace needs `--write` and a named service,
+because the automatic chain never grants it.
 
 If the result's `fallback_reason` is `providers_exhausted`, no external
 model ran.

@@ -5,10 +5,10 @@ Delegation to external LLM services for long-context or bulk tasks.
 ## Overview
 
 Conjure provides a framework for delegating tasks to external LLM services
-(Gemini, Qwen) when the host agent's context window is insufficient
-or when specialized models are better suited. The host can be any
-coding agent, such as Claude Code, Codex, Gemini CLI, OpenCode, or
-Cursor; it keeps the reasoning and delegate models do the bulk work.
+(Gemini, Antigravity, Codex and others) when the host agent's context window
+is insufficient or when specialized models are better suited. The host can be
+any coding agent, such as Claude Code, Codex, Gemini CLI, OpenCode, or Cursor;
+it keeps the reasoning and delegate models do the bulk work.
 
 ## Installation
 
@@ -24,6 +24,18 @@ Cursor; it keeps the reasoning and delegate models do the bulk work.
 | `gemini-delegation` | Gemini CLI integration | Processing massive context windows |
 | `qwen-delegation` | Qwen MCP integration | Tasks requiring specific privacy needs |
 | `minimax-delegation` | MiniMax CLI (mmx) integration | Large-context batch analysis |
+| `antigravity-delegation` | Antigravity CLI (agy) integration | Second-opinion findings from a Google account |
+
+The [capabilities reference](../reference/capabilities-reference.md)
+lists the other providers.
+
+## What a Delegate May Touch
+
+`--read-only` and `--write` on `delegation_executor.py` set the mode, and
+a provider that cannot promise it refuses. Antigravity is read-only
+unless you pass `--write`. After a run with a mode in force, the
+executor prints the files git saw change and any tools the CLI was
+refused.
 
 ## Commands (Makefile)
 
