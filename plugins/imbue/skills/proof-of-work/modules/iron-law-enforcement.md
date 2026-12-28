@@ -197,9 +197,37 @@ commit 3: REFACTOR - Clean up [feature] implementation
 | Git Pattern | Violation Type | Evidence |
 |-------------|---------------|----------|
 | Implementation commit without prior test commit | Skipped RED phase | `git log --oneline` shows code before test |
-| Test and implementation in same commit | Fake TDD | `git show <sha>` shows both changes |
+| Test and implementation in same commit | Order unknown: run red proof | `git show <sha>` shows both changes |
 | Test commit after implementation commit | Retrofitted tests | Timestamps inverted |
 | Multiple features in one commit | Scope creep | Large diff with unrelated changes |
+
+**Red Proof:**
+
+Commit order shows when a test was written. It cannot show that the test
+ever failed. This runs the changed pytest tests on the code from before
+the change and on the code after it:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/red_proof.py" --base master \
+  --runner "uv run pytest"
+```
+
+| Verdict | Exit | Meaning |
+|---------|------|---------|
+| `proven` | 0 | At least one changed test failed before and passes now |
+| `never-red` | 1 | Every changed test already passed on the old code |
+| `inconclusive` | 2 | Nothing could be judged. This is never a pass |
+
+One such test is enough, because a good change also adds controls that
+pass on both sides. In this repository about a quarter of changed tests do. Look
+at `already_passed` when a control you expected to fail is listed there.
+
+- A refactor or a removal has no red test. `--declared "REASON"` turns
+  `never-red` into exit 0 and keeps the reason in the output.
+- When only a fixture, a helper or a constant changed, name the test that
+  reads it with `--tests PATH::TEST`.
+- Without `--head` the script judges the working tree, uncommitted and
+  untracked files included.
 
 **Git History Audit:**
 

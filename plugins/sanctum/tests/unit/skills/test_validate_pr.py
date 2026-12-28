@@ -18,7 +18,9 @@ Do NOT silently update the assertion: the failure warrants human review.
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -344,4 +346,39 @@ class TestExitCriteria:
         checkboxes = re.findall(r"- \[ \]", criteria_body)
         assert len(checkboxes) >= 3, (
             f"Exit Criteria must have at least 3 checkbox items, found {len(checkboxes)}"
+        )
+
+
+class TestRedProofLookup:
+    """Feature: Pass 1 finds imbue's script wherever the plugins are installed."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("sanctum", "scripts"),
+        [
+            ("plugins/sanctum", ["plugins/imbue"]),
+            ("cache/sanctum/2.0.0", ["cache/imbue/1.9.20", "cache/imbue/1.10.0"]),
+        ],
+        ids=["checkout", "cache"],
+    )
+    def test_the_documented_lookup_finds_the_newest_copy(
+        self, skill_content: str, tmp_path: Path, sanctum: str, scripts: list[str]
+    ) -> None:
+        """Scenario: the snippet runs from either layout, in version order."""
+        (tmp_path / sanctum).mkdir(parents=True)
+        for plugin in scripts:
+            script = tmp_path / plugin / "scripts" / "red_proof.py"
+            script.parent.mkdir(parents=True)
+            script.touch()
+        lookup = skill_content[skill_content.index("RED=$(") :]
+        lookup = lookup[: lookup.index("| tail -1)") + len("| tail -1)")]
+        found = subprocess.run(
+            ["bash", "-c", lookup + '\nprintf %s "$RED"'],
+            env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(tmp_path / sanctum)},
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        assert Path(found).resolve() == (
+            tmp_path / scripts[-1] / "scripts" / "red_proof.py"
         )

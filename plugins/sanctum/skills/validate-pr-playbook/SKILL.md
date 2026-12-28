@@ -153,27 +153,36 @@ Prove each behavior-changing hunk has a test that guards it. Two
 passes, cheap first.
 
 **Pass 1: run every new or changed test, not one representative,
-against the merge base.** A worktree keeps the working tree out of it:
+against the merge base.** For pytest, imbue's `red_proof.py` does it in a
+scratch worktree:
 
 ```bash
 DEFAULT=$(git symbolic-ref --short refs/remotes/origin/HEAD)
-BASE=$(git merge-base "$DEFAULT" HEAD)
-WT=$(mktemp -d)
-git worktree add -q "$WT" "$BASE"
-# copy each added or modified test file from HEAD into the worktree
-git diff --name-only --diff-filter=AM "$BASE" HEAD \
-  | grep -E '(^|/)tests?/|test_[^/]*$|_test\.[a-z]+$' \
-  | while read -r f; do mkdir -p "$WT/$(dirname "$f")"; git show "HEAD:$f" > "$WT/$f"; done
-# run those tests in "$WT", then remove the worktree
-git worktree remove --force "$WT"
+# beside this plugin in a checkout, one version folder down in the cache
+RED=$(ls -d "${CLAUDE_PLUGIN_ROOT}"/../imbue/scripts/red_proof.py \
+  "${CLAUDE_PLUGIN_ROOT}"/../../imbue/*/scripts/red_proof.py 2>/dev/null \
+  | sort -V | tail -1)
+python3 "$RED" --base "$DEFAULT" --head HEAD --runner "uv run pytest"
 ```
 
-A test of behavior that existed at the base, and passes there in a
-commit that changes that behavior, is a `FAIL` row: it cannot tell the
-old code from the new. A refactor commit is exempt, since its tests are
-meant to pass on both. This pass says nothing about a test of new code,
-which errors on the base, or about a Rust `#[cfg(test)]` module inside a
-changed file, which cannot be copied there. Pass 2 covers both.
+Without imbue, or for another test runner, do it by hand: add a worktree
+at the merge base, copy the changed test files from HEAD into it, run
+them there, and remove the worktree.
+
+| Result | Row |
+|--------|-----|
+| `proven`, exit 0 | `PASS`, with the tests that failed on the base |
+| `never-red`, exit 1 | `FAIL`: no changed test can tell the old code from the new |
+| `inconclusive`, exit 2 | INCONCLUSIVE, with the reason printed |
+
+A refactor or a removal is meant to pass on both sides. Give its reason
+with `--declared` and the row is `PASS`. Tests listed under
+`already_passed` beside a proven one are usually controls. A test there
+that names the fixed behavior is a `FAIL` row of its own.
+
+A test of new code fails on the base because the code is missing, which
+says little about what it checks. A Rust `#[cfg(test)]` module inside a
+changed file cannot be copied there. Pass 2 covers both.
 
 **Pass 2: revert each behavior-changing hunk.** One at a time, put the
 hunk back to its base text, run the tests that cover the file, and

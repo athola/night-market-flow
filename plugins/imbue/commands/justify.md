@@ -32,7 +32,8 @@ tampering, and unnecessary complexity.
    `Skill(imbue:justify-playbook)`
 2. Gathers the change delta (git diff from base branch)
 3. Computes an additive bias score
-4. Checks Iron Law compliance: commit order with
+4. Checks Iron Law compliance: whether a changed test failed on the old
+   code with `scripts/red_proof.py`, commit order with
    `scripts/iron_law_audit.sh`, then test logic tampering
 5. Runs minimal intervention analysis per file
 6. Generates a justification report with risk assessment

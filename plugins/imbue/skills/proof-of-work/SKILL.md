@@ -100,6 +100,8 @@ for an implementation that came first are in
 [iron-law-enforcement.md](modules/iron-law-enforcement.md). On a branch,
 `scripts/iron_law_audit.sh` runs git log for the branch through the
 validator and reports any implementation file committed before its test.
+`scripts/red_proof.py` runs the changed tests on the code from before the
+change, which shows whether any of them could fail.
 
 ## Usage Standards
 

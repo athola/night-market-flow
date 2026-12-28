@@ -113,8 +113,23 @@ bias_score = sum(signal_score * weight) / sum(weights)
 
 ### Step 3: Iron Law Compliance Check
 
-The Iron Law: no implementation without a failing test first. Two checks
-cover it, commit order and test tampering.
+The Iron Law: no implementation without a failing test first. Three
+checks cover it: red proof, commit order and test tampering.
+
+Red proof. The script runs the changed pytest tests on the code from
+before the change, then on the new code:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/red_proof.py" --base "$base" \
+  --runner "uv run pytest"
+```
+
+Exit 0 is proven: at least one test failed before and passes now. Exit 1
+means every changed test already passed, and exit 2 means it could not
+judge. Read the failure printed for each proven test, because the script
+cannot tell whether it failed for the reason its name gives. A refactor or
+a removal has no red test to show. Pass `--declared "REASON"` and put the
+reason in the report.
 
 Commit order. The validator pairs each implementation file with its test
 and reports one committed before the other:

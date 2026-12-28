@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **imbue**: `red_proof.py` runs a change's pytest tests on the code from
+  before the change and reports whether any of them failed there.
+  `/imbue:justify` and `/sanctum:validate-pr` use it (ADR-0040).
 - `make fuzz-hooks` runs every registered Python hook on varied payloads
   and reports crashes, including those a broad handler hides. It exits 2
   when it misses a planted bug. Saved inputs replay in the root test suite
@@ -81,6 +84,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **gauntlet**: the test that forbids walking excluded directories passed on
+  the walk it forbids. It now watches directory opens with an audit hook.
+- **minister**: a data-location test failed when run alone, because it
+  needed `sys.path` as an earlier test left it.
 - **imbue**: the package guard reads commands with the shared shell parser.
   It missed an install inside `eval`, `if`, `for`, a brace group, a
   function, or behind a quoted name, and it denied `pip install $PKG`.
