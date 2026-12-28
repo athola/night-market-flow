@@ -190,10 +190,14 @@ A closed-loop system that monitors skill health and auto-triggers improvements:
 
 1. `homeostatic_monitor.py` checks stability gap after each Skill invocation
 2. Skills with gap > 0.3 are queued in `improvement_queue.py`
-3. After 3+ flags, the `skill-improver` agent runs automatically
+3. After 3+ flags, the skill is due for `/abstract:improve-skills`, which
+   runs the `skill-improver` agent
 4. `skill_versioning.py` tracks changes via YAML frontmatter
-5. `rollback_reviewer.py` creates GitHub issues if regressions are detected
-6. `experience_library.py` stores successful trajectories for future context
+5. A skill whose edit shows a loss waits in `pending_rollback_review` for a
+   person to decide
+6. `evidence.py` decides whether an edit's runs show a gain, a loss, or
+   neither, and only a gain is promoted (ADR-0041)
+7. `experience_library.py` stores successful trajectories for future context
 
 Cross-plugin dependency:
 reads stability metrics from memory-palace's `.history.json`.

@@ -219,10 +219,14 @@ uv run --directory plugins/abstract python scripts/record_skill_improvement.py \
 ```
 
 That bumps the skill's `adaptation` version with its current gap as the
-baseline and marks it `evaluating`. The homeostatic monitor then counts
-the skill's next executions against the baseline and promotes the change
-or sends it to rollback review. Commands, agents and hooks have no
-evaluation window. Their outcome lives in the 2.3 record.
+baseline and marks it `evaluating`. The skill execution logger then
+compares the skill's next 10 executions with the 20 before them. It
+promotes the change on a gain, sends it to rollback review on a loss, and
+marks it `unproven` when the runs support neither. Do not record an
+unproven change as one that worked. To show a gain, run the same tasks
+with both versions and pass the results with `--pairs`. Commands, agents
+and hooks have no evaluation window. Their outcome lives in the 2.3
+record.
 
 #### 2.3: Feed Forward to Future Runs
 
