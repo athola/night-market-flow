@@ -104,7 +104,11 @@ What to copy:
    provides a template the user can paste into any
    acceptance-criteria document. Templates outperform
    exhortation: "use these criteria" works better than "be
-   thorough about acceptance."
+   thorough about acceptance." Keep paths and values out of
+   the template when the task may name its own. In
+   [SWE-Skills-Bench][ssb], a skill's workflow template moved
+   files from the path the task asked for to the template's
+   path, and 14 of 16 checks failed.
 
 3. **Cross-plugin reuse**. `proof-of-work` is referenced from
    `abstract:skill-authoring`, `sanctum:do-issue`, and
@@ -112,6 +116,8 @@ What to copy:
    other skills should keep their interface narrow. This skill
    exposes a small set of named patterns rather than a single
    monolithic procedure.
+
+[ssb]: https://arxiv.org/abs/2603.15401
 
 ## Example 5: a slop-detection skill
 

@@ -410,7 +410,13 @@ tasks with both versions and pass the results:
    the new one, each in a fresh subagent on the same model.
    `Skill(abstract:subagent-testing)` has the method.
 3. Decide pass or fail by a check written before the runs.
-4. Add `--pairs results.json` to the command above.
+   Read what it matched on the `seen` tasks first. A bug in
+   the check found after the unseen runs spends those tasks.
+4. Settle the number of unseen tasks before running them, and
+   read the result once. If the edit breaks one task in eight,
+   60 tasks find a 20-point gain 7 times in 10 and 120 find a
+   15-point gain 8 times in 10. Eight tasks seldom find either.
+5. Add `--pairs results.json` to the command above.
 
 ```json
 [{"task": "audit a hook", "before": false, "after": true, "seen": false}]
@@ -418,13 +424,55 @@ tasks with both versions and pass the results:
 
 Only unseen tasks whose result changed count. Five gained
 and none lost is the smallest gain the test accepts. The
-script names every task the edit broke. Look at those even
-when the verdict is a gain.
+script names every task the edit broke. Run both versions on
+those again before treating one as damage: an unchanged skill
+flipped 43 of 120 results between two runs, and 3 of 18 broken
+tasks broke twice. The second run is for reading. It does not
+change the verdict.
+
+Find out what loads the skill before judging it. Search the
+agents and commands for `Skill(plugin:name)`. An agent runs it
+on the model in its `model:` line, and everything else runs it
+on the session's model. An agent with a similar name may carry
+its own copy of the rules and never load the skill. Judge with
+the model that does run it, because one edit can help a small
+model and not a larger one. Say in the report which was used.
 
 A task judges a skill once. The script remembers its name
 and leaves it out of later comparisons of that skill, since
 the best of several edits is partly lucky on the tasks that
 picked it. Give a reused task its old name.
+
+The repository's own history can supply the tasks when a skill
+works on changes: commit messages, reviews, test updates. Pick
+past commits at random, name each task by its full commit hash,
+and hand the agent the diff as text. An agent that can run git
+there can read the original answer.
+
+Once a comparison has its verdict, its tasks are free to learn
+from, and each one you use becomes `seen`. Collect the failures
+of every comparison so far, including tasks that earlier edits
+broke. Run each again and keep the failures that repeat, since
+one that passes the second time teaches nothing. Write the next
+draft from all of those and not only from the latest.
+
+Several drafts can also be compared on the new tasks. Do not
+adopt the one that scores best there: it is partly lucky. Fix
+the split first, run every draft on all the new tasks, and take
+gained minus lost on each half. When one draft leads both halves
+outright, give its results on all the tasks to `--pairs`. When
+the halves disagree or tie, adopt none. The script then never
+sees these tasks, so mark them `seen` yourself from then on.
+
+After every three adopted edits, compare the current skill with
+the version from before the first one, on 60 or more tasks that
+never judged it. Keep that same starting version each time:
+against a newer one, small losses add up unseen. Where the tasks
+fall into kinds, such as the separate rules a message must meet,
+count fixed and broken for each kind too. A better total can
+hide one kind getting worse. Report the counts to the user,
+leave them out of the recorder, and mark those tasks `seen`
+from then on.
 
 On a loss the script exits 1, keeps the result in memory and
 adds no version. Restore the previous SKILL.md, skip steps D

@@ -150,14 +150,31 @@ Compliance: 8/10 requirements met (baseline: 3/10)
 
 #### Success Criteria
 
-**Minimum improvement**: 50% increase in requirement compliance
+Decide pass or fail for each scenario by a check written before the runs.
+Then count only the scenarios where the result changed:
 
-**Example:**
-- Baseline: 3/10 requirements = 30%
-- With skill: 8/10 requirements = 80%
-- Improvement: 167% (passes)
+| Broken by the skill | Fixed by the skill, at least |
+|---------------------|------------------------------|
+| 0 | 5 |
+| 1 | 7 |
+| 2 | 9 |
+| 3 | 10 |
+| 4 | 12 |
 
-If improvement < 50%, skill needs revision.
+A smaller difference is unproven, because runs vary: one scenario in five
+passing without the skill and two in five with it looks like a 100%
+improvement and is often luck. The table is the exact sign test behind
+`compare_pairs` in `abstract.evidence`.
+
+- Count scenarios. Ten requirements checked in one response rise and fall
+  together and are one result.
+- Use scenarios that did not shape the skill. One picked because the
+  baseline failed on it can pass the second time with no help.
+- Settle the number of scenarios before the first run. Adding more until
+  the count is reached finds a gain by luck.
+
+An unproven skill needs more scenarios or a revision. Look at every
+scenario the skill broke, even when the verdict is a gain.
 
 ### Phase 3: Rationalization Testing (REFACTOR)
 
@@ -351,7 +368,7 @@ Key principles:
 - Fresh instance for every test (no context contamination)
 - Document verbatim responses (no editing)
 - Pressure scenarios (combine 3+ challenge factors)
-- Quantitative compliance (percentage improvement)
+- Paired comparison (scenarios fixed against scenarios broken)
 - Iterate until bulletproof (3+ consecutive 100% compliance)
 
 **Critical**: Testing in the same conversation where you developed the skill is not a valid test. Always use fresh agent instances.

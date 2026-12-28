@@ -165,7 +165,7 @@ def calculate_compliance(requirements: list[str], met_requirements: list[str]) -
 
 1. **Don't test in same conversation** where skill was developed
 2. **Don't prime the agent** with context about what you're testing
-3. **Don't accept <50% improvement** as success
+3. **Don't accept a higher pass rate** as success without the paired test
 4. **Don't skip rationalization testing**
 5. **Don't assume counters work** without retesting
 6. **Don't edit test results** (even embarrassing failures)

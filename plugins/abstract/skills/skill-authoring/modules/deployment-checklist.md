@@ -27,7 +27,7 @@ Skills must pass ALL gates before deployment. No exceptions.
 
 - [ ] Same scenarios tested with skill active
 - [ ] Tests run in fresh instances (different from baseline)
-- [ ] Measurable improvement demonstrated (≥50%)
+- [ ] Improvement shown by the [paired test][paired]
 - [ ] Compliance increase quantified
 - [ ] Remaining issues documented
 - [ ] Partial improvements explained
@@ -388,11 +388,14 @@ If issues discovered post-deployment:
 3. Update version number
 4. Re-deploy with new version
 
+[paired]: ../../subagent-testing/modules/testing-patterns.md#success-criteria
+
 ## Success Criteria Summary
 
 **Minimum requirements for deployment:**
 
-1.  **Empirical Testing**: 3+ baseline scenarios, ≥50% improvement, 3+ consecutive 100% compliance tests
+1.  **Empirical Testing**: 3+ baseline scenarios, a gain in the
+    [paired test][paired], 3+ consecutive 100% compliance tests
 2.  **Structure**: Valid YAML, <500 lines, proper file organization
 3.  **Description**: Third person, "Use when" clause, 200-400 chars, discovery optimized
 4.  **Content**: Clear overview, examples, anti-rationalization, no orphans

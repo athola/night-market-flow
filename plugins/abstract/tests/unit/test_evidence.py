@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import random
+import re
+from pathlib import Path
 
 import pytest
 
@@ -105,3 +107,21 @@ def test_impossible_counts_are_refused() -> None:
         compare_runs(3, 2, 1, 1)
     with pytest.raises(ValueError, match="not a count"):
         compare_pairs(-1, 3)
+
+
+def test_the_guide_table_matches_the_paired_test() -> None:
+    """A reader without this code gets the same verdict from the table."""
+    guide = (
+        Path(__file__).resolve().parents[2]
+        / "skills/subagent-testing/modules/testing-patterns.md"
+    ).read_text(encoding="utf-8")
+    table = guide.split("| Broken by the skill |", 1)[1].split("\n\n", 1)[0]
+    rows = [
+        (int(lost), int(gained))
+        for lost, gained in re.findall(r"^\| (\d+) \| (\d+) \|$", table, re.MULTILINE)
+    ]
+
+    assert [lost for lost, _ in rows] == [0, 1, 2, 3, 4]
+    for lost, gained in rows:
+        assert compare_pairs(gained, lost) == "gain"
+        assert compare_pairs(gained - 1, lost) == "unproven"

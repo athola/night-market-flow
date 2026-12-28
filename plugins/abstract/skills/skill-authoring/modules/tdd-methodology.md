@@ -235,10 +235,14 @@ Compare baseline vs. with-skill results:
 - FAIL Logging (optional language)
 - FAIL Testing (suggested but not mandatory)
 
-### Improvement: 250% increase in requirement compliance
+### Result: five more requirements met in one scenario
 ```
 
-If improvement is < 50%, skill needs revision.
+One scenario shows what the skill changed and cannot show that it helps.
+Run the rest and count how many it fixed and how many it broke. The
+[paired test][paired] says how many are enough.
+
+[paired]: ../../subagent-testing/modules/testing-patterns.md#success-criteria
 
 ### REFACTOR Phase: Bulletproof Against Rationalization
 
@@ -431,7 +435,7 @@ Success will be measured by:
 - [ ] YAML frontmatter complete
 - [ ] Description optimized
 - [ ] Same scenarios tested with skill
-- [ ] Measurable improvement verified (≥50%)
+- [ ] Improvement shown by the paired test
 - [ ] Remaining issues documented
 
 ### REFACTOR Phase

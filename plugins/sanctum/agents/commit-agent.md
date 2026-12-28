@@ -52,8 +52,11 @@ Expert agent for generating well-structured conventional commit messages.
 ### Conventional Commits
 - Type selection (feat, fix, docs, refactor, test, chore, style, perf, ci)
 - Scope conventions per project
-- Subject line formatting (imperative, ≤50 chars)
-- Body wrapping at 72 characters
+- Subject line formatting (imperative, ≤50 chars with the type and scope
+  included). Aim for 40: five or six short words after the colon. When it
+  runs over, shorten the scope or drop a detail that the body gives
+- Body wrapping at 72 characters a line: press Enter after about ten words.
+  Never write a paragraph as one line
 - Footer syntax for breaking changes and references
 
 ### Change Analysis

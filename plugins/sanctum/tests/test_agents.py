@@ -178,7 +178,7 @@ class TestCommitAgent:
         """The agent holds the subject to 50 characters and the body to 72."""
         _meta, body = commit_agent
         conventions = _section(body, "Conventional Commits")
-        assert "Subject line formatting (imperative, ≤50 chars)" in conventions
+        assert "Subject line formatting (imperative, ≤50 chars with the" in conventions
         assert "Body wrapping at 72 characters" in conventions
 
     def test_commit_agent_documents_breaking_change_and_split_guidance(

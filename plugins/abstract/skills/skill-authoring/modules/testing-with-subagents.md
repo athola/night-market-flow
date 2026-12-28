@@ -64,12 +64,14 @@ The skill passes GREEN when:
 
 1. Every documented baseline failure is now absent.
 2. No new failures were introduced.
-3. The compliance rate (failures fixed / failures observed)
-   is at least 50% across three scenarios.
+3. Scenarios that did not shape the skill show a gain in the
+   [paired test][paired]. The documented failures cannot show
+   it, because the skill was written from them.
 
-A 50% threshold is the floor. If the skill cannot fix half of
-the documented failures, it is too vague or too narrow.
-Rewrite or split.
+A skill that leaves documented failures in place is too vague
+or too narrow. Rewrite or split.
+
+[paired]: ../../subagent-testing/modules/testing-patterns.md#success-criteria
 
 ### REFACTOR: pressure the skill
 

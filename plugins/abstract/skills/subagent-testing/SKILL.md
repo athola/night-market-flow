@@ -85,7 +85,8 @@ For complete testing patterns, examples, and templates:
 ## Success Criteria
 
 - **Baseline**: Document 5+ diverse baseline scenarios
-- **Improvement**: ≥50% improvement in skill-related metrics
+- **Improvement**: the scenarios fixed and broken by the skill show a gain in
+  the [paired test](modules/testing-patterns.md#success-criteria)
 - **Consistency**: Results reproducible across fresh instances
 - **Rationalization Defense**: Guardrails prevent ≥80% of rationalization attempts
 
@@ -99,7 +100,8 @@ For complete testing patterns, examples, and templates:
 - [ ] Baseline (RED) phase documents at least 5 diverse scenarios run in fresh agent instances
   without the skill active, with full response text recorded.
 - [ ] With-skill (GREEN) phase uses identical prompts in new fresh instances (not continuations
-  of the baseline conversation) and shows >= 50% improvement on skill-related metrics.
+  of the baseline conversation), on scenarios that did not shape the skill.
+  The counts of scenarios fixed and broken show a gain in the paired test.
 - [ ] Rationalization (REFACTOR) phase shows skill guardrails blocking >= 80% of rationalization
   attempts tested across at least 3 pressure scenarios.
 - [ ] Results are reproducible: the same prompts in a new fresh instance produce consistent
