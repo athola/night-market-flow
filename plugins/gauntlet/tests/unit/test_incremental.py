@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-import os
 import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -853,22 +853,27 @@ class TestCollectFilesPrunesExcludedDirectories:
     """
 
     @pytest.mark.unit
-    def test_never_opens_an_excluded_directory(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_never_opens_an_excluded_directory(self, tmp_path: Path) -> None:
         (tmp_path / "src").mkdir()
         (tmp_path / "src" / "app.py").write_text("x = 1\n")
         for skipped in ("node_modules", ".venv", "__pycache__"):
             (tmp_path / skipped / "deep").mkdir(parents=True)
             (tmp_path / skipped / "deep" / "lib.py").write_text("y = 2\n")
         opened: list[str] = []
-        real_scandir = os.scandir
+        watching = True
 
-        def spy(path: object = ".") -> object:
-            opened.append(str(path))
-            return real_scandir(path)
+        # An audit hook sees every directory opened. Replacing os.scandir
+        # missed pathlib, which keeps its own reference, so this test passed
+        # on the walk it was written to forbid. A hook cannot be removed.
+        def watch(event: str, args: tuple[object, ...]) -> None:
+            if watching and event in ("os.scandir", "os.listdir"):
+                opened.append(str(args[0]))
 
-        monkeypatch.setattr(os, "scandir", spy)
-        files = collect_files(str(tmp_path))
+        sys.addaudithook(watch)
+        try:
+            files = collect_files(str(tmp_path))
+        finally:
+            watching = False
         assert files == [str(tmp_path / "src" / "app.py")]
+        assert str(tmp_path) in opened, "the watcher saw nothing"
         assert not [p for p in opened if "node_modules" in p or ".venv" in p]

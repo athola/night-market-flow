@@ -31,6 +31,8 @@ from minister.project_tracker import (
     _leyline_src,
 )
 
+_LEYLINE = Path(__file__).resolve().parents[3] / "leyline"
+
 
 def _plugin(path: Path, *, src: bool = True) -> Path:
     """Make ``path`` a plugin directory: a manifest dir, and ``src`` if asked."""
@@ -42,16 +44,22 @@ def _plugin(path: Path, *, src: bool = True) -> Path:
 
 @pytest.fixture(autouse=True)
 def _no_host_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Clear the host variable so derivation is what these tests cover."""
+    """Clear the host variable so derivation is what these tests cover.
+
+    The resolver adds leyline to ``sys.path``, and that is undone, so no test
+    here passes on what an earlier one left behind.
+    """
     monkeypatch.delenv("CLAUDE_PLUGIN_DATA", raising=False)
+    monkeypatch.setattr(sys, "path", list(sys.path))
 
 
 def _install_tree(root: Path, version: str = "1.9.18") -> Path:
-    """Build the directory shape a real plugin install has."""
-    plugin_root = (
-        root / "plugins" / "cache" / "night-market-flow" / "minister" / version
-    )
-    (plugin_root / "src" / "minister").mkdir(parents=True)
+    """Build the directory shape a real install has, leyline included."""
+    market = root / "plugins" / "cache" / "night-market-flow"
+    plugin_root = _plugin(market / "minister" / version)
+    (plugin_root / "src" / "minister").mkdir()
+    (market / "leyline").mkdir()
+    (market / "leyline" / version).symlink_to(_LEYLINE)
     return plugin_root
 
 
