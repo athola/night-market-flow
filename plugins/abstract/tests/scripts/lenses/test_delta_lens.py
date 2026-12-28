@@ -143,6 +143,9 @@ def test_every_lens_loads_with_only_the_scripts_directory_on_the_path():
     result = subprocess.run(
         [
             sys.executable,
+            # No site-packages: the dev environment installs abstract, which
+            # would hide a missing path.
+            "-S",
             "-c",
             "import lenses; print([m['module'] for m in lenses.discover_lenses()])",
         ],
