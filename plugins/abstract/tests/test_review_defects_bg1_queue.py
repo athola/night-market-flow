@@ -70,7 +70,7 @@ def test_evaluate_keeps_a_flag_written_after_it_loaded(tmp_path: Path) -> None:
     stale_process = ImprovementQueue(queue_file)
     ImprovementQueue(queue_file).flag_skill("abstract:alpha", 0.4, "session-1")
 
-    stale_process.evaluate("abstract:beta")
+    stale_process.evaluate("abstract:beta", "loss")
 
     on_disk = ImprovementQueue(queue_file)
     assert "abstract:alpha" in on_disk.skills
@@ -210,7 +210,7 @@ def test_a_second_evaluation_window_starts_with_no_gaps(tmp_path: Path) -> None:
     queue.start_evaluation("abstract:alpha", baseline_gap=0.5)
     for _ in range(10):
         queue.record_eval_execution("abstract:alpha", 0.9)
-    queue.evaluate("abstract:alpha")
+    queue.evaluate("abstract:alpha", "loss")
 
     queue.start_evaluation("abstract:alpha", baseline_gap=0.5)
 

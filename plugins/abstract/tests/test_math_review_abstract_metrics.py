@@ -11,13 +11,16 @@ import sys
 from pathlib import Path
 
 import pytest
+from abstract.evidence import Verdict
 from abstract.improvement_memory import ImprovementMemory, ImprovementOutcome
 from abstract.performance_tracker import PerformanceTracker
 
 HOOK = Path(__file__).resolve().parents[1] / "hooks" / "homeostatic_monitor.py"
 
 
-def _record(mem: ImprovementMemory, before: float, after: float) -> None:
+def _record(
+    mem: ImprovementMemory, before: float, after: float, verdict: Verdict = "gain"
+) -> None:
     mem.record_improvement_outcome(
         "p:s",
         ImprovementOutcome(
@@ -26,6 +29,7 @@ def _record(mem: ImprovementMemory, before: float, after: float) -> None:
             before_score=before,
             after_score=after,
             hypothesis="h",
+            verdict=verdict,
         ),
     )
 
@@ -59,15 +63,19 @@ def _monitor():
     return module
 
 
-def test_metacognition_counts_every_outcome_as_an_attempt(tmp_path: Path) -> None:
-    """Small gains and neutral outcomes vanished from the denominator: one
-    success and five +0.05 tweaks read as a 100% effectiveness rate.
+def test_metacognition_ignores_unproven_attempts(tmp_path: Path) -> None:
+    """Most attempts are unproven, and none of those says the process is bad.
+
+    Counted as attempts that did not work, they would hold the trigger true
+    on every flag. Losses still count.
     """
     skills = tmp_path / "skills"
     skills.mkdir()
     mem = ImprovementMemory(skills / "improvement_memory.json")
     _record(mem, 0.2, 0.6)
     for _ in range(5):
-        _record(mem, 0.5, 0.55)
-    # 1 effective of 6 attempts is under the 50% bar.
+        _record(mem, 0.5, 0.55, "unproven")
+    assert _monitor()._needs_metacognition(tmp_path) is False
+    for _ in range(5):
+        _record(mem, 0.9, 0.3, "loss")
     assert _monitor()._needs_metacognition(tmp_path) is True

@@ -28,7 +28,9 @@ This skill should be invoked automatically when:
 2. **Low effectiveness rate**: When
    `ImprovementMemory.get_effective_strategies()` vs
    `get_failed_strategies()` shows effectiveness below
-   50%, the improvement process itself needs refinement.
+   50% over 5 or more outcomes, the improvement process
+   itself needs refinement. Unproven outcomes are in
+   neither list and do not count.
 
 3. **Degradation despite improvements**: When
    `PerformanceTracker.get_improvement_trend()` returns
@@ -123,9 +125,17 @@ tracker = PerformanceTracker(Path.home() / ".claude/skills/performance_history.j
 
 For each improvement outcome in memory, classify:
 
-- **Effective**: `after_score - before_score >= 0.1`
-- **Neutral**: `-0.1 < improvement < 0.1`
-- **Regression**: `after_score < before_score`
+- **Effective**: verdict `gain`, and the score rose by 0.1
+  or more
+- **Regression**: verdict `loss`
+- **Unproven**: the runs support neither. Expect most
+  outcomes here, and report the count. It measures how much
+  evidence was collected, and says nothing about the edits
+
+The verdict comes from an exact test on the run counts
+(ADR-0041). Comparing the two scores yourself brings back
+the error it replaced: an edit that changes nothing raises
+the score about half the time.
 
 ```python
 effective = memory.get_effective_strategies()
@@ -155,14 +165,24 @@ Analyze WHAT types of improvements succeed vs fail:
 - Adding complexity without validation
 - Token budget overflow from verbose additions
 
-For each pattern found, record as a causal hypothesis:
+A pattern needs 5 or more outcomes with a verdict, and
+more of one kind than chance gives. `compare_pairs(helped,
+hurt)` in `abstract.evidence` answers that. Below it, record
+a hypothesis to test and recommend nothing. Two successes
+out of two is not a pattern.
+
+For each pattern found, record as a causal hypothesis,
+with the outcomes that contradict it:
 
 ```python
 memory.record_insight(
     skill_ref="_meta",  # Special ref for meta-insights
     category="causal_hypothesis",
-    insight="Error handling improvements have 85% success rate",
-    evidence=["skill-A v1.1.0: +0.3", "skill-B v2.1.0: +0.15"],
+    insight="Error handling improvements help: 6 of 6 with a verdict",
+    evidence=[
+        "skill-A v1.1.0: 9/15 before, 10/10 after",
+        "against: skill-C v1.2.0, unproven, 14/20 before, 8/10 after",
+    ],
 )
 ```
 
@@ -191,13 +211,11 @@ for skill_ref in tracker.get_all_skill_refs():
 Based on the meta-analysis, generate recommendations for
 the skill-improver:
 
-1. **Priority formula adjustments**: If certain issue
-   types have higher improvement success rates, weight
-   them higher.
+1. **Priority formula adjustments**: If a pattern from
+   step 3 holds for an issue type, weight that type higher.
 
-2. **Approach selection**: If "add error handling" has 85%
-   success vs "restructure workflow" at 30%, bias toward
-   error handling.
+2. **Approach selection**: Prefer an approach whose pattern
+   holds over one with no verdicts yet.
 
 3. **Threshold adjustments**: If improvements below
    priority 3.0 consistently fail, raise the minimum
@@ -241,18 +259,16 @@ Metacognitive Self-Modification Report
 
 Improvement Data:
   Total outcomes analyzed: 15
-  Effective improvements: 11 (73%)
-  Regressions: 2 (13%)
-  Neutral: 2 (13%)
+  Effective improvements: 6
+  Regressions: 1
+  Unproven: 8
 
-Success Patterns:
-  1. Error handling additions: 5/6 success (83%)
-  2. Example additions: 3/3 success (100%)
-  3. Quiet mode additions: 2/2 success (100%)
+Patterns that hold:
+  1. Error handling additions: 6 helped, 0 hurt, 2 unproven
 
-Failure Patterns:
-  1. Workflow restructuring: 1/3 success (33%)
-  2. Token-heavy additions: 0/1 success (0%)
+Too few verdicts to say:
+  1. Example additions: 0 helped, 0 hurt, 4 unproven
+  2. Workflow restructuring: 0 helped, 1 hurt, 2 unproven
 
 Performance Trends:
   Improving: 8 skills (positive trend)
@@ -261,9 +277,8 @@ Performance Trends:
 
 Recommendations:
   1. Weight error handling improvements 2x in priority
-  2. Avoid workflow restructuring below priority 8.0
-  3. Cap additions at 200 tokens to prevent budget overflow
-  4. Focus next improvement cycle on degrading skill X
+  2. Test example additions with --pairs before the next one
+  3. Focus next improvement cycle on degrading skill X
 
 Meta-insights stored: 5 new entries in improvement memory
 ```
@@ -279,12 +294,16 @@ Meta-insights stored: 5 new entries in improvement memory
 
 ## Exit Criteria
 
-- [ ] The metacognitive report lists total outcomes analyzed (effective / regression / neutral
+- [ ] The metacognitive report lists total outcomes analyzed (effective / regression / unproven
   counts) sourced from `~/.claude/skills/improvement_memory.json`.
 - [ ] At least one causal hypothesis is recorded under `skill_ref: "_meta"` in
   `improvement_memory.json` with cited evidence (skill refs and score deltas).
 - [ ] Any Tier 3 strategy recommendation (modify skill-improver priority weights, add avoidance
   rules, adjust thresholds) is presented as a proposal requiring explicit user approval before
   any change is applied.
-- [ ] If effectiveness rate is below 50% across 5+ outcomes, this condition is surfaced as the
+- [ ] Every pattern in the report gives its helped, hurt and unproven
+  counts, and no recommendation comes from fewer than 5 outcomes with a
+  verdict.
+- [ ] If effectiveness rate is below 50% across 5+ outcomes with a verdict,
+  this condition is surfaced as the
   primary trigger reason in the report output.

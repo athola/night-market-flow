@@ -169,6 +169,7 @@ def _outcome(improvement: float, *, timestamp: str, outcome_type: str) -> dict:
     return {
         "improvement": improvement,
         "outcome_type": outcome_type,
+        "verdict": {"success": "gain", "failure": "loss"}.get(outcome_type, "unproven"),
         "timestamp": timestamp,
     }
 

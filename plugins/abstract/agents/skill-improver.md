@@ -118,6 +118,9 @@ except ImportError:
 **Use this context to**:
 - Avoid strategies that previously failed (check
   `failed_strategies`)
+- Read each outcome's `evidence` before relying on it. An
+  outcome in neither list is unproven, which means its runs
+  could not show an effect. It is not a failed strategy
 - Prefer strategies that previously worked (check
   `effective_strategies`)
 - Start from a skill's `causal_hypotheses` before re-deriving a
@@ -379,14 +382,41 @@ carries and the system `python3` may not. It does two things:
 - Marks the skill `evaluating` in
   `~/.claude/skills/improvement-queue.json`. The
   skill execution logger hook then counts the next 10
-  executions and reports `promote` or
-  `pending_rollback_review`.
+  executions and closes the window with an exact test on
+  the pass counts: `promote` for a gain,
+  `pending_rollback_review` for a loss, `unproven` when the
+  runs support neither.
 
 It prints the new version. A skill with no execution history,
 or not in the queue, gets the version bump and no evaluation
 window. The script says so. The command runs from a repository
 checkout of this plugin. A marketplace install has no
 `plugins/abstract` directory to point `--directory` at.
+
+The log records whether the skill loaded, and that rarely
+fails, so the script often reports that the window can only
+catch a loss. To show that an edit helped, run the same
+tasks with both versions and pass the results:
+
+1. Write down 8 or more tasks before editing. Mark the ones
+   the edit is based on as `seen`. Keep the rest unread
+   until the edit is final.
+2. Run each task once with the old SKILL.md and once with
+   the new one, each in a fresh subagent on the same model.
+   `Skill(abstract:subagent-testing)` has the method.
+3. Decide pass or fail by a check written before the runs.
+4. Add `--pairs results.json` to the command above.
+
+```json
+[{"task": "audit a hook", "before": false, "after": true, "seen": false}]
+```
+
+Only unseen tasks whose result changed count. Five gained
+and none lost is the smallest gain the test accepts. The
+script names every task the edit broke. Look at those even
+when the verdict is a gain. If you try several edits, use
+new unseen tasks for the last one: the best of several is
+partly luck.
 
 #### D. Validate Changes
 
@@ -429,8 +459,8 @@ Data source: ~/.claude/skills/LEARNINGS.md"
 **Record insights in ImprovementMemory** so future improvement
 cycles can learn from what worked. Do not record the outcome by
 hand: the skill execution logger hook writes it when the evaluation
-window closes, with the success rate before the window as `before_score`
-and the rate inside it as `after_score`.
+window closes, and `--pairs` writes it at once. Both store the verdict
+and the counts behind it.
 
 ```python
 from abstract.improvement_memory import ImprovementMemory
@@ -477,10 +507,9 @@ compatibility:
 
 **Save to**: `~/.claude/skills/improvements/${skill}/${date}.json`
 
-**Next aggregation** will compare:
-- Before: 42.3% success rate
-- After: Measured in next 30 days
-- Improvement: Calculated delta
+Report the change as unproven until a window or a paired
+comparison says otherwise. A higher rate in the next
+aggregation is not enough by itself.
 
 ### 7. Metacognitive mode (--metacognitive)
 
@@ -561,8 +590,10 @@ This means:
 - User ratings are high (>3.5/5.0)
 - Execution times are reasonable (<10s)
 
-Consider:
-- Lower priority threshold: /abstract:improve-skills --threshold 1.0
+Leave the skills as they are. Rewriting a skill with no failure
+to fix tends to remove what made it useful (ADR-0041).
+
+To look further:
 - Focus on specific skill: /abstract:improve-skills --skill <name>
 - Review deferred improvements in LEARNINGS.md
 ```

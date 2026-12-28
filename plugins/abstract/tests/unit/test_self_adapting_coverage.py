@@ -117,7 +117,7 @@ class TestEvaluateUnknownSkill:
         When evaluate is called with a skill not in the queue
         Then it returns 'unknown'
         """
-        result = empty_queue.evaluate("nonexistent-skill")
+        result = empty_queue.evaluate("nonexistent-skill", "gain")
 
         assert result == "unknown"
 
@@ -130,7 +130,7 @@ class TestEvaluateUnknownSkill:
         When evaluate is called with an unknown skill
         Then the skills dict remains empty
         """
-        empty_queue.evaluate("ghost-skill")
+        empty_queue.evaluate("ghost-skill", "gain")
 
         assert empty_queue.skills == {}
 
@@ -225,7 +225,7 @@ class TestHomeostaticMonitorSkipPath:
         # Simulate regression over a full window: gap (0.5) >= baseline (0.3)
         for _ in range(queue.skills["test-skill"].eval_target):
             queue.record_eval_execution("test-skill", 0.5)
-        queue.evaluate("test-skill")
+        queue.evaluate("test-skill", "loss")
 
         entry = queue.skills["test-skill"]
         assert entry.status == "pending_rollback_review"

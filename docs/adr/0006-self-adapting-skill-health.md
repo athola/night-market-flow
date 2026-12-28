@@ -74,8 +74,11 @@ plugin and keep their state under `~/.claude/skills/` (or
    stores how many outcomes the history held when the window opened, and
    the monitor judges the window on the outcomes after that position
    only, so the failures that flagged the skill do not count against the
-   change. After 10 executions it decides: a window gap below the
-   baseline sets `promoted`, anything else sets `pending_rollback_review`.
+   change. After 10 executions it compares their pass count with the 20
+   runs before the window, using an exact test: a gain sets `promoted`, a
+   loss sets `pending_rollback_review`, and anything else sets `unproven`
+   and returns the skill to normal flagging. Until ADR-0041 a window gap
+   below the baseline was enough to promote.
    It also records the closed window in `ImprovementMemory` (success
    rate before the window as `before_score`, inside it as `after_score`)
    and in `PerformanceTracker`. The decision appears in the hook

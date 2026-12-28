@@ -104,24 +104,25 @@ def _analyze_improvement_memory(memory: Any) -> list[Finding]:
     if not effective and not failed:
         return findings
 
-    # Every recorded outcome is an attempt, not only the ones that cleared
-    # the effective bar or regressed.
-    total = sum(len(v) for v in memory.outcomes.values())
-    rate = len(effective) / total if total else 0
+    # Rate over the attempts shown to help or hurt. An unproven attempt is
+    # not a failed one, and most are unproven (ADR-0041).
+    decided = len(effective) + len(failed)
+    unproven = sum(len(v) for v in memory.outcomes.values()) - decided
+    rate = len(effective) / decided
 
-    if rate < LOW_SUCCESS_RATE and total >= MIN_ATTEMPTS_FOR_RATE:
+    if rate < LOW_SUCCESS_RATE and decided >= MIN_ATTEMPTS_FOR_RATE:
         findings.append(
             Finding(
                 type="Trend",
                 severity="high",
                 skill="",
                 summary=(
-                    f"low improvement success rate ({rate:.0%} of {total} attempts)"
+                    f"low improvement success rate "
+                    f"({rate:.0%} of {decided} attempts with a measured effect)"
                 ),
                 evidence=(
-                    f"Only {len(effective)}/{total} improvement attempts "
-                    f"succeeded. The improvement process itself may need "
-                    f"revision."
+                    f"{len(effective)} improvement attempts helped and "
+                    f"{len(failed)} hurt. Another {unproven} showed neither."
                 ),
                 recommendation=(
                     "Review failed strategies for common patterns. "

@@ -231,12 +231,17 @@ Implement this improvement? (y/n):
 
 ## Metrics Tracking
 
-After implementing improvements, the observability infrastructure tracks:
-- **Version comparison**: Rating before/after, failure rate before/after
-- **Improvement effectiveness**: Did the fix work?
-- **Regression detection**: Did the fix introduce new issues?
+After an improvement is recorded, the next 10 runs of the skill are
+compared with the 20 before it:
 
-These metrics feed back into future LEARNINGS.md reports.
+- **`promote`**: the runs show a gain
+- **`pending_rollback_review`**: the runs show a loss, and a person decides
+- **`unproven`**: the runs show neither, which is the usual result
+
+The log records whether a skill loaded. It does not record whether the
+skill did its job, so it can seldom show a gain. To show one, run the same
+tasks with the old and the new skill and pass the results with `--pairs`.
+The `skill-improver` agent has the steps.
 
 ## Related
 

@@ -1,5 +1,7 @@
 """Tests for DeltaLens - surfaces changes since last snapshot."""
 
+import ast
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,7 +45,9 @@ def test_stable_metrics_yield_nothing():
 
 
 def test_success_rate_drop_detected():
-    snap = {"x:y": {"success_rate": 90.0, "avg_duration_ms": 500}}
+    snap = {
+        "x:y": {"success_rate": 90.0, "avg_duration_ms": 500, "total_executions": 100}
+    }
     ctx = _ctx(
         metrics={"x:y": _skill(70.0, 100, avg_duration_ms=500)},
         previous_snapshot=snap,
@@ -104,10 +108,50 @@ def test_zero_run_current_window_is_not_a_collapse():
 
 def test_shift_between_windows_with_runs_is_still_reported():
     snap = {
-        "x:y": {"success_rate": 90.0, "avg_duration_ms": 500, "total_executions": 5}
+        "x:y": {"success_rate": 90.0, "avg_duration_ms": 500, "total_executions": 20}
     }
     ctx = _ctx(
-        metrics={"x:y": _skill(50.0, 4, avg_duration_ms=500)},
+        metrics={"x:y": _skill(50.0, 10, avg_duration_ms=500)},
         previous_snapshot=snap,
     )
-    assert [f.summary for f in analyze(ctx)] == ["success rate dropped from 90% to 50%"]
+    (finding,) = analyze(ctx)
+    assert finding.summary == "success rate dropped from 90% to 50%"
+    assert "18 of 20 runs" in finding.evidence
+    assert "5 of 10 runs" in finding.evidence
+
+
+def test_one_run_each_way_is_not_an_improvement():
+    """Discussion #1373 announced 0% to 100% for a skill that ran once."""
+    snap = {"x:y": {"success_rate": 0.0, "avg_duration_ms": 0, "total_executions": 1}}
+    ctx = _ctx(
+        metrics={"x:y": _skill(100.0, 1, avg_duration_ms=0)}, previous_snapshot=snap
+    )
+    assert analyze(ctx) == []
+
+
+def test_a_snapshot_without_run_counts_is_not_compared():
+    snap = {"x:y": {"success_rate": 100.0, "avg_duration_ms": 0}}
+    ctx = _ctx(
+        metrics={"x:y": _skill(0.0, 50, avg_duration_ms=0)}, previous_snapshot=snap
+    )
+    assert analyze(ctx) == []
+
+
+def test_every_lens_loads_with_only_the_scripts_directory_on_the_path():
+    """A lens whose import fails is skipped in silence by discover_lenses."""
+    scripts = Path(__file__).parents[3] / "scripts"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import lenses; print([m['module'] for m in lenses.discover_lenses()])",
+        ],
+        cwd=scripts,
+        env={"PATH": ""},
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    on_disk = {p.stem for p in (scripts / "lenses").glob("*_lens.py")}
+    assert on_disk <= set(ast.literal_eval(result.stdout))

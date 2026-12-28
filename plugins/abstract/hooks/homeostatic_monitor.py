@@ -43,6 +43,7 @@ from shared.stability import (  # noqa: E402 - import after path setup
 )
 
 try:
+    from abstract.evidence import Verdict, compare_runs
     from abstract.improvement_queue import ImprovementQueue, QueueEntry
     from abstract.paths import get_improvement_queue_path
 
@@ -157,7 +158,7 @@ def _needs_metacognition(claude_home: Path) -> bool:  # noqa: PLR0911 - multi-cr
     """Check if metacognitive analysis is warranted.
 
     Triggers when:
-    1. Effectiveness rate < 50% (with >= 5 outcomes)
+    1. Effectiveness rate < 50% (with >= 5 outcomes shown to help or hurt)
     2. Every 10 improvement outcomes (periodic check), once per tenth:
        the total is a count, and checking it on every flag recommended
        the pass on each flag until the next outcome, and forever once a
@@ -182,13 +183,14 @@ def _needs_metacognition(claude_home: Path) -> bool:  # noqa: PLR0911 - multi-cr
         mem = ImprovementMemory(mem_file)
         effective = mem.get_effective_strategies()
         failed = mem.get_failed_strategies()
-        # Every recorded outcome is an attempt. Small gains and neutral
-        # results are neither effective nor failed but still count.
         total = sum(len(v) for v in mem.outcomes.values())
         if total == 0:
             return False
-        # Trigger 1: low effectiveness
-        if total >= min_outcomes and len(effective) / total < low_effectiveness:
+        # Trigger 1: low effectiveness, over the outcomes that were shown to
+        # go either way. An unproven one says nothing about the process, and
+        # most are unproven, so counting them would hold this true for good.
+        decided = len(effective) + len(failed)
+        if decided >= min_outcomes and len(effective) / decided < low_effectiveness:
             return True
         # Trigger 2: periodic, recorded so one total fires once
         mark = claude_home / "skills" / "metacognition_periodic_total"
@@ -266,19 +268,30 @@ def _mean(outcomes: list[float]) -> float:
     return sum(outcomes) / len(outcomes)
 
 
+def _split_at_window(
+    entry: QueueEntry, accuracies: list[float]
+) -> tuple[list[float], list[float]]:
+    """Return the runs just before the window opened, and the runs in it."""
+    start = entry.eval_history_start
+    return accuracies[max(0, start - RECENT_RUNS) : start], accuracies[start:]
+
+
+def _window_verdict(before: list[float], window: list[float]) -> Verdict:
+    """Return what the window's passes and failures support."""
+    return compare_runs(int(sum(before)), len(before), int(sum(window)), len(window))
+
+
 def _record_window_outcome(
     claude_home: Path, skill_ref: str, entry: QueueEntry, accuracies: list[float]
 ) -> None:
     """Write the closed window's measured scores to the learning stores.
 
     ``before_score`` is the success rate over the runs that preceded the
-    window and ``after_score`` the rate inside it, so ImprovementMemory
-    classifies the change as success, failure or neutral from data. A
+    window and ``after_score`` the rate inside it. The verdict comes from
+    the counts behind them, which are stored as the evidence. A
     window opened without a history position has no measured "before".
     """
-    start = entry.eval_history_start
-    before_runs = accuracies[max(0, start - RECENT_RUNS) : start]
-    window_runs = accuracies[start:]
+    before_runs, window_runs = _split_at_window(entry, accuracies)
     if not before_runs or not window_runs:
         return
     after_score = _mean(window_runs)
@@ -293,6 +306,11 @@ def _record_window_outcome(
                 change_summary=entry.eval_change_summary,
                 before_score=_mean(before_runs),
                 after_score=after_score,
+                verdict=_window_verdict(before_runs, window_runs),
+                evidence=(
+                    f"{int(sum(before_runs))}/{len(before_runs)} runs passed "
+                    f"before, {int(sum(window_runs))}/{len(window_runs)} after"
+                ),
             ),
         )
     if _HAS_TRACKER:
@@ -345,8 +363,9 @@ def _advance_evaluation(  # noqa: PLR0911 - one early return per way a window is
                 "target": entry.eval_target,
             },
         }
-    decision = queue.evaluate(skill_ref)
-    if decision not in ("promote", "pending_rollback_review"):
+    verdict = _window_verdict(*_split_at_window(queue.skills[skill_ref], accuracies))
+    decision = queue.evaluate(skill_ref, verdict)
+    if decision not in ("promote", "pending_rollback_review", "unproven"):
         return None
     sys.stderr.write(f"HOMEOSTATIC: {skill_ref} evaluation finished: {decision}\n")
     _record_window_outcome(claude_home, skill_ref, queue.skills[skill_ref], accuracies)

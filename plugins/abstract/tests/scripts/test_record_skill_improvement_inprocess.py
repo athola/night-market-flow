@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from abstract.improvement_memory import ImprovementMemory
 from abstract.improvement_queue import ImprovementQueue
 from abstract.skill_versioning import SkillVersionManager
 
@@ -177,6 +178,7 @@ def test_current_metrics_reports_rate_gap_and_run_count(claude_home: Path) -> No
         "stability_gap": pytest.approx(0.6),
         "window_baseline_gap": pytest.approx(0.6),
         "run_count": 5,
+        "recent_passes": 2,
     }
 
 
@@ -323,3 +325,113 @@ def test_version_history_baseline_holds_rate_and_gap_but_not_window_bookkeeping(
         "version_history"
     ][-1]["baseline_metrics"]
     assert set(recorded) == {"success_rate", "stability_gap"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("history", "warned"), [([1] * 20, True), (CRITICAL * 4, False)]
+)
+def test_main_says_when_the_window_cannot_show_a_gain(
+    tmp_path: Path,
+    claude_home: Path,
+    capsys: pytest.CaptureFixture[str],
+    history: list[int],
+    warned: bool,
+) -> None:
+    """GIVEN a skill whose recent runs nearly all passed
+    WHEN main opens the window
+    THEN it says ten more passes would prove nothing.
+    """
+    skill_file = _skill_file(tmp_path)
+    _seed_history(claude_home, history)
+    _queue(claude_home).flag_skill(SKILL, 0.6, "exec-1")
+
+    main([str(skill_file), "--summary", "x"])
+
+    assert ("can only catch a loss" in capsys.readouterr().out) is warned
+
+
+def _pairs_file(root: Path, rows: object) -> Path:
+    path = root / "pairs.json"
+    path.write_text(json.dumps(rows))
+    return path
+
+
+def _task(name: str, before: bool, after: bool, seen: bool = False) -> dict:
+    return {"task": name, "before": before, "after": after, "seen": seen}
+
+
+@pytest.mark.unit
+def test_pairs_are_judged_on_unseen_tasks_and_stored(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GIVEN five gains on unseen tasks, and seen tasks that all got worse
+    WHEN main records them
+    THEN the verdict is a gain and the seen tasks do not count.
+    """
+    rows = [_task(f"new-{i}", False, True) for i in range(5)]
+    rows += [_task("same", True, True)]
+    rows += [_task(f"seen-{i}", True, False, seen=True) for i in range(9)]
+
+    code = main(
+        [str(_skill_file(tmp_path)), "--summary", "x"]
+        + ["--pairs", str(_pairs_file(tmp_path, rows))]
+    )
+
+    assert code == 0
+    assert "paired comparison gain" in capsys.readouterr().out
+    (outcome,) = ImprovementMemory(
+        claude_home / "skills" / "improvement_memory.json"
+    ).get_effective_strategies(SKILL)
+    assert outcome["evidence"] == "5 gained and 0 lost of 6 unseen tasks"
+    assert outcome["before_score"] == pytest.approx(1 / 6)
+    assert outcome["after_score"] == pytest.approx(1.0)
+
+
+@pytest.mark.unit
+def test_a_task_the_edit_broke_is_named_even_when_the_total_rose(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [_task(f"new-{i}", False, True) for i in range(9)]
+    rows.append(_task("rename a hook", True, False))
+
+    main(
+        [str(_skill_file(tmp_path)), "--summary", "x"]
+        + ["--pairs", str(_pairs_file(tmp_path, rows))]
+    )
+
+    out = capsys.readouterr().out
+    assert "paired comparison gain" in out
+    assert "passed before and fails now: rename a hook" in out
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ({"task": "a"}, "expected a JSON list"),
+        ([{"task": "a", "before": False, "after": True}], "true/false"),
+        ([_task("a", False, True), _task("a", False, True)], "listed twice"),
+        ([_task("a", False, True, seen=True)], "every task was seen"),
+        ([], "every task was seen"),
+    ],
+)
+def test_a_bad_pairs_file_changes_nothing(
+    tmp_path: Path,
+    claude_home: Path,
+    capsys: pytest.CaptureFixture[str],
+    rows: object,
+    message: str,
+) -> None:
+    skill_file = _skill_file(tmp_path)
+
+    with pytest.raises(SystemExit) as excinfo:
+        main(
+            [str(skill_file), "--summary", "x"]
+            + ["--pairs", str(_pairs_file(tmp_path, rows))]
+        )
+
+    assert excinfo.value.code == 2
+    assert message in capsys.readouterr().err
+    assert SkillVersionManager(skill_file).current_version == "1.0.0"
+    assert not (claude_home / "skills" / "improvement_memory.json").exists()

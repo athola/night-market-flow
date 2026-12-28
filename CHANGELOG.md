@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **abstract**: `record_skill_improvement.py --pairs FILE` judges an edit on
+  the same tasks run with the old and the new skill. Tasks the edit was
+  written from do not count, and every task it broke is named. The script
+  also says when the run log cannot show a gain (ADR-0041).
 - **imbue**: `red_proof.py` runs a change's pytest tests on the code from
   before the change and reports whether any of them failed there.
   `/imbue:justify` and `/sanctum:validate-pr` use it (ADR-0040).
@@ -58,6 +62,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `guardrails-ai` releases are on the list.
 
 ### Changed
+
+- **abstract**: a skill edit is promoted only when its runs show a gain, and
+  sent to review only when they show a loss. Everything else is `unproven`.
+  In simulation the old rule promoted 44% to 91% of edits that changed
+  nothing, and the new one at most 2.2%. Outcomes stored earlier have no
+  verdict and no longer count as strategies that work (ADR-0041).
+- **abstract**: insights report a change in success rate only when the run
+  counts support it, and print the counts. `skill-improver` leaves skills
+  alone when it finds nothing to fix.
 
 - **gauntlet**: only the first answer to a challenge is scored, so an
   accuracy that counted retries can drop. In `progress_tracker.py

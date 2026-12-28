@@ -18,6 +18,12 @@ from typing import Any
 
 from insight_types import AnalysisContext, Finding
 
+# discover_lenses skips a lens that fails to import, so a lens that needs the
+# abstract package would vanish without a word if this path were missing.
+_src = Path(__file__).resolve().parents[2] / "src"
+if str(_src) not in sys.path:
+    sys.path.insert(0, str(_src))
+
 
 def discover_lenses(
     weight_filter: str | None = None,

@@ -205,7 +205,7 @@ class TestDegradedDependencies:
         skills = tmp_path / "skills"
         skills.mkdir()
         (skills / "improvement_memory.json").write_text(
-            json.dumps({"insights": {}, "outcomes": {SKILL: [{"timestamp": "t"}]}})
+            json.dumps({"insights": {}, "outcomes": {SKILL: [{"verdict": "gain"}]}})
         )
 
         assert hm._needs_metacognition(tmp_path) is False

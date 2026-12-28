@@ -11,6 +11,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -19,7 +20,7 @@ import pytest
 
 from abstract.experience_library import ExperienceLibrary, project_key
 from abstract.improvement_memory import ImprovementMemory
-from abstract.improvement_queue import ImprovementQueue
+from abstract.improvement_queue import ImprovementQueue, QueueEntry
 from abstract.performance_tracker import PerformanceTracker
 
 _HOOKS_DIR = Path(__file__).resolve().parents[2] / "hooks"
@@ -28,7 +29,11 @@ if str(_HOOKS_DIR) not in sys.path:
 
 import homeostatic_monitor as hm
 import skill_execution_logger as sel
-from shared.stability import stability_gap, stability_gap_since
+from shared.stability import (
+    STABILITY_GAP_THRESHOLD,
+    stability_gap,
+    stability_gap_since,
+)
 
 SKILL = "abstract:skill-auditor"
 _LEGACY_ENV = (
@@ -339,12 +344,11 @@ def _queue(home: Path) -> ImprovementQueue:
     return ImprovementQueue(home / "skills" / "improvement-queue.json")
 
 
-def _start_evaluation(home: Path, baseline: float, target: int) -> None:
+def _start_evaluation(home: Path, accuracies: list[int]) -> None:
+    _seed_history(home, accuracies)
     queue = _queue(home)
-    queue.flag_skill(SKILL, baseline, "exec-0")
-    queue.start_evaluation(SKILL, baseline)
-    queue.skills[SKILL].eval_target = target
-    queue._save()
+    queue.flag_skill(SKILL, 0.6, "exec-0")
+    queue.start_evaluation(SKILL, 0.6, history_position=len(accuracies))
 
 
 def _run_monitor(
@@ -374,8 +378,7 @@ class TestLoggerDrivesEvaluationWindow:
     def test_healthy_execution_is_recorded_during_evaluation(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
     ) -> None:
-        _seed_history(tmp_path, HEALTHY)
-        _start_evaluation(tmp_path, baseline=0.6, target=10)
+        _start_evaluation(tmp_path, HEALTHY)
 
         report = _log_run(tmp_path, True)
 
@@ -385,28 +388,54 @@ class TestLoggerDrivesEvaluationWindow:
         assert report["evaluation"] == {"executions": 1, "target": 10}
 
     @pytest.mark.unit
-    def test_full_window_with_improved_gap_is_promoted(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    @pytest.mark.parametrize(
+        ("before", "window", "decision", "status"),
+        [
+            (CRITICAL * 4, [1] * 10, "promote", "promoted"),
+            ([1] * 20, [0] * 5 + [1] * 5, *["pending_rollback_review"] * 2),
+            # The run rate rose from 85% to 100%. An edit that changes nothing
+            # does that often, and the old rule promoted it.
+            ([1] * 15 + [0] * 3 + [1] * 2, [1] * 10, "unproven", "unproven"),
+        ],
+        ids=["gain", "loss", "unproven"],
+    )
+    def test_a_full_window_is_closed_with_what_its_runs_support(
+        self,
+        tmp_path: Path,
+        before: list[int],
+        window: list[int],
+        decision: str,
+        status: str,
     ) -> None:
-        _seed_history(tmp_path, HEALTHY)
-        _start_evaluation(tmp_path, baseline=0.6, target=1)
+        _start_evaluation(tmp_path, before)
 
-        report = _log_run(tmp_path, True)
+        for passed in window:
+            report = _log_run(tmp_path, bool(passed))
 
-        assert _queue(tmp_path).skills[SKILL].status == "promoted"
-        assert report["evaluation_decision"] == "promote"
+        assert report["evaluation_decision"] == decision
+        assert _queue(tmp_path).skills[SKILL].status == status
 
     @pytest.mark.unit
-    def test_full_window_without_improvement_goes_to_review(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
-    ) -> None:
-        _seed_history(tmp_path, CRITICAL)
-        _start_evaluation(tmp_path, baseline=0.2, target=1)
+    def test_an_edit_that_changes_nothing_is_rarely_promoted(self) -> None:
+        """Replay the loop's own flagging and its verdict on a 90% skill.
 
-        report = _log_run(tmp_path, True)
-
-        assert _queue(tmp_path).skills[SKILL].status == "pending_rollback_review"
-        assert report["evaluation_decision"] == "pending_rollback_review"
+        ADR-0041: the skill is flagged on a bad streak, the next ten runs are
+        ordinary, and the old rule promoted 73% of such edits.
+        """
+        rng = random.Random(3)
+        verdicts = []
+        while len(verdicts) < 400:
+            runs = [int(rng.random() < 0.9) for _ in range(20)]
+            flags = 0
+            while flags < 3:
+                runs.append(int(rng.random() < 0.9))
+                flags += stability_gap(runs) > STABILITY_GAP_THRESHOLD
+            start = len(runs)
+            runs += [int(rng.random() < 0.9) for _ in range(10)]
+            entry = QueueEntry(skill_name=SKILL, eval_history_start=start)
+            verdicts.append(hm._window_verdict(*hm._split_at_window(entry, runs)))
+        assert verdicts.count("gain") <= 20
+        assert verdicts.count("loss") <= 20
 
     @pytest.mark.unit
     def test_healthy_skill_without_queue_file_creates_none(
@@ -471,7 +500,7 @@ class TestWindowJudgesOnlyOutcomesSinceItOpened:
         evaluator = sel.ContinualEvaluator(
             tmp_path / "skills" / "logs" / ".history.json"
         )
-        for passed in [True] * 15 + [False] * 3 + [True] * 2:
+        for passed in [True] * 8 + [False] * 10 + [True] * 2:
             evaluator.evaluate_iteration(SKILL, passed, 10)
         before = _history_accuracies(tmp_path, SKILL)
         baseline = stability_gap(before)
@@ -503,7 +532,7 @@ class TestWindowJudgesOnlyOutcomesSinceItOpened:
         queue.flag_skill(SKILL, baseline, "exec-0")
         queue.start_evaluation(SKILL, baseline, history_position=len(before))
 
-        for passed in [False, False, False] + [True] * 7:
+        for passed in [False] * 6 + [True] * 4:
             report = _log_run(tmp_path, passed)
 
         decision = report["evaluation_decision"]
@@ -549,7 +578,7 @@ class TestEvaluationRecordsTheOutcome:
         evaluator = sel.ContinualEvaluator(
             tmp_path / "skills" / "logs" / ".history.json"
         )
-        for passed in [True, False, False, True, True]:
+        for passed in [True, False, False, True, True] * 3:
             evaluator.evaluate_iteration(SKILL, passed, 10)
         before = _history_accuracies(tmp_path, SKILL)
         queue = _queue(tmp_path)
@@ -570,6 +599,7 @@ class TestEvaluationRecordsTheOutcome:
         ).outcomes[SKILL]
         assert len(outcomes) == 1
         assert outcomes[0]["outcome_type"] == "success"
+        assert outcomes[0]["evidence"] == "9/15 runs passed before, 10/10 after"
         assert outcomes[0]["before_score"] == pytest.approx(0.6)
         assert outcomes[0]["after_score"] == pytest.approx(1.0)
         assert outcomes[0]["version"] == "1.1.0"
@@ -587,11 +617,11 @@ class TestEvaluationRecordsTheOutcome:
         evaluator = sel.ContinualEvaluator(
             tmp_path / "skills" / "logs" / ".history.json"
         )
-        for _ in range(5):
+        for _ in range(20):
             evaluator.evaluate_iteration(SKILL, True, 10)
         queue = _queue(tmp_path)
         queue.flag_skill(SKILL, 0.2, "exec-0")
-        queue.start_evaluation(SKILL, 0.2, history_position=5)
+        queue.start_evaluation(SKILL, 0.2, history_position=20)
 
         for passed in [False] * 5 + [True] * 5:
             _log_run(tmp_path, passed)
@@ -684,7 +714,7 @@ class TestLoggerAdvancesTheEvaluationWindow:
                 queue.skills[skill_ref],
                 _history_accuracies(tmp_path, skill_ref),
             )
-            _queue(tmp_path).evaluate(skill_ref)
+            _queue(tmp_path).evaluate(skill_ref, "gain")
             return True
 
         monkeypatch.setattr(ImprovementQueue, "is_eval_complete", _decided_elsewhere)
@@ -719,9 +749,9 @@ class TestLoggerAdvancesTheEvaluationWindow:
         )
 
         assert result.returncode == 0, result.stderr
-        assert _queue(tmp_path).skills[SKILL].status == "promoted"
+        assert _queue(tmp_path).skills[SKILL].status == "unproven"
         metrics = json.loads(result.stdout)["hookSpecificOutput"]["continual_metrics"]
-        assert metrics["window_evaluation"]["evaluation_decision"] == "promote"
+        assert metrics["window_evaluation"]["evaluation_decision"] == "unproven"
 
     @pytest.mark.unit
     def test_monitor_does_not_count_the_run_a_second_time(

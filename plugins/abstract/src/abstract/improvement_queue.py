@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Literal, get_args
 
 from ._vendored_leyline_atomic_file import write_atomic
+from .evidence import Verdict
 from .stdlib_helpers import emit_warn
 
 
@@ -26,10 +27,20 @@ def _warn(message: str) -> None:
     emit_warn("improvement_queue", message)
 
 
-QueueStatus = Literal["monitoring", "evaluating", "pending_rollback_review", "promoted"]
+QueueStatus = Literal[
+    "monitoring", "evaluating", "pending_rollback_review", "promoted", "unproven"
+]
+
+# What a closed window's verdict does to the entry: its new status, and the
+# decision evaluate() returns.
+_DECISIONS: dict[Verdict, tuple[QueueStatus, str]] = {
+    "gain": ("promoted", "promote"),
+    "loss": ("pending_rollback_review", "pending_rollback_review"),
+    "unproven": ("unproven", "unproven"),
+}
 
 # A skill in either status is not re-flagged: one is being measured, the
-# other is waiting for a person.
+# other is waiting for a person. An unproven change holds nothing.
 _HELD_STATUSES = ("evaluating", "pending_rollback_review")
 
 _DEFAULT_EVAL_TARGET = 10
@@ -407,17 +418,22 @@ class ImprovementQueue:
             return False
         return entry.eval_executions >= entry.eval_target
 
-    def evaluate(self, skill_ref: str) -> str:
-        """Make promotion/rollback decision after evaluation completes.
+    def evaluate(self, skill_ref: str, verdict: Verdict) -> str:
+        """Close a completed window with the verdict its runs support.
+
+        The caller holds the run history, so it computes ``verdict`` with
+        ``evidence.compare_runs``. ``baseline_gap`` is kept for the person
+        reading the entry and decides nothing.
 
         The status is read under the lock, so of two processes that both
         saw the window complete, only the first decides it.
 
         Returns:
-            "promote" if improved, "pending_rollback_review" otherwise,
-            "unknown" for a skill not in the queue, "not_evaluating"
-            for one with no open window, and "not_complete" for a window
-            that has fewer than ``eval_target`` recorded runs.
+            "promote" for a gain, "pending_rollback_review" for a loss,
+            "unproven" when the runs support neither, "unknown" for a
+            skill not in the queue, "not_evaluating" for one with no open
+            window, and "not_complete" for a window that has
+            fewer than ``eval_target`` recorded runs.
 
         """
         with self._locked_reload():
@@ -439,14 +455,10 @@ class ImprovementQueue:
             # count the early, short slices as if they were full windows.
             window_gap = entry.eval_gaps[-1] if entry.eval_gaps else entry.stability_gap
 
-            if window_gap < entry.baseline_gap:
-                entry.status = "promoted"
-                decision = "promote"
-            else:
-                entry.status = "pending_rollback_review"
+            entry.status, decision = _DECISIONS[verdict]
+            if verdict == "loss":
                 entry.regression_detected = datetime.now(timezone.utc).isoformat()
                 entry.current_gap = window_gap
-                decision = "pending_rollback_review"
 
             self._save()
             return decision

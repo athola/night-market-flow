@@ -107,46 +107,63 @@ class TestRecordImprovementOutcome:
     """Record before/after scores and classify success/failure/neutral."""
 
     def test_record_improvement_outcome_success(self, mem: ImprovementMemory) -> None:
-        """Scenario: after > before is classified as success
+        """Scenario: a supported gain is classified as success
         Given a fresh memory store
-        When an outcome with after_score > before_score is recorded
+        When an outcome with a gain verdict is recorded
         Then outcome_type is 'success' and improvement is positive
         """
         mem.record_improvement_outcome(
             skill_ref="abstract:test-skill",
-            outcome=ImprovementOutcome("v1.1", "Added concrete examples", 0.60, 0.80),
+            outcome=ImprovementOutcome(
+                "v1.1", "Added concrete examples", 0.60, 0.80, verdict="gain"
+            ),
         )
         outcome = mem.outcomes["abstract:test-skill"][0]
         assert outcome["outcome_type"] == "success"
         assert outcome["improvement"] == pytest.approx(0.20)
 
     def test_record_improvement_outcome_failure(self, mem: ImprovementMemory) -> None:
-        """Scenario: after < before is classified as failure
+        """Scenario: a supported loss is classified as failure
         Given a fresh memory store
-        When an outcome with after_score < before_score is recorded
+        When an outcome with a loss verdict is recorded
         Then outcome_type is 'failure' and improvement is negative
         """
         mem.record_improvement_outcome(
             skill_ref="abstract:test-skill",
-            outcome=ImprovementOutcome("v1.2", "Removed section headers", 0.80, 0.60),
+            outcome=ImprovementOutcome(
+                "v1.2", "Removed section headers", 0.80, 0.60, verdict="loss"
+            ),
         )
         outcome = mem.outcomes["abstract:test-skill"][0]
         assert outcome["outcome_type"] == "failure"
         assert outcome["improvement"] == pytest.approx(-0.20)
 
     def test_record_improvement_outcome_neutral(self, mem: ImprovementMemory) -> None:
-        """Scenario: after == before is classified as neutral
+        """Scenario: a change nothing supports is classified as neutral
         Given a fresh memory store
-        When an outcome with equal scores is recorded
-        Then outcome_type is 'neutral' and improvement is 0.0
+        When a higher score is recorded with no verdict
+        Then outcome_type is 'neutral', whatever the difference
         """
         mem.record_improvement_outcome(
             skill_ref="abstract:test-skill",
-            outcome=ImprovementOutcome("v1.3", "Reformatted whitespace", 0.70, 0.70),
+            outcome=ImprovementOutcome("v1.3", "Reformatted whitespace", 0.70, 0.90),
         )
         outcome = mem.outcomes["abstract:test-skill"][0]
         assert outcome["outcome_type"] == "neutral"
-        assert outcome["improvement"] == pytest.approx(0.0)
+        assert outcome["improvement"] == pytest.approx(0.20)
+        assert mem.get_effective_strategies() == []
+        assert mem.get_failed_strategies() == []
+
+    def test_an_outcome_stored_without_a_verdict_counts_for_nothing(
+        self, mem: ImprovementMemory
+    ) -> None:
+        """Files from before ADR-0041 called any higher rate a success."""
+        mem.outcomes["abstract:old"] = [
+            {"improvement": 0.4, "outcome_type": "success"},
+            {"improvement": -0.4, "outcome_type": "failure"},
+        ]
+        assert mem.get_effective_strategies() == []
+        assert mem.get_failed_strategies() == []
 
     def test_record_improvement_outcome_stores_hypothesis(
         self, mem: ImprovementMemory
@@ -185,13 +202,16 @@ class TestGetEffectiveStrategies:
         Then only outcomes with improvement >= 0.1 are returned
         """
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v1", "big win", 0.5, 0.8)
+            "abstract:skill-a",
+            ImprovementOutcome("v1", "big win", 0.5, 0.8, verdict="gain"),
         )
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v2", "tiny win", 0.5, 0.55)
+            "abstract:skill-a",
+            ImprovementOutcome("v2", "tiny win", 0.5, 0.55, verdict="gain"),
         )
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v3", "regression", 0.5, 0.3)
+            "abstract:skill-a",
+            ImprovementOutcome("v3", "regression", 0.5, 0.3, verdict="loss"),
         )
 
         results = mem.get_effective_strategies(skill_ref="abstract:skill-a")
@@ -207,10 +227,12 @@ class TestGetEffectiveStrategies:
         Then the larger improvement appears first
         """
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v1", "medium", 0.5, 0.7)
+            "abstract:skill-a",
+            ImprovementOutcome("v1", "medium", 0.5, 0.7, verdict="gain"),
         )
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v2", "large", 0.5, 0.9)
+            "abstract:skill-a",
+            ImprovementOutcome("v2", "large", 0.5, 0.9, verdict="gain"),
         )
 
         results = mem.get_effective_strategies(skill_ref="abstract:skill-a")
@@ -226,10 +248,12 @@ class TestGetEffectiveStrategies:
         Then only outcomes for that skill are returned
         """
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v1", "win for A", 0.5, 0.8)
+            "abstract:skill-a",
+            ImprovementOutcome("v1", "win for A", 0.5, 0.8, verdict="gain"),
         )
         mem.record_improvement_outcome(
-            "abstract:skill-b", ImprovementOutcome("v1", "win for B", 0.5, 0.9)
+            "abstract:skill-b",
+            ImprovementOutcome("v1", "win for B", 0.5, 0.9, verdict="gain"),
         )
 
         results = mem.get_effective_strategies(skill_ref="abstract:skill-a")
@@ -245,10 +269,12 @@ class TestGetEffectiveStrategies:
         Then results span all skills
         """
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v1", "win for A", 0.5, 0.8)
+            "abstract:skill-a",
+            ImprovementOutcome("v1", "win for A", 0.5, 0.8, verdict="gain"),
         )
         mem.record_improvement_outcome(
-            "abstract:skill-b", ImprovementOutcome("v1", "win for B", 0.5, 0.9)
+            "abstract:skill-b",
+            ImprovementOutcome("v1", "win for B", 0.5, 0.9, verdict="gain"),
         )
 
         results = mem.get_effective_strategies()
@@ -264,16 +290,18 @@ class TestGetFailedStrategies:
     """Filter outcomes that caused regression."""
 
     def test_get_failed_strategies(self, mem: ImprovementMemory) -> None:
-        """Scenario: Only regressions (improvement < 0) are returned
+        """Scenario: Only supported regressions are returned
         Given mixed outcomes
         When get_failed_strategies is called
-        Then only outcomes with negative improvement are returned
+        Then only outcomes with a loss verdict are returned
         """
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v1", "good change", 0.5, 0.8)
+            "abstract:skill-a",
+            ImprovementOutcome("v1", "good change", 0.5, 0.8, verdict="gain"),
         )
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v2", "bad change", 0.8, 0.5)
+            "abstract:skill-a",
+            ImprovementOutcome("v2", "bad change", 0.8, 0.5, verdict="loss"),
         )
         mem.record_improvement_outcome(
             "abstract:skill-a", ImprovementOutcome("v3", "neutral change", 0.5, 0.5)
@@ -292,7 +320,8 @@ class TestGetFailedStrategies:
         Then an empty list is returned
         """
         mem.record_improvement_outcome(
-            "abstract:skill-a", ImprovementOutcome("v1", "good change", 0.5, 0.8)
+            "abstract:skill-a",
+            ImprovementOutcome("v1", "good change", 0.5, 0.8, verdict="gain"),
         )
         assert mem.get_failed_strategies(skill_ref="abstract:skill-a") == []
 

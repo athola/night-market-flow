@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from insight_types import AnalysisContext, Finding
 
+from abstract.evidence import compare_runs
+
 LENS_META = {
     "name": "delta-lens",
     "insight_types": ["Trend"],
@@ -63,8 +65,11 @@ def analyze(context: AnalysisContext) -> list[Finding]:
         # A window with no runs scores 0.0 for both rate and duration, which
         # measures nothing. Comparing against it reads a quiet window as a
         # collapse and the next active one as a recovery (#1071). A snapshot
-        # written before the count was stored is compared as before.
-        if summary.total_executions == 0 or prev_data.get("total_executions") == 0:
+        # written before the count was stored cannot be judged, and the next
+        # one replaces it.
+        curr_runs = summary.total_executions
+        prev_runs = prev_data.get("total_executions", 0)
+        if curr_runs == 0 or prev_runs == 0:
             continue
 
         # Check success rate shift
@@ -72,7 +77,15 @@ def analyze(context: AnalysisContext) -> list[Finding]:
         curr_rate = summary.success_rate
         rate_delta = curr_rate - prev_rate
 
-        if abs(rate_delta) >= SUCCESS_RATE_SHIFT:
+        # One run failing and the next passing reads as 0% to 100%, so the
+        # counts have to support the shift too (ADR-0041).
+        prev_passes = round(prev_rate * prev_runs / 100)
+        curr_passes = round(curr_rate * curr_runs / 100)
+        if (
+            abs(rate_delta) >= SUCCESS_RATE_SHIFT
+            and compare_runs(prev_passes, prev_runs, curr_passes, curr_runs)
+            != "unproven"
+        ):
             direction = "dropped" if rate_delta < 0 else "improved"
             severity = "high" if rate_delta < SEVERE_DROP_THRESHOLD else "medium"
             findings.append(
@@ -85,8 +98,10 @@ def analyze(context: AnalysisContext) -> list[Finding]:
                         f"from {prev_rate:.0f}% to {curr_rate:.0f}%"
                     ),
                     evidence=(
-                        f"- Previous: {prev_rate:.1f}%\n"
-                        f"- Current: {curr_rate:.1f}%\n"
+                        f"- Previous: {prev_rate:.1f}% "
+                        f"({prev_passes} of {prev_runs} runs)\n"
+                        f"- Current: {curr_rate:.1f}% "
+                        f"({curr_passes} of {curr_runs} runs)\n"
                         f"- Delta: {rate_delta:+.1f}%"
                     ),
                     recommendation=(

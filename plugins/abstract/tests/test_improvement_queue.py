@@ -152,7 +152,7 @@ class TestEvalDecision:
             flagged_queue.record_eval_execution(
                 "abstract:test-skill", stability_gap=0.10
             )
-        decision = flagged_queue.evaluate("abstract:test-skill")
+        decision = flagged_queue.evaluate("abstract:test-skill", "gain")
         assert decision == "promote"
         assert flagged_queue.skills["abstract:test-skill"].status == "promoted"
 
@@ -165,24 +165,32 @@ class TestEvalDecision:
             flagged_queue.record_eval_execution(
                 "abstract:test-skill", stability_gap=0.40
             )
-        decision = flagged_queue.evaluate("abstract:test-skill")
+        decision = flagged_queue.evaluate("abstract:test-skill", "loss")
         assert decision == "pending_rollback_review"
         assert (
             flagged_queue.skills["abstract:test-skill"].status
             == "pending_rollback_review"
         )
 
-    def test_should_flag_for_review_on_no_change(
+    def test_an_unproven_change_is_not_called_a_regression(
         self, flagged_queue: ImprovementQueue
     ) -> None:
-        """Given same metrics after eval, when decided, then pending_rollback_review."""
+        """Given runs that show neither, when decided, then nobody is asked to act.
+
+        The skill stays open to flagging: only a measured loss holds it for
+        a person.
+        """
         flagged_queue.start_evaluation("abstract:test-skill", baseline_gap=0.35)
         for _ in range(10):
             flagged_queue.record_eval_execution(
                 "abstract:test-skill", stability_gap=0.35
             )
-        decision = flagged_queue.evaluate("abstract:test-skill")
-        assert decision == "pending_rollback_review"
+        decision = flagged_queue.evaluate("abstract:test-skill", "unproven")
+        assert decision == "unproven"
+        entry = flagged_queue.skills["abstract:test-skill"]
+        assert entry.status == "unproven"
+        assert entry.regression_detected is None
+        assert flagged_queue.flag_skill("abstract:test-skill", 0.4, "exec-9") is True
 
 
 class TestReturnValues:
@@ -243,7 +251,7 @@ class TestReturnValues:
         self, fresh_queue: ImprovementQueue, capsys
     ) -> None:
         """Given an unknown skill, when evaluate called, then returns 'unknown'."""
-        result = fresh_queue.evaluate("nonexistent:skill")
+        result = fresh_queue.evaluate("nonexistent:skill", "gain")
         assert result == "unknown"
         captured = capsys.readouterr()
         assert "unknown skill" in captured.err
@@ -394,7 +402,7 @@ class TestEvaluationTransitions:
         queue = ImprovementQueue(tmp_path / "queue.json")
         queue.flag_skill("abstract:s", 0.6, "exec-1")
 
-        assert queue.evaluate("abstract:s") == "not_evaluating"
+        assert queue.evaluate("abstract:s", "loss") == "not_evaluating"
 
         stored = ImprovementQueue(tmp_path / "queue.json").skills["abstract:s"]
         assert stored.status == "monitoring"
@@ -408,8 +416,8 @@ class TestEvaluationTransitions:
         for _ in range(queue.skills["abstract:s"].eval_target):
             queue.record_eval_execution("abstract:s", 0.9)
 
-        assert queue.evaluate("abstract:s") == "pending_rollback_review"
-        assert queue.evaluate("abstract:s") == "not_evaluating"
+        assert queue.evaluate("abstract:s", "loss") == "pending_rollback_review"
+        assert queue.evaluate("abstract:s", "loss") == "not_evaluating"
 
     @pytest.mark.unit
     def test_evaluate_does_not_decide_an_unfinished_window(
@@ -421,7 +429,7 @@ class TestEvaluationTransitions:
         queue.start_evaluation("abstract:s", 0.6)
         queue.record_eval_execution("abstract:s", 0.0)
 
-        assert queue.evaluate("abstract:s") == "not_complete"
+        assert queue.evaluate("abstract:s", "loss") == "not_complete"
         stored = ImprovementQueue(tmp_path / "queue.json").skills["abstract:s"]
         assert stored.status == "evaluating"
 

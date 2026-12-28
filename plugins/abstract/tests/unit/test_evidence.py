@@ -1,0 +1,80 @@
+"""The exact tests behind the self-improvement loop's verdicts."""
+
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from abstract.evidence import ALPHA, compare_pairs, compare_runs, gain_is_possible
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("counts", "verdict"),
+    [
+        # Fisher's one-sided p by hand: C(10,10)*C(20,10)/C(30,20) = 0.0061.
+        ((10, 20, 10, 10), "gain"),
+        ((20, 20, 7, 10), "loss"),
+        # 0% to 100% on one run each: an even chance, not a recovery.
+        ((0, 1, 1, 1), "unproven"),
+        ((14, 20, 8, 10), "unproven"),
+        ((20, 20, 10, 10), "unproven"),
+        ((0, 0, 10, 10), "unproven"),
+        ((5, 10, 0, 0), "unproven"),
+    ],
+)
+def test_run_counts_decide_the_verdict(
+    counts: tuple[int, int, int, int], verdict: str
+) -> None:
+    assert compare_runs(*counts) == verdict
+
+
+@pytest.mark.unit
+def test_an_edit_that_changes_nothing_is_rarely_called_a_gain() -> None:
+    """The defect ADR-0041 records: comparing rates promoted about half."""
+    rng = random.Random(1)
+    for rate in (0.5, 0.7, 0.9):
+        verdicts = [
+            compare_runs(
+                sum(rng.random() < rate for _ in range(20)),
+                20,
+                sum(rng.random() < rate for _ in range(10)),
+                10,
+            )
+            for _ in range(2000)
+        ]
+        assert verdicts.count("gain") / 2000 <= ALPHA + 0.01
+        assert verdicts.count("loss") / 2000 <= ALPHA + 0.01
+
+
+@pytest.mark.unit
+def test_a_perfect_baseline_leaves_no_room_for_a_gain() -> None:
+    assert not gain_is_possible(20, 20, 10)
+    assert not gain_is_possible(18, 20, 10)
+    assert gain_is_possible(12, 20, 10)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("gained", "lost", "verdict"),
+    [
+        (4, 0, "unproven"),
+        (5, 0, "gain"),
+        (0, 5, "loss"),
+        (6, 2, "unproven"),
+        (0, 0, "unproven"),
+    ],
+)
+def test_paired_tasks_are_judged_on_the_ones_that_differ(
+    gained: int, lost: int, verdict: str
+) -> None:
+    assert compare_pairs(gained, lost) == verdict
+
+
+@pytest.mark.unit
+def test_impossible_counts_are_refused() -> None:
+    with pytest.raises(ValueError, match="not a count"):
+        compare_runs(3, 2, 1, 1)
+    with pytest.raises(ValueError, match="not a count"):
+        compare_pairs(-1, 3)

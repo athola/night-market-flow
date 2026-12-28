@@ -18,18 +18,33 @@ from pathlib import Path
 from typing import Any
 
 from ._vendored_leyline_atomic_file import write_atomic
+from .evidence import Verdict
 from .stdlib_helpers import emit_warn, safe_json_load
 
 
 @dataclass
 class ImprovementOutcome:
-    """Data for a single improvement attempt."""
+    """Data for a single improvement attempt.
+
+    ``verdict`` says what the runs behind the scores support, and
+    ``evidence`` gives their counts. Scores alone prove nothing: 60% to
+    80% is a gain over hundreds of runs and noise over ten.
+    """
 
     version: str
     change_summary: str
     before_score: float
     after_score: float
     hypothesis: str | None = None
+    verdict: Verdict = "unproven"
+    evidence: str = ""
+
+
+_OUTCOME_TYPES: dict[Verdict, str] = {
+    "gain": "success",
+    "loss": "failure",
+    "unproven": "neutral",
+}
 
 
 def _warn(message: str) -> None:
@@ -153,26 +168,21 @@ class ImprovementMemory:
         """Record the outcome of an improvement attempt.
 
         Stores before/after scores, the change summary, and the causal
-        hypothesis for why it worked or failed. Auto-classifies as
-        success (after > before), failure (after < before), or neutral.
+        hypothesis for why it worked or failed. The verdict sets the
+        type: success for a gain, failure for a loss, neutral when the
+        runs support neither.
         """
-        improvement = outcome.after_score - outcome.before_score
-        if improvement > 0:
-            outcome_type = "success"
-        elif improvement < 0:
-            outcome_type = "failure"
-        else:
-            outcome_type = "neutral"
-
         entry: dict[str, Any] = {
             "version": outcome.version,
             "change_summary": outcome.change_summary,
             "before_score": outcome.before_score,
             "after_score": outcome.after_score,
-            "improvement": improvement,
+            "improvement": outcome.after_score - outcome.before_score,
             "hypothesis": outcome.hypothesis,
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "outcome_type": outcome_type,
+            "outcome_type": _OUTCOME_TYPES[outcome.verdict],
+            "verdict": outcome.verdict,
+            "evidence": outcome.evidence,
         }
 
         skill_outcomes = self.outcomes.setdefault(skill_ref, [])
@@ -187,13 +197,17 @@ class ImprovementMemory:
     ) -> list:
         """Get improvement strategies that demonstrably worked.
 
-        Returns outcomes where after_score - before_score >= min_improvement,
-        sorted by improvement magnitude descending.
+        Returns outcomes whose runs support a gain of min_improvement or
+        more, sorted by improvement magnitude descending. An outcome stored
+        without a verdict was classified by comparing two rates, so it is
+        left out.
         """
         candidates = self._collect_outcomes(skill_ref)
         # Tolerance: 0.3 - 0.2 is 0.09999999999999998, which must count as 0.1.
         effective = [
-            o for o in candidates if o["improvement"] >= min_improvement - 1e-9
+            o
+            for o in candidates
+            if o.get("verdict") == "gain" and o["improvement"] >= min_improvement - 1e-9
         ]
         effective.sort(key=lambda o: o["improvement"], reverse=True)
         return effective
@@ -204,10 +218,10 @@ class ImprovementMemory:
     ) -> list:
         """Get improvement strategies that caused regression.
 
-        Returns outcomes where after_score < before_score.
+        Returns outcomes whose runs support a loss.
         """
         candidates = self._collect_outcomes(skill_ref)
-        return [o for o in candidates if o["improvement"] < 0]
+        return [o for o in candidates if o.get("verdict") == "loss"]
 
     def get_causal_hypotheses(self, skill_ref: str) -> list:
         """Get all causal hypotheses for a skill.

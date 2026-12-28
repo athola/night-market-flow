@@ -332,20 +332,25 @@ def test_duplicate_skill_refs_deduplicated():
     assert len(findings) == 1
 
 
-def test_success_rate_counts_every_recorded_outcome(tmp_path):
-    """Neutral and small-gain outcomes are attempts too."""
+def _memory_of(tmp_path, verdicts):
     mem = ImprovementMemory(tmp_path / "mem.json")
-    outcomes = [(0.2, 0.6)] + [(0.5, 0.55)] * 5
-    for before, after in outcomes:
+    for verdict in verdicts:
         mem.record_improvement_outcome(
-            "p:s",
-            ImprovementOutcome(
-                version="1",
-                change_summary="c",
-                before_score=before,
-                after_score=after,
-                hypothesis="h",
-            ),
+            "p:s", ImprovementOutcome("1", "c", 0.5, 0.9, verdict=verdict)
         )
-    findings = analyze(_ctx(improvement_memory=mem))
-    assert any(f.severity == "high" for f in findings)
+    return mem
+
+
+def test_unproven_attempts_do_not_read_as_failed_ones(tmp_path):
+    mem = _memory_of(tmp_path, ["gain"] + ["unproven"] * 9)
+    assert analyze(_ctx(improvement_memory=mem)) == []
+
+
+def test_a_low_rate_among_measured_attempts_is_reported(tmp_path):
+    mem = _memory_of(tmp_path, ["gain"] + ["loss"] * 5 + ["unproven"] * 3)
+    findings = [
+        f for f in analyze(_ctx(improvement_memory=mem)) if f.severity == "high"
+    ]
+    assert len(findings) == 1
+    assert "17% of 6 attempts" in findings[0].summary
+    assert "Another 3 showed neither" in findings[0].evidence
