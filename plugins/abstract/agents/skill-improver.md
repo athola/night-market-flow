@@ -74,6 +74,8 @@ try:
     improvement_context = {
         "effective_strategies": effective,
         "failed_strategies": failed,
+        # Three or more edits in a row with no gain
+        "stalled_skills": memory.get_stalled_skills(),
         # What step 6 recorded as the likely cause, newest first per skill
         "causal_hypotheses": {
             ref: memory.get_causal_hypotheses(ref) for ref in memory.insights
@@ -123,6 +125,9 @@ except ImportError:
   could not show an effect. It is not a failed strategy
 - Prefer strategies that previously worked (check
   `effective_strategies`)
+- Leave out every skill in `stalled_skills`, unless the user
+  named it. List it in the report with its past edits: the
+  cause may be outside the skill (ADR-0042)
 - Start from a skill's `causal_hypotheses` before re-deriving a
   cause: test the newest one first
 - Prioritize skills with degrading trends higher
@@ -254,9 +259,8 @@ For each opportunity (sorted by priority descending):
 - Adaptation version: bumped by step C
 - Est. effort: {easy|medium|hard}
 
-**Expected Impact**:
-- {metric improvement projection}
-- {user experience improvement}
+**How it will be judged**:
+- {tasks to run with both versions, and the pass check}
 
 **Validation**:
 - [ ] Parse frontmatter (valid YAML)
@@ -400,7 +404,8 @@ tasks with both versions and pass the results:
 
 1. Write down 8 or more tasks before editing. Mark the ones
    the edit is based on as `seen`. Keep the rest unread
-   until the edit is final.
+   until the edit is final. To choose between several edits,
+   compare them on `seen` tasks and send only the winner on.
 2. Run each task once with the old SKILL.md and once with
    the new one, each in a fresh subagent on the same model.
    `Skill(abstract:subagent-testing)` has the method.
@@ -414,9 +419,16 @@ tasks with both versions and pass the results:
 Only unseen tasks whose result changed count. Five gained
 and none lost is the smallest gain the test accepts. The
 script names every task the edit broke. Look at those even
-when the verdict is a gain. If you try several edits, use
-new unseen tasks for the last one: the best of several is
-partly luck.
+when the verdict is a gain.
+
+A task judges a skill once. The script remembers its name
+and leaves it out of later comparisons of that skill, since
+the best of several edits is partly lucky on the tasks that
+picked it. Give a reused task its old name.
+
+On a loss the script exits 1, keeps the result in memory and
+adds no version. Restore the previous SKILL.md, skip steps D
+and E, and move on.
 
 #### D. Validate Changes
 
@@ -449,7 +461,7 @@ Addresses issue from LEARNINGS.md:
 - Fix: ${changes_summary}
 - Priority: ${priority_score}
 
-Expected impact: ${expected_improvement}
+Evidence: ${verdict_line_printed_by_step_C}
 
 Data source: ~/.claude/skills/LEARNINGS.md"
 ```
@@ -501,7 +513,7 @@ compatibility:
   ],
   "version": "1.0.0 → 1.1.0",
   "priority_score": 8.5,
-  "expected_impact": "Reduce failure rate to <10%"
+  "verdict": "unproven"
 }
 ```
 
@@ -538,27 +550,28 @@ Deferred: 7 (priority <5.0)
 
 Top Improvements:
 1. imbue:proof-of-work (Priority: 8.5)
-   - Fixed: High failure rate (42% → expected <10%)
+   - Edited for: High failure rate (42%)
+   - Evidence: gain, 6 gained and 0 lost of 9 unseen tasks
    - Version: 2.0.0 → 2.1.0
    - Commit: a1b2c3d
 
 2. abstract:skill-auditor (Priority: 6.2)
-   - Fixed: Low rating (2.8 → expected >4.0)
+   - Edited for: Low rating (2.8)
+   - Evidence: unproven, 2 gained and 1 lost of 8 unseen tasks
    - Added: --quiet flag
    - Version: 2.0.0 → 2.1.0
    - Commit: d4e5f6g
 
 3. sanctum:pr-agent (Priority: 5.8)
-   - Fixed: Slow execution (45s → expected 12s)
+   - Edited for: Slow execution (45s)
+   - Evidence: none yet, evaluation window open
    - Optimized: Batched git operations
    - Version: 1.5.0 → 1.6.0
    - Commit: h7i8j9k
 
 Next Steps:
-- Wait 7-14 days for new execution data
-- Run /abstract:aggregate-logs to measure impact
-- Compare baseline vs. improved metrics
-- Identify any regressions
+- Run a paired comparison for each unproven edit
+- Leave open windows to close by themselves
 ```
 
 ## Edge Cases

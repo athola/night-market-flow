@@ -196,7 +196,9 @@ A closed-loop system that monitors skill health and auto-triggers improvements:
 5. A skill whose edit shows a loss waits in `pending_rollback_review` for a
    person to decide
 6. `evidence.py` decides whether an edit's runs show a gain, a loss, or
-   neither, and only a gain is promoted (ADR-0041)
+   neither, and only a gain is promoted (ADR-0041). A task judges a skill
+   once, and three edits without a gain leave the skill to a person
+   (ADR-0042)
 7. `experience_library.py` stores successful trajectories for future context
 
 Cross-plugin dependency:

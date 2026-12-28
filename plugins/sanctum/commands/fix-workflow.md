@@ -224,8 +224,9 @@ compares the skill's next 10 executions with the 20 before them. It
 promotes the change on a gain, sends it to rollback review on a loss, and
 marks it `unproven` when the runs support neither. Do not record an
 unproven change as one that worked. To show a gain, run the same tasks
-with both versions and pass the results with `--pairs`. Commands, agents
-and hooks have no evaluation window. Their outcome lives in the 2.3
+with both versions and pass the results with `--pairs`. If the script exits
+1, the edit made the skill worse: restore the previous `SKILL.md`. Commands,
+agents and hooks have no evaluation window. Their outcome lives in the 2.3
 record.
 
 #### 2.3: Feed Forward to Future Runs

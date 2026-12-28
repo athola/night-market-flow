@@ -340,10 +340,15 @@ description: Guides code refactoring for improved structure and maintainability.
 
 ### Methodology
 
-1. Create two versions of description
-2. Test discovery with 10+ varied queries
-3. Count how many queries successfully activate skill
-4. Choose version with higher activation rate
+1. Create two versions of the description
+2. Write 10 or more varied queries, including some that should not
+   activate the skill
+3. Run every query with both versions
+4. Count only the queries where the versions differ. Choose the new version
+   when `compare_pairs(won, lost)` in `abstract.evidence` returns `gain`.
+   Five won and none lost is the smallest gain
+5. When you tried several drafts, run the chosen one on new queries. The
+   queries that picked it favor it (ADR-0042)
 
 ### Example Test
 
@@ -367,6 +372,9 @@ description: Guides Python testing using pytest and unittest frameworks. Use whe
 **Results:**
 - Version A: 2/5 activations (40%)
 - Version B: 5/5 activations (100%)
+
+B won three queries and lost none. Two equal descriptions do that one time
+in eight, so this result is unproven. It needs more queries.
 
 ## Validation Checklist
 
@@ -428,12 +436,12 @@ description: [Second version]
 ...
 
 ### Results
-| Query | Version A | Version B |
-|-------|-----------|-----------|
-| Q1    | OK/FAIL       | OK/FAIL       |
-| Q2    | OK/FAIL       | OK/FAIL       |
+| Query | Should activate | Version A | Version B |
+|-------|-----------------|-----------|-----------|
+| Q1    | yes/no          | OK/FAIL   | OK/FAIL   |
+| Q2    | yes/no          | OK/FAIL   | OK/FAIL   |
 
-**Winner**: Version [A/B] ([X]% activation rate)
+**Verdict**: [gain/loss/unproven], B won [N] queries and lost [M]
 ```
 
 ## Summary

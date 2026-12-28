@@ -420,7 +420,7 @@ class TestLoggerDrivesEvaluationWindow:
         """Replay the loop's own flagging and its verdict on a 90% skill.
 
         ADR-0041: the skill is flagged on a bad streak, the next ten runs are
-        ordinary, and the old rule promoted 73% of such edits.
+        ordinary, and the old rule promoted most such edits.
         """
         rng = random.Random(3)
         verdicts = []

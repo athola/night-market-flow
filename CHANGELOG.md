@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **abstract**: `record_skill_improvement.py --pairs FILE` judges an edit on
   the same tasks run with the old and the new skill. Tasks the edit was
   written from do not count, and every task it broke is named. The script
-  also says when the run log cannot show a gain (ADR-0041).
+  also says when the run log cannot show a gain (ADR-0041). A task judges a
+  skill once, an edit that shows a loss is not adopted, and three edits in a
+  row without a gain are reported (ADR-0042).
 - **imbue**: `red_proof.py` runs a change's pytest tests on the code from
   before the change and reports whether any of them failed there.
   `/imbue:justify` and `/sanctum:validate-pr` use it (ADR-0040).

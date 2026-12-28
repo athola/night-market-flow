@@ -1,10 +1,13 @@
 """Decide whether run counts support a claim that a change helped or hurt.
 
-The self-improvement loop used to compare two rates and call the higher
-one better. Runs vary, so an edit that did nothing was promoted in 46 to
-88% of simulated windows (ADR-0041). Each verdict here comes from a
-one-sided exact test, and a difference the runs cannot support is
-``unproven``: a third answer, because "no gain shown" is not "it got worse".
+Runs vary, so the higher of two rates is often luck (ADR-0041 has the
+measurements). Each verdict here comes from a one-sided exact test, and a
+difference the runs cannot support is ``unproven``: a third answer, because
+"no gain shown" is not "it got worse".
+
+``ALPHA`` holds for one edit judged on tasks that did not help choose it.
+Trying several edits on the same tasks and testing the best breaks that
+(ADR-0042).
 
 Standard library only: the hooks run under the operator's bare python3.
 """

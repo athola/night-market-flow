@@ -206,10 +206,9 @@ For each improvement (if not --dry-run):
 3. Record with `scripts/record_skill_improvement.py`
    (adaptation 1.0.0 → 1.1.0)
 
-**Expected Impact**:
-- Reduce failure rate from 42% to <10%
-- Improve error messages for remaining failures
-- Better user experience
+**How it will be judged**:
+- 8 tasks, 3 of them without a PROOF.md, run with both versions
+- Pass: the skill ends with a PROOF.md that parses
 
 **Files to modify**:
 - plugins/imbue/skills/proof-of-work/SKILL.md
@@ -241,7 +240,9 @@ compared with the 20 before it:
 The log records whether a skill loaded. It does not record whether the
 skill did its job, so it can seldom show a gain. To show one, run the same
 tasks with the old and the new skill and pass the results with `--pairs`.
-The `skill-improver` agent has the steps.
+Each task judges a skill once, and an edit that shows a loss is not
+adopted. A skill with three edits in a row and no gain is left for a person
+(ADR-0042). The `skill-improver` agent has the steps.
 
 ## Related
 

@@ -103,9 +103,10 @@ work. The same rule would be wrong here.
 - The test misses small effects. A skill that falls from 90% to 80% is
   almost always reported as unproven.
 - Five changed tasks, all gained, is the smallest paired gain accepted.
-- The test does not correct for trying several edits. The agent's
-  instructions ask for new unseen tasks after a choice between edits.
-- `seen` is declared by whoever writes the file. Nothing checks it.
+- The test alone does not correct for trying several edits. ADR-0042 lets a
+  task judge a skill only once.
+- `seen` is declared by whoever writes the file. The recorder checks only
+  whether an earlier comparison used the task (ADR-0042).
 - `--pairs` is tested with made-up results. No skill has been compared with
   it yet.
 - Three flags can come from one bad stretch, because each run judges the

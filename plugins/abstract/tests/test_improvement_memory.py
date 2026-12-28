@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from abstract.evidence import Verdict
 from abstract.improvement_memory import ImprovementMemory, ImprovementOutcome
 
 # ---------------------------------------------------------------------------
@@ -484,3 +485,60 @@ class TestConcurrentSaves:
 
         assert in_flight.read_text() == "half written by another process"
         assert memory_file.read_text().startswith("{")
+
+
+def _outcome(version: str, verdict: Verdict, tasks: tuple[str, ...] = ()):
+    return ImprovementOutcome(version, "edit", 0.5, 0.5, verdict=verdict, tasks=tasks)
+
+
+class TestEditsWithoutAGain:
+    """ADR-0042: a loop that shows nothing for its edits has to stop."""
+
+    def test_a_skill_stalls_on_the_third_edit_without_a_gain(
+        self, mem: ImprovementMemory
+    ) -> None:
+        for n, verdict in enumerate(["loss", "unproven"]):
+            mem.record_improvement_outcome("a:s", _outcome(f"1.{n}.0", verdict))
+        assert mem.get_stalled_skills() == []
+        mem.record_improvement_outcome("a:s", _outcome("1.2.0", "unproven"))
+        assert mem.get_stalled_skills() == ["a:s"]
+
+    def test_a_gain_starts_the_count_again(self, mem: ImprovementMemory) -> None:
+        for n, verdict in enumerate(["unproven"] * 3 + ["gain"] + ["unproven"] * 2):
+            mem.record_improvement_outcome("a:s", _outcome(f"1.{n}.0", verdict))
+        assert mem.get_stalled_skills() == []
+
+    def test_two_outcomes_of_one_edit_count_once(self, mem: ImprovementMemory) -> None:
+        """A paired comparison and a closed window both report on one edit."""
+        for version in ("1.1.0", "1.1.0", "1.2.0", "1.2.0"):
+            mem.record_improvement_outcome("a:s", _outcome(version, "unproven"))
+        assert mem.get_stalled_skills() == []
+
+    def test_an_edit_shown_to_help_is_not_undone_by_its_own_window(
+        self, mem: ImprovementMemory
+    ) -> None:
+        for version, verdict in [
+            ("1.1.0", "gain"),
+            ("1.1.0", "unproven"),
+            ("1.2.0", "unproven"),
+            ("1.3.0", "unproven"),
+        ]:
+            mem.record_improvement_outcome("a:s", _outcome(version, verdict))
+        assert mem.get_stalled_skills() == []
+
+    def test_outcomes_stored_before_verdicts_do_not_stall_a_skill(
+        self, mem: ImprovementMemory
+    ) -> None:
+        mem.outcomes["a:s"] = [{"version": f"1.{n}.0"} for n in range(9)]
+        assert mem.get_stalled_skills() == []
+
+
+def test_spent_tasks_belong_to_one_skill_and_survive_a_reload(
+    mem: ImprovementMemory,
+) -> None:
+    mem.outcomes["a:s"] = [{"verdict": "gain"}]  # stored before tasks were
+    mem.record_improvement_outcome("a:s", _outcome("1.1.0", "gain", ("x", "y")))
+    mem.record_improvement_outcome("a:s", _outcome("1.2.0", "loss", ("z",)))
+    mem.record_improvement_outcome("b:s", _outcome("1.1.0", "gain", ("other",)))
+
+    assert ImprovementMemory(mem.memory_file).spent_tasks("a:s") == {"x", "y", "z"}

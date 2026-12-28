@@ -435,3 +435,90 @@ def test_a_bad_pairs_file_changes_nothing(
     assert message in capsys.readouterr().err
     assert SkillVersionManager(skill_file).current_version == "1.0.0"
     assert not (claude_home / "skills" / "improvement_memory.json").exists()
+
+
+def _record_pairs(root: Path, skill_file: Path, rows: list[dict]) -> int:
+    return main(
+        [str(skill_file), "--summary", "x", "--pairs", str(_pairs_file(root, rows))]
+    )
+
+
+@pytest.mark.unit
+def test_a_task_judges_a_skill_only_once(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GIVEN five tasks that already judged one edit
+    WHEN a second edit gains on those five and one new task
+    THEN only the new task counts, and the output says so.
+    """
+    skill_file = _skill_file(tmp_path)
+    old = [_task(f"t-{i}", False, i < 2) for i in range(5)]
+    _record_pairs(tmp_path, skill_file, old)
+    capsys.readouterr()
+
+    again = [_task(f"t-{i}", False, True) for i in range(5)]
+    code = _record_pairs(tmp_path, skill_file, [*again, _task("new", False, True)])
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "unproven: 1 gained and 0 lost of 1 unseen tasks" in out
+    assert "5 tasks already judged this skill and do not count" in out
+
+
+@pytest.mark.unit
+def test_a_comparison_with_only_spent_tasks_is_refused(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    skill_file = _skill_file(tmp_path)
+    rows = [_task(f"t-{i}", False, True) for i in range(5)]
+    _record_pairs(tmp_path, skill_file, rows)
+    version = SkillVersionManager(skill_file).current_version
+
+    with pytest.raises(SystemExit) as excinfo:
+        _record_pairs(tmp_path, skill_file, rows)
+
+    assert excinfo.value.code == 2
+    assert "earlier comparison" in capsys.readouterr().err
+    assert SkillVersionManager(skill_file).current_version == version
+
+
+@pytest.mark.unit
+def test_an_edit_that_lost_is_remembered_but_not_adopted(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GIVEN a queued skill and an edit that broke five unseen tasks
+    WHEN main records it
+    THEN it fails, and neither a version nor a window is created for it.
+    """
+    skill_file = _skill_file(tmp_path)
+    original = skill_file.read_text()
+    _seed_history(claude_home)
+    _queue(claude_home).flag_skill(SKILL, 0.6, "exec-1")
+
+    code = _record_pairs(
+        tmp_path, skill_file, [_task(f"t-{i}", True, False) for i in range(5)]
+    )
+
+    assert code == 1
+    assert "restore the previous SKILL.md" in capsys.readouterr().out
+    assert skill_file.read_text() == original
+    assert _queue(claude_home).skills[SKILL].status == "monitoring"
+    memory = ImprovementMemory(claude_home / "skills" / "improvement_memory.json")
+    assert len(memory.get_failed_strategies(SKILL)) == 1
+
+
+@pytest.mark.unit
+def test_main_says_when_edits_keep_showing_no_gain(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GIVEN three edits in a row with no gain
+    WHEN the third is recorded
+    THEN the output asks for a person, and it did not after the second.
+    """
+    skill_file = _skill_file(tmp_path)
+    outputs = []
+    for n in range(3):
+        _record_pairs(tmp_path, skill_file, [_task(f"t-{n}", True, True)])
+        outputs.append(capsys.readouterr().out)
+
+    assert ["3 edits in a row" in out for out in outputs] == [False, False, True]

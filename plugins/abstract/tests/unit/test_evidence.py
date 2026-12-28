@@ -73,6 +73,33 @@ def test_paired_tasks_are_judged_on_the_ones_that_differ(
 
 
 @pytest.mark.unit
+def test_the_best_of_several_edits_needs_fresh_tasks() -> None:
+    """Eight edits that do nothing, and the best of them judged two ways.
+
+    On the tasks that picked it, the winner passes the test far more often
+    than ALPHA allows. On tasks it has not met, it does not. This is why the
+    recorder lets a task judge a skill only once (ADR-0042).
+    """
+    rng = random.Random(11)
+
+    def tried(passed_before: list[bool]) -> tuple[int, int]:
+        after = [rng.random() < 0.5 for _ in passed_before]
+        pairs = list(zip(passed_before, after))
+        return pairs.count((False, True)), pairs.count((True, False))
+
+    same = fresh = 0
+    for _ in range(1000):
+        chosen_on, confirmed_on = (
+            [rng.random() < 0.5 for _ in range(30)] for _ in range(2)
+        )
+        best = max((tried(chosen_on) for _ in range(8)), key=lambda t: t[0] - t[1])
+        same += compare_pairs(*best) == "gain"
+        fresh += compare_pairs(*tried(confirmed_on)) == "gain"
+    assert same / 1000 > 2 * ALPHA
+    assert fresh / 1000 <= ALPHA + 0.01
+
+
+@pytest.mark.unit
 def test_impossible_counts_are_refused() -> None:
     with pytest.raises(ValueError, match="not a count"):
         compare_runs(3, 2, 1, 1)

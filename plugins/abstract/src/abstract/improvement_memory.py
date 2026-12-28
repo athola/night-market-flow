@@ -28,7 +28,8 @@ class ImprovementOutcome:
 
     ``verdict`` says what the runs behind the scores support, and
     ``evidence`` gives their counts. Scores alone prove nothing: 60% to
-    80% is a gain over hundreds of runs and noise over ten.
+    80% is a gain over hundreds of runs and noise over ten. ``tasks`` names
+    the tasks a paired comparison was judged on.
     """
 
     version: str
@@ -38,6 +39,7 @@ class ImprovementOutcome:
     hypothesis: str | None = None
     verdict: Verdict = "unproven"
     evidence: str = ""
+    tasks: tuple[str, ...] = ()
 
 
 _OUTCOME_TYPES: dict[Verdict, str] = {
@@ -76,6 +78,7 @@ class ImprovementMemory:
 
     MAX_INSIGHTS_PER_SKILL = 50
     MAX_OUTCOMES_PER_SKILL = 100
+    MAX_EDITS_WITHOUT_GAIN = 3
 
     def __init__(self, memory_file: Path) -> None:
         self.memory_file = memory_file
@@ -183,6 +186,7 @@ class ImprovementMemory:
             "outcome_type": _OUTCOME_TYPES[outcome.verdict],
             "verdict": outcome.verdict,
             "evidence": outcome.evidence,
+            "tasks": list(outcome.tasks),
         }
 
         skill_outcomes = self.outcomes.setdefault(skill_ref, [])
@@ -223,6 +227,26 @@ class ImprovementMemory:
         candidates = self._collect_outcomes(skill_ref)
         return [o for o in candidates if o.get("verdict") == "loss"]
 
+    def spent_tasks(self, skill_ref: str) -> set[str]:
+        """Return the tasks that have already judged an edit of this skill.
+
+        A task that helped choose one edit favors it the next time, so it
+        counts once (ADR-0042).
+        """
+        return {
+            task
+            for outcome in self.outcomes.get(skill_ref, [])
+            for task in outcome.get("tasks", [])
+        }
+
+    def get_stalled_skills(self) -> list[str]:
+        """Return skills whose latest edits, three or more, showed no gain."""
+        return [
+            ref
+            for ref, outcomes in self.outcomes.items()
+            if self._edits_since_gain(outcomes) >= self.MAX_EDITS_WITHOUT_GAIN
+        ]
+
     def get_causal_hypotheses(self, skill_ref: str) -> list:
         """Get all causal hypotheses for a skill.
 
@@ -235,6 +259,24 @@ class ImprovementMemory:
         return hypotheses
 
     # Internal helpers
+
+    @staticmethod
+    def _edits_since_gain(outcomes: list[dict[str, Any]]) -> int:
+        """Count edits after the last gain.
+
+        One edit can store two outcomes, a paired comparison and a closed
+        window, so edits are counted and outcomes are not.
+        """
+        edits = set()
+        for outcome in reversed(outcomes):
+            if "verdict" not in outcome:
+                continue  # stored before ADR-0041, so it was never judged
+            edit = (outcome["version"], outcome["change_summary"])
+            if outcome["verdict"] == "gain":
+                edits.discard(edit)
+                break
+            edits.add(edit)
+        return len(edits)
 
     def _collect_outcomes(self, skill_ref: str | None) -> list[dict[str, Any]]:
         """Collect outcomes for one skill or all skills."""

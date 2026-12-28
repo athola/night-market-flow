@@ -16,7 +16,12 @@ skill and once with the new one::
     [{"task": "audit a hook", "before": false, "after": true, "seen": false}]
 
 ``seen`` marks a task the edit was written from. Those are left out of the
-verdict, because an edit can fit them without helping anywhere else.
+verdict, because an edit can fit them without helping anywhere else. So is
+a task that judged an earlier edit of the same skill: the best of several
+edits is partly lucky on the tasks that picked it (ADR-0042).
+
+An edit that shows a loss is remembered and not adopted: no version, no
+window, exit code 1.
 
 Needs PyYAML, so run it under the plugin environment:
 ``uv run --directory plugins/abstract python scripts/record_skill_improvement.py``.
@@ -51,10 +56,11 @@ from shared.stability import RECENT_RUNS, stability_gap, stability_gap_since
 class Pairs(NamedTuple):
     """Unseen tasks run with both versions, split by what changed."""
 
+    tasks: tuple[str, ...]
     gained: list[str]
     lost: list[str]
     before_passes: int
-    total: int
+    spent: int
 
     @property
     def verdict(self) -> Verdict:
@@ -62,8 +68,11 @@ class Pairs(NamedTuple):
         return compare_pairs(len(self.gained), len(self.lost))
 
 
-def load_pairs(path: Path) -> Pairs:
-    """Read a paired comparison; ValueError when it is not one."""
+def load_pairs(path: Path, spent: set[str]) -> Pairs:
+    """Read a paired comparison; ValueError when it is not one.
+
+    ``spent`` names the tasks that already judged an edit of this skill.
+    """
     rows = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(rows, list):
         raise ValueError("expected a JSON list of tasks")
@@ -81,35 +90,68 @@ def load_pairs(path: Path) -> Pairs:
     names = [row["task"] for row in rows]
     if len(set(names)) != len(names):
         raise ValueError("a task is listed twice: repeats are not separate evidence")
-    unseen = [row for row in rows if not row["seen"]]
+    unseen = [row for row in rows if not row["seen"] and row["task"] not in spent]
     if not unseen:
-        raise ValueError("no unseen task: every task was seen while writing the edit")
+        raise ValueError(
+            "no unseen task: every task was seen while writing the edit or "
+            "used in an earlier comparison of this skill"
+        )
     return Pairs(
+        tasks=tuple(row["task"] for row in unseen),
         gained=[r["task"] for r in unseen if r["after"] and not r["before"]],
         lost=[r["task"] for r in unseen if r["before"] and not r["after"]],
         before_passes=sum(r["before"] for r in unseen),
-        total=len(unseen),
+        spent=sum(row["task"] in spent for row in rows),
     )
+
+
+def _memory_file() -> Path:
+    return get_claude_home() / "skills" / "improvement_memory.json"
+
+
+def _spent_tasks(skill_ref: str) -> set[str]:
+    # Opening the memory creates its file, and a refused comparison must not.
+    if not _memory_file().exists():
+        return set()
+    return ImprovementMemory(_memory_file()).spent_tasks(skill_ref)
+
+
+def warn_when_stalled(skill_ref: str) -> None:
+    """Say when a run of edits has shown no gain."""
+    limit = ImprovementMemory.MAX_EDITS_WITHOUT_GAIN
+    if (
+        _memory_file().exists()
+        and skill_ref in ImprovementMemory(_memory_file()).get_stalled_skills()
+    ):
+        print(
+            f"{skill_ref}: {limit} edits in a row or more showed no gain. Stop "
+            "editing it and ask a person whether the skill is the cause."
+        )
 
 
 def record_pairs(skill_ref: str, version: str, summary: str, pairs: Pairs) -> None:
     """Store the comparison as an improvement outcome and print it."""
     gained, lost = len(pairs.gained), len(pairs.lost)
-    evidence = f"{gained} gained and {lost} lost of {pairs.total} unseen tasks"
-    ImprovementMemory(
-        get_claude_home() / "skills" / "improvement_memory.json"
-    ).record_improvement_outcome(
+    total = len(pairs.tasks)
+    evidence = f"{gained} gained and {lost} lost of {total} unseen tasks"
+    ImprovementMemory(_memory_file()).record_improvement_outcome(
         skill_ref,
         ImprovementOutcome(
             version=version,
             change_summary=summary,
-            before_score=pairs.before_passes / pairs.total,
-            after_score=(pairs.before_passes + gained - lost) / pairs.total,
+            before_score=pairs.before_passes / total,
+            after_score=(pairs.before_passes + gained - lost) / total,
             verdict=pairs.verdict,
             evidence=evidence,
+            tasks=pairs.tasks,
         ),
     )
     print(f"{skill_ref}: paired comparison {pairs.verdict}: {evidence}")
+    if pairs.spent:
+        print(
+            f"{skill_ref}: {pairs.spent} tasks already judged this skill and "
+            "do not count"
+        )
     if pairs.lost:
         print(f"{skill_ref}: passed before and fails now: {', '.join(pairs.lost)}")
 
@@ -171,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     pairs = None
     if args.pairs is not None:
         try:
-            pairs = load_pairs(args.pairs)
+            pairs = load_pairs(args.pairs, _spent_tasks(skill_ref))
         except (OSError, ValueError) as e:
             parser.error(f"{args.pairs}: {e}")
 
@@ -181,10 +223,17 @@ def main(argv: list[str] | None = None) -> int:
         for k, v in (metrics or {}).items()
         if k in ("success_rate", "stability_gap")
     }
-    version = SkillVersionManager(args.skill_file).bump_version(args.summary, baseline)
+    manager = SkillVersionManager(args.skill_file)
+    if pairs is not None and pairs.verdict == "loss":
+        record_pairs(skill_ref, manager.current_version, args.summary, pairs)
+        warn_when_stalled(skill_ref)
+        print(f"{skill_ref}: not adopted, restore the previous SKILL.md")
+        return 1
+    version = manager.bump_version(args.summary, baseline)
     print(f"{skill_ref}: adaptation version {version}")
     if pairs is not None:
         record_pairs(skill_ref, version, args.summary, pairs)
+    warn_when_stalled(skill_ref)
 
     if metrics is None:
         print(f"{skill_ref}: no execution history, so no evaluation window")
