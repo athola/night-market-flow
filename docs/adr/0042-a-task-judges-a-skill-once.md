@@ -108,9 +108,11 @@ own rules: format, subject and line length.
 Subject length was fixed 77 times and broken 18, line length 41 and 10.
 Bodies stayed as long (a median of 61 words against 63). About 14% of
 replies in both versions opened with a remark about missing file access,
-which comes from the test prompt and counts as a format failure. A restart
-of the machine cut off a first attempt at this run before any result was
-read, and it was repeated on the same commits.
+which comes from the test prompt and counts as a format failure. This run
+was started twice. The output of the first start was never read, and its
+files were lost when the machine restarted, so whether it finished is
+unknown. The second start used the same commits and is the only one whose
+results were seen.
 
 Three lessons came out of the earlier rows:
 
