@@ -61,9 +61,11 @@ verdict does not demand red from every test.
 A clean environment exposed a second defect. A minister test passed only
 when an earlier test had put leyline on `sys.path`. Run alone, it failed.
 
-Of the inconclusive runs, 12 had no changed test function, 3 could not
-start pytest because that plugin's dependencies at the time lacked
-`pytest-cov`, and 1 reached the 200-second limit set for the sweep.
+Of the inconclusive runs, 12 had no changed test function. In 3, pytest
+rejected the plugin's own `--cov` option, because plain `uv run` did not
+install `pytest-cov` there. The last, `7bc102f81`, never finished. It fixed
+a parser that took exponential time, and its new test does not end on the
+old code.
 
 `74fa5ced8` shows why test projects are judged together. Its plugin tests
 passed on the old code, and its proof was in the root suite.
@@ -97,6 +99,10 @@ checks that read only a diff.
 
 ## Limits
 
+- A test that hangs on the old code is reported as inconclusive, although
+  the hang is the failure it was written for.
+- The runner must install what the plugin's pytest options need. phantom
+  keeps its tools in an extra and needs `uv run --extra dev pytest`.
 - pytest only. Another runner needs the manual steps in
   `validate-pr-playbook`.
 - A test that fails on old code because a new function is missing counts as

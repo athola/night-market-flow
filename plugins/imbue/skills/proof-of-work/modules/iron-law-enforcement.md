@@ -226,6 +226,11 @@ at `already_passed` when a control you expected to fail is listed there.
   `never-red` into exit 0 and keeps the reason in the output.
 - When only a fixture, a helper or a constant changed, name the test that
   reads it with `--tests PATH::TEST`.
+- `the test runner reported nothing` usually means the runner lacks a
+  package the project's pytest options need. phantom, for example, needs
+  `--runner "uv run --extra dev pytest"`.
+- `did not finish` can be the proof itself, when the change fixes a hang.
+  Run that test on the old code by hand and report what it did.
 - Without `--head` the script judges the working tree, uncommitted and
   untracked files included.
 
