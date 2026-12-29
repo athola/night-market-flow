@@ -27,7 +27,8 @@ A task can also name the rules it broke, as ``failed_before`` and
 its own, and one that got worse stops the edit even when the total rose.
 
 An edit that shows a loss is remembered and not adopted: no version, no
-window, exit code 1.
+window, exit code 1. So is the best of several drafts without a gain. A
+result that leans to a gain says how many tasks would settle it.
 
 Needs PyYAML, so run it under the plugin environment:
 ``uv run --directory plugins/abstract python scripts/record_skill_improvement.py``.
@@ -46,7 +47,12 @@ for _path in (_PLUGIN / "src", _PLUGIN / "hooks"):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 
-from abstract.evidence import Verdict, compare_pairs, gain_is_possible
+from abstract.evidence import (
+    Verdict,
+    compare_pairs,
+    gain_is_possible,
+    tasks_needed,
+)
 from abstract.improvement_memory import ImprovementMemory, ImprovementOutcome
 from abstract.improvement_queue import ImprovementQueue
 from abstract.paths import (
@@ -209,6 +215,16 @@ def record_pairs(skill_ref: str, version: str, summary: str, pairs: Pairs) -> No
     for kind, (fixed, broken) in pairs.kinds.items():
         worse = ", worse" if kind in pairs.worse_kinds else ""
         print(f"  {kind}: {fixed} fixed and {broken} broken{worse}")
+    if pairs.verdict == "loss":
+        for kind, counts in pairs.kinds.items():
+            if compare_pairs(*counts) == "gain":
+                print(f"  {kind} improved: keep that part in the next draft")
+    needed = tasks_needed(gained, lost, total, pairs.drafts)
+    if pairs.verdict == "unproven" and needed:
+        print(
+            f"{skill_ref}: leans to a gain. About {needed} new tasks would give "
+            "an even chance of proving it. Tell the user before dropping it."
+        )
     if pairs.spent:
         print(
             f"{skill_ref}: {pairs.spent} tasks already judged this skill and "
@@ -292,7 +308,10 @@ def main(argv: list[str] | None = None) -> int:
         if k in ("success_rate", "stability_gap")
     }
     manager = SkillVersionManager(args.skill_file)
-    if pairs is not None and pairs.verdict == "loss":
+    # The best of several drafts stays a draft until its gain is shown.
+    if pairs is not None and (
+        pairs.verdict == "loss" or (pairs.drafts > 1 and pairs.verdict != "gain")
+    ):
         record_pairs(skill_ref, manager.current_version, args.summary, pairs)
         warn_when_stalled(skill_ref)
         print(f"{skill_ref}: not adopted, restore the previous SKILL.md")

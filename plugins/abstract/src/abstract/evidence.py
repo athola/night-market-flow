@@ -96,3 +96,19 @@ def compare_pairs(gained: int, lost: int, drafts: int = 1) -> Verdict:
     if chance(lost) <= ALPHA:
         return "loss"
     return "unproven"
+
+
+def tasks_needed(gained: int, lost: int, total: int, drafts: int = 1) -> int | None:
+    """Return the size of a new comparison that would settle an unproven lean.
+
+    Assumes the same rates again, so the chance of a gain at that size is
+    about even. None when nothing leans to a gain, or when the lean is so
+    slight that it would take over ten times the tasks.
+    """
+    if gained <= lost:
+        return None
+    for tenths in range(10, 101):
+        won, broke = gained * tenths // 10, lost * tenths // 10
+        if compare_pairs(won, broke, drafts) == "gain":
+            return -(-total * tenths // 10)
+    return None

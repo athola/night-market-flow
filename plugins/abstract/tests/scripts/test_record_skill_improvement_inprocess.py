@@ -533,11 +533,12 @@ def test_drafts_raise_the_bar_and_the_tasks_are_still_spent(
     args = [str(skill_file), "--summary", "x"]
     args += ["--pairs", str(_pairs_file(tmp_path, rows)), "--drafts", "4"]
 
-    assert main(args) == 0
+    assert main(args) == 1
 
-    assert "paired comparison unproven: best of 4 drafts, 7 gained and 1 lost" in (
-        capsys.readouterr().out
-    )
+    out = capsys.readouterr().out
+    assert "paired comparison unproven: best of 4 drafts, 7 gained and 1 lost" in out
+    assert "not adopted" in out
+    assert SkillVersionManager(skill_file).current_version == "1.0.0"
     memory = ImprovementMemory(claude_home / "skills" / "improvement_memory.json")
     assert memory.spent_tasks(SKILL) == {r["task"] for r in rows}
 
@@ -612,3 +613,38 @@ def test_kinds_that_contradict_the_results_are_refused(
 
     assert message in capsys.readouterr().err
     assert skill_file.read_text() == before
+
+
+def test_an_unproven_lean_says_what_would_settle_it(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [_task(f"g-{n}", False, True) for n in range(20)]
+    rows += [_task(f"l-{n}", True, False) for n in range(12)]
+    rows += [_task(f"same-{n}", True, True) for n in range(68)]
+
+    _record_pairs(tmp_path, _skill_file(tmp_path), rows)
+
+    assert "leans to a gain" in capsys.readouterr().out
+
+
+def test_an_even_result_claims_no_lean(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [_task("a", False, True), _task("b", True, False)]
+
+    _record_pairs(tmp_path, _skill_file(tmp_path), rows)
+
+    assert "leans" not in capsys.readouterr().out
+
+
+def test_a_stopped_edit_names_the_part_that_worked(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rows = [_kinds(f"fixed-{n}", ["sentence"], []) for n in range(12)]
+    rows += [_kinds(f"w-{n}", ["text"], ["text", "wrap"]) for n in range(5)]
+
+    _record_pairs(tmp_path, _skill_file(tmp_path), rows)
+
+    assert "sentence improved: keep that part in the next draft" in (
+        capsys.readouterr().out
+    )

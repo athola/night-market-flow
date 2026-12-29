@@ -8,7 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from abstract.evidence import ALPHA, compare_pairs, compare_runs, gain_is_possible
+from abstract.evidence import (
+    ALPHA,
+    compare_pairs,
+    compare_runs,
+    gain_is_possible,
+    tasks_needed,
+)
 
 
 @pytest.mark.unit
@@ -141,3 +147,18 @@ def test_several_drafts_do_not_hide_a_loss() -> None:
 def test_a_comparison_has_at_least_one_draft() -> None:
     with pytest.raises(ValueError, match="draft"):
         compare_pairs(5, 0, drafts=0)
+
+
+def test_tasks_needed_says_how_many_would_settle_a_lean() -> None:
+    """At 20 fixed and 12 broken in 100, about twice as many tasks decide it."""
+    needed = tasks_needed(20, 12, 100, drafts=4)
+    assert needed is not None and 200 <= needed <= 300
+    scaled = needed / 100
+    assert compare_pairs(int(20 * scaled), int(12 * scaled), drafts=4) == "gain"
+
+
+@pytest.mark.parametrize(("gained", "lost"), [(3, 3), (2, 5), (0, 0), (51, 50)])
+def test_tasks_needed_is_none_without_a_lean_worth_chasing(
+    gained: int, lost: int
+) -> None:
+    assert tasks_needed(gained, lost, 200) is None

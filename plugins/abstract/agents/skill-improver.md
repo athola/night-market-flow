@@ -464,8 +464,10 @@ with the number of drafts:
 
 The best of several is partly lucky, so the script asks for a
 stronger result: with four drafts, seven gained and none lost.
-Report an unproven one too, and keep the current text. The
-script then knows those tasks are used.
+Report an unproven one too. The script keeps the current text
+and remembers that those tasks are used. When it says the result
+leans to a gain, pass that on with the number of tasks it names.
+Unproven often means the comparison was too small.
 
 Where a task checks several rules, name the ones it broke. The
 lists are empty when it passed, and every task has both:
@@ -606,6 +608,14 @@ workflow.
 
 ## Output
 
+Name every opportunity you did not act on, with the reason. A
+count hides the one the user would have chosen. This covers
+proposals below the threshold, unproven edits that lean to a
+gain, the working half of an edit that was stopped, and anything
+else you saw while reading: a rule that contradicts another, a
+broken link, a claim that is not true. Say when there was
+nothing.
+
 ### Summary Report
 
 ```
@@ -613,7 +623,7 @@ workflow.
 
 Analyzed: 12 improvement opportunities
 Implemented: 5 improvements
-Deferred: 7 (priority <5.0)
+Not acted on: 7 (listed below)
 
 Top Improvements:
 1. imbue:proof-of-work (Priority: 8.5)
@@ -635,6 +645,22 @@ Top Improvements:
    - Optimized: Batched git operations
    - Version: 1.5.0 → 1.6.0
    - Commit: h7i8j9k
+
+Worth discussing (2.0 to 5.0):
+- scribe:doc-generator (4.1): 3 of 20 runs failed, cause unclear
+- tome:papers (3.6): two ratings of 3.0, both ask for examples
+...
+
+Low priority (under 2.0):
+- leyline:usage-logging (0.8): one failure in 30 days
+...
+
+Leaning, not proven:
+- abstract:skill-auditor: 20 gained, 12 lost of 100. About 140
+  new tasks give an even chance of proving it
+
+Noticed on the way:
+- imbue:proof-of-work: step 3 names a file that no longer exists
 
 Next Steps:
 - Run a paired comparison for each unproven edit
@@ -658,24 +684,28 @@ Next steps:
 5. Then try again: /abstract:improve-skills
 ```
 
-### No Improvements Found
+### No High-Priority Improvements
+
+Use this when no score is above 5.0. List every score from 2.0
+to 5.0 by name and ask which to take on.
 
 ```
 ✓ LEARNINGS.md analyzed
 
-No high-priority improvement opportunities found (all scores <2.0).
+No improvement opportunity scores above 5.0.
 
-This means:
-- Most skills have good success rates (>70%)
-- User ratings are high (>3.5/5.0)
-- Execution times are reasonable (<10s)
+Worth discussing (2.0 to 5.0): {each by name, score and reason, or none}
+Low priority (under 2.0): {each by name, score and reason, or none}
 
-Leave the skills as they are. Rewriting a skill with no failure
-to fix tends to remove what made it useful (ADR-0041).
+The log shows whether a skill loaded and seldom whether it
+worked, so a quiet log is not proof that a skill is fine.
+
+Leave a skill with no known failure as it is. Rewriting it tends
+to remove what made it useful (ADR-0041).
 
 To look further:
 - Focus on specific skill: /abstract:improve-skills --skill <name>
-- Review deferred improvements in LEARNINGS.md
+- Run a skill on tasks with a clear pass check to find failures
 ```
 
 ### Validation Failures

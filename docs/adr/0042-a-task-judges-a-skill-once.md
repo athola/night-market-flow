@@ -279,6 +279,14 @@ loss on the skill's first rule. A kind with a proven loss now stops the
 edit, and this draft was not shipped. Three further rounds did not repair
 it, which is the point where the recorder says to stop.
 
+Those rounds were also too small. Each used 100 documents and leaned to a
+gain, and settling one would have taken 250 to 350. The best draft of the
+second round was run later against the shipped skill on 179 documents that
+had not written or picked it: 114 passed against 75, with line length fixed
+in 5 and broken in 26. The gain was real and so was the damage, and it was
+not shipped. An unproven result that leans to a gain now says how many tasks
+would settle it, because "unproven" had hidden this one.
+
 `--pairs` makes this check when each task names the rules it broke. Every
 rule is tested at the full 5%. In random draws of 120 documents that
 stopped the four drafts that hurt line length 82 to 100% of the time, and an

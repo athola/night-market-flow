@@ -81,7 +81,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   several drafts run on the same tasks, with a stricter bar.
 - **abstract**: `--pairs` judges each rule on its own when the tasks list
   the rules they broke. One that got worse stops the edit even when the
-  total rose.
+  total rose, and the rule that improved is named for the next draft.
+- **abstract**: an unproven result that leans to a gain says how many tasks
+  would settle it. The best of several drafts is no longer versioned
+  without a gain.
+- **abstract**: `skill-improver` names every opportunity it did not act on
+  and why. It reported a count, and pointed to a list in `LEARNINGS.md`
+  that nothing wrote.
 - **abstract**: the `skill-authoring` examples warn that a fixed path in a
   template can override the path a task asks for.
 - **abstract**: a skill edit is promoted only when its runs show a gain, and
