@@ -1,6 +1,7 @@
 # gauntlet
 
-Codebase learning through knowledge extraction, challenges, and spaced repetition.
+Codebase learning through knowledge extraction, challenges, and spaced
+repetition.
 
 ## Overview
 

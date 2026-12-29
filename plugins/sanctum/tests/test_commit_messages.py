@@ -247,6 +247,7 @@ def test_agent_aims_below_the_length_limits() -> None:
 
     On 200 past commits 17 messages met the agent's format and length
     rules with the bare limits and 130 with these lines (ADR-0042).
+    Rewrapping the same words passed 97 where this text passed 130.
     """
     agent = (PLUGIN_ROOT / "agents" / "commit-agent.md").read_text(encoding="utf-8")
     assert re.search(r"^model: haiku$", agent, re.MULTILINE)
@@ -254,4 +255,5 @@ def test_agent_aims_below_the_length_limits() -> None:
     assert "≤50 chars with the type and scope included). Aim for 40" in rules
     assert "at most four short words after the colon" in rules
     assert "press Enter after about ten words" in rules
+    assert "- Too long (66): `fix(payment-gateway): retry failed charges" in agent
     assert "Measure line lengths instead of judging by eye" in rules

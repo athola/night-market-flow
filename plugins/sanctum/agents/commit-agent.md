@@ -57,15 +57,14 @@ Expert agent for generating well-structured conventional commit messages.
   when the scope is longer than eight letters or a word is a long
   identifier. Count every word, including "to", "in", "and" and "from", and
   count a hyphenated or underscored name as one word per part. When it runs
-  over, shorten the scope or drop a detail that the body gives, starting
-  with any ending such as "before ...", "from ...", "to ...", "in ...",
-  "on ..." or "at ...". If "and" joins two things, name the main one or
-  what they share. Put the dropped detail in the body so nothing is lost
-  - Too long (66):
-    `fix(payment-gateway): retry failed charges after a gateway timeout`
+  over, shorten the scope or drop a detail that
+  the body gives, starting with any ending such as "before ...", "from ..."
+  "to ...", "in ...", "on ..." or "at ...". If "and" joins two things, name
+  the main one or what they share. Put the dropped detail in the body so
+  nothing is lost
+  - Too long (66): `fix(payment-gateway): retry failed charges after a gateway timeout`
   - Good (41): `fix(payment-gateway): retry after timeout`
-  - Too long (54), though it looks short:
-    `docs(installer): add proxy settings to the setup guide`
+  - Too long (54), though it looks short: `docs(installer): add proxy settings to the setup guide`
   - Good (35): `docs(installer): add proxy settings`
 - Body wrapping at 72 characters a line: press Enter after about ten words,
   aiming for 60 characters, and sooner when the line holds paths,

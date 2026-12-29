@@ -481,6 +481,10 @@ against a newer one, small losses add up unseen. Count each kind
 here too. Report the counts to the user, leave them out of the
 recorder, and mark those tasks `seen` from then on.
 
+Ship the text exactly as it was compared. Rewrapping two lines
+of one agent file, with no word changed, cost it 33 passes in
+200. Fix the line lengths before the comparison.
+
 On a loss the script exits 1, keeps the result in memory and
 adds no version. Restore the previous SKILL.md, skip steps D
 and E, and move on.

@@ -299,10 +299,17 @@ the message, and 66 did. The gain held under both. Edit 3 was also compared
 with edit 1 under the first wording: 69 of 100 against 54, with 29 fixed
 and 14 broken.
 
+**Rewrapping the text undid part of the gain.** To fit 80 columns, two
+example lines were split and one list was reflowed, with no word changed.
+On 100 new commits that version passed 53 and the tested one 64. A run on
+200 more was set to decide: 97 against 130, with 27 fixed and 60 broken. The
+tested wording ships as it was, long lines included. A change that looks
+like formatting is an edit, and needs the same comparison.
+
 **Checking the check first paid for itself.** Reading what the script
 matched on used tasks found two faults in it before any deciding run.
 
-About 9,200 model runs cost about $8, and the drafts, written by a larger
+About 9,900 model runs cost about $8.25, and the drafts, written by a larger
 model, about $6.
 
 ## Considered and not built

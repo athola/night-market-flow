@@ -417,8 +417,9 @@ A near miss whose competitor is its own pair is rejected, because it
 measures nothing. A workflow is never paired, though three still sit
 beside a suffixed skill (`pensive:unified-review`, `tome:research`,
 `attune:skill-library`): a workflow runs only when the user asks for
-one, so picking it for a vague prompt is the costly wrong choice. Counting the pair as two answers had scored 30 of the
-router's top-1 misses against routing that was correct.
+one, so picking it for a vague prompt is the costly wrong choice.
+Counting the pair as two answers had scored 30 of the router's top-1
+misses against routing that was correct.
 
 ### Evidence from the first live run
 

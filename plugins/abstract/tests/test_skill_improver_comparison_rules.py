@@ -19,6 +19,7 @@ AGENT = Path(__file__).resolve().parents[1] / "agents" / "skill-improver.md"
         "Write the next draft from the failures of every comparison so far",
         "--drafts 4",
         "Keep that same starting version each time",
+        "Ship the text exactly as it was compared",
         "A kind that shows a loss by the same test stops the edit",
     ],
 )
