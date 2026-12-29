@@ -61,6 +61,13 @@ Enter
 Sleep 2s
 ```
 
+VHS strings have no backslash escape. Quote the string with a character the
+command does not use, and record the command exactly as asked:
+
+```tape
+Type `echo "Hello"`
+```
+
 ### Browser Recording (Playwright)
 
 1. Install if needed: `npx playwright install`

@@ -93,15 +93,14 @@ def foo():
 
 **Wrong:**
 ```python
-message = (
-    f"This is a very long message that exceeds the line length limit of 88 characters"
-)
+message = f"Could not load {path}: the file is missing, unreadable, or not valid YAML at all"
 ```
 
 **Correct:**
 ```python
 message = (
-    f"This is a very long message that exceeds the line length limit of 88 characters"
+    f"Could not load {path}: the file is missing, "
+    "unreadable, or not valid YAML at all"
 )
 ```
 

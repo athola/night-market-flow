@@ -440,7 +440,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `research` | tome | Multi-source research orchestrator (delegates to `Skill(tome:research-playbook)`) |
 | `review-analyst` | imbue | Structured reviews |
 | `rust-auditor` | pensive | Rust security audit |
-| `sentinel` | egregore | Watchdog agent for crash recovery |
+| `sentinel` | egregore | Reports budget and cooldown status |
 | `session-reflector` | abstract | Read-only reviewer for every stage of `self-improve-reflect` |
 | `skill-auditor` | abstract | Skill quality audit |
 | `skill-evaluator` | abstract | Skill execution evaluator |

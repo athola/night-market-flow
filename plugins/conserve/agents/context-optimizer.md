@@ -46,8 +46,8 @@ Dispatch this agent for:
 
 - Single skill optimization
   - use abstract:modular-skills
-- Single skill optimization
-  - use abstract:modular-skills
+- Quick token counts
+  - use abstract:skills-eval
 
 ## Agent Workflow
 
@@ -69,8 +69,12 @@ done by the parent. Check that first:
 
 ### Steps 1-5 (Only if Complexity Check passes)
 
-1. **Discovery**: Find all SKILL.md files in target directory
-2. **Analysis**: Calculate token usage, and size history from git, for each
+1. **Discovery**: Find all SKILL.md files in target directory. Report the
+   file total that a command prints, since a listing is easy to miscount:
+   `find <dir> -name SKILL.md | wc -l`
+2. **Analysis**: Calculate token usage, and size history from git, for each.
+   `find <dir> -name SKILL.md -print0 | xargs -0 wc -w` prints every word
+   count and the sum. The `-exec` form needs its own permission
 3. **Assessment**: Evaluate against MECW thresholds
 4. **Recommendations**: Generate prioritized optimization suggestions
 5. **Reporting**: Produce detailed context health report

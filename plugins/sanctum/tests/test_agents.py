@@ -66,6 +66,19 @@ class TestGitWorkspaceAgent:
         assert "read-only analysis" in meta["description"]
         assert set(meta["tools"]) == {"Read", "Bash", "Glob", "Grep"}
 
+    def test_ahead_and_behind_come_from_a_labeled_command(
+        self, workspace_agent: tuple[dict, str]
+    ) -> None:
+        """GIVEN `git rev-list --left-right --count` prints two bare numbers.
+
+        WHEN the agent collects ahead and behind counts
+        THEN it runs the porcelain v2 form, whose `branch.ab` line signs them.
+        A small model swapped the bare pair in 2 of 20 screened runs.
+        """
+        _meta, body = workspace_agent
+        assert "`git status --porcelain=v2 --branch`" in body
+        assert "`branch.ab +<ahead> -<behind>`" in body
+
     def test_workspace_agent_documents_branch_status_and_upstream_check(
         self, workspace_agent: tuple[dict, str]
     ) -> None:

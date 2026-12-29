@@ -201,3 +201,14 @@ class TestAgentDiscovery:
                 r"^tools:\s*\[", content, re.MULTILINE
             )
             assert has_tools, f"Missing tools definition in {agent_file.name}"
+
+
+def test_media_recorder_shows_how_to_type_double_quotes() -> None:
+    r"""VHS has no backslash escape, so `Type "say \"hi\""` fails to parse.
+
+    A screened run hit that error and changed the recorded command to dodge it.
+    """
+    agent = Path(__file__).resolve().parents[1] / "agents" / "media-recorder.md"
+    text = agent.read_text(encoding="utf-8")
+    assert 'Type `echo "Hello"`' in text
+    assert "no backslash escape" in text

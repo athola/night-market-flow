@@ -20,6 +20,8 @@ from hook_validator import (  # noqa: E402 - sys.path set on the line above
 # Constants
 # Frontmatter closes on a --- line of its own, not a --- inside a value.
 _FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", re.S | re.M)
+_MEMORY_SCOPE = re.compile(r"^memory:[ \t]*[\"']?([^\s\"'#]+)", re.M)
+_MEMORY_SCOPES = ("user", "project", "local")
 # A plugin-relative script in a hook command: the token after the variable.
 _PLUGIN_ROOT_SCRIPT = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s\"']+)")
 MIN_ARGS = 2  # Script name + plugin directory
@@ -100,6 +102,7 @@ class PluginValidator:
             self._validate_dependencies()
             self._validate_directory_structure()
             self._validate_skills()
+            self._validate_agents()
             self._validate_workflows()
             self._validate_claude_config()
 
@@ -463,6 +466,7 @@ class PluginValidator:
 
             # Check for required frontmatter fields
             frontmatter = block.group(1)
+            self._warn_on_bash_star(f"Skill {skill_path}", frontmatter)
             if "name:" not in frontmatter:
                 self.issues["warnings"].append(
                     f"Skill {skill_path} missing 'name' in frontmatter",
@@ -474,6 +478,33 @@ class PluginValidator:
 
         except Exception as e:
             self.issues["warnings"].append(f"Error validating skill {skill_path}: {e}")
+
+    def _warn_on_bash_star(self, label: str, frontmatter: str) -> None:
+        """Flag ``Bash(*)``, which grants exactly what plain ``Bash`` does."""
+        if "Bash(*)" in frontmatter:
+            self.issues["warnings"].append(
+                f"{label} grants Bash(*), which is the same as Bash; "
+                "write Bash, or scope it as in Bash(npm *)",
+            )
+
+    def _validate_agents(self) -> None:
+        """Validate the frontmatter of every agent the plugin ships.
+
+        Reads ``agents/`` itself: Claude Code finds agents there whether or
+        not the manifest lists them.
+        """
+        for agent in sorted((self.plugin_path / "agents").glob("*.md")):
+            block = _FRONTMATTER.match(agent.read_text(encoding="utf-8"))
+            if block is None:
+                continue
+            label = f"Agent agents/{agent.name}"
+            self._warn_on_bash_star(label, block.group(1))
+            scope = _MEMORY_SCOPE.search(block.group(1))
+            if scope and scope.group(1) not in _MEMORY_SCOPES:
+                self.issues["warnings"].append(
+                    f"{label} sets memory to {scope.group(1)!r}; "
+                    "use user, project or local",
+                )
 
     def _validate_workflows(self) -> None:
         """Validate dynamic-workflow scripts, when the plugin ships any.

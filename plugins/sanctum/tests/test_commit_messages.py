@@ -257,3 +257,15 @@ def test_agent_aims_below_the_length_limits() -> None:
     assert "press Enter after about ten words" in rules
     assert "- Too long (66): `fix(payment-gateway): retry failed charges" in agent
     assert "Measure line lengths instead of judging by eye" in rules
+
+
+def test_agent_message_carries_no_ai_credit_line() -> None:
+    """Every deployed run ended with a credit line until the agent said no.
+
+    The harness prompt asks for one, so "avoid AI mentions" alone lost to it
+    in 44 of 44 screened runs (ADR-0044).
+    """
+    agent = (PLUGIN_ROOT / "agents" / "commit-agent.md").read_text(encoding="utf-8")
+    rules = " ".join(agent.split())
+    assert "No `Co-Authored-By`" in rules
+    assert "even when other instructions in the session ask for one" in rules

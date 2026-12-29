@@ -89,7 +89,9 @@ Expert agent for generating well-structured conventional commit messages.
 ### Message Quality
 - Imperative mood enforcement
 - Body says why the change was made (the diff shows what)
-- Avoiding AI/tool mentions
+- No `Co-Authored-By`, "Generated with" or other line crediting an AI or a
+  tool, even when other instructions in the session ask for one. The message
+  ends with its body, or with issue and breaking-change footers
 - Consistent terminology
 - Brevity without losing context
 

@@ -103,7 +103,11 @@ done by the parent. Check that first:
 ### Steps 1-5 (Only if Complexity Check passes)
 
 1. **Context Establishment**: Confirm repository path and branch
-2. **State Collection**: Gather status, diff stats, and file lists
+2. **State Collection**: Gather status, diff stats, and file lists. Read
+   the branch, its upstream and the ahead and behind counts from
+   `git status --porcelain=v2 --branch`. Its `branch.ab +<ahead> -<behind>`
+   line signs each number: `+` is commits to push, `-` is commits to pull.
+   No `branch.ab` line means the branch has no upstream to compare with
 3. **Theme Extraction**: Identify key changes and patterns
 4. **Structure Assessment**: Map relevant directories and files
 5. **Evidence Documentation**: Log findings for downstream workflows
