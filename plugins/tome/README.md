@@ -37,9 +37,16 @@ high-quality domains.
 
 **Academic literature**: arXiv, Semantic Scholar, with an
 open-access discovery chain (Unpaywall, CORE, PubMed
-Central, OpenAlex). Routes PDFs through markitdown for the
-agent to read, and provides fallback guidance for paywalled
-content.
+Central, OpenAlex). Reads the full text of a paper you link
+or name, with no download or paste, and provides fallback
+guidance for paywalled content (ADR-0043):
+
+```bash
+PYTHONPATH=src python3 -m tome.channels.fetch paper 2610.09239
+```
+
+A `UserPromptSubmit` hook passes that command to the session
+when your message names a paper.
 
 **Open web**: vendor documentation, standards, comparisons and news
 through the You.com MCP server when configured and the built-in
@@ -95,7 +102,7 @@ depth and channel weights:
 | `research-playbook` | Pipeline orchestrator |
 | `code-search` | GitHub search |
 | `discourse` | Community scanning |
-| `papers` | Academic literature |
+| `papers` | Read a named paper, search the literature |
 | `triz` | Cross-domain analysis |
 | `web-search` | Open-web search (You.com MCP or WebSearch) |
 | `synthesize` | Merge and format |

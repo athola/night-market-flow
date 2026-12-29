@@ -485,6 +485,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `local_doc_processor.py` | memory-palace | PostToolUse | Processes local docs |
 | `marketplace_move.py` | leyline | SessionStart | Announce the marketplace rename, then move the install a day later |
 | `noqa_guard.py` | leyline | PreToolUse | Block inline lint suppression directives |
+| `paper_link.py` | tome | UserPromptSubmit | Give the command that reads a paper the prompt names |
 | `permission_denied_logger.py` | conserve | PermissionDenied | Log auto-mode permission denials for observability |
 | `permission_request.py` | conserve | PermissionRequest | Permission automation |
 | `post_implementation_policy.py` | sanctum | SessionStart | Names branch size and missing tests when worth saying |

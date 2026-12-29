@@ -79,6 +79,7 @@ with 3,000 changed lines and one uncommitted edit.
 | StopFailure | egregore/rate_limit_hook.py | 52 ms | 1000 ms | 5s |
 | TaskCompleted | sanctum/task_created_tracker.py | 31 ms | 1000 ms | 1s |
 | TaskCreated | sanctum/task_created_tracker.py | 31 ms | 1000 ms | 1s |
+| UserPromptSubmit | tome/paper_link.py | 106 ms | 200 ms | 15s |
 | UserPromptSubmit | hookify/rule_guard.py | 77 ms | 200 ms | 15s |
 | UserPromptSubmit | abstract/aggregate_learnings_daily.py | 61 ms | 200 ms | 15s, async |
 | UserPromptSubmit | sanctum/session_complete_notify.py | 58 ms | 200 ms | 15s, async |

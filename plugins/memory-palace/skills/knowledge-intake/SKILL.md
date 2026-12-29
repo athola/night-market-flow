@@ -97,7 +97,8 @@ apply the `leyline:document-conversion` protocol.
 
 | URL Pattern | Format | Retrieval |
 |-------------|--------|-----------|
-| `*.pdf`, `arxiv.org/pdf/*` | PDF | document-conversion |
+| arXiv, alphaXiv, `doi.org`, PMC, a paper's own page | Paper | `Skill(tome:papers)` if tome is installed, else document-conversion |
+| `*.pdf` | PDF | document-conversion |
 | `*.docx`, `*.doc` | Word | document-conversion |
 | `*.pptx`, `*.ppt` | PowerPoint | document-conversion |
 | `*.xlsx`, `*.xls` | Excel | document-conversion |

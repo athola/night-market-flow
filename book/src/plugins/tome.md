@@ -68,7 +68,7 @@ see
 - `research-playbook`: orchestrate a full research session
 - `code-search`: search GitHub implementations
 - `discourse`: scan community discussions
-- `papers`: search academic literature
+- `papers`: read a paper you link or name, search academic literature
 - `triz`: cross-domain analogical reasoning
 - `ideate`: diverse ideation methods with rotation
 - `synthesize`: merge and rank findings

@@ -62,6 +62,8 @@ class Response:
     headers: Mapping[str, str] = field(hash=False)
     attempts: int = 1
     error: str = field(default="", compare=False)
+    # The bytes behind ``body``, which a PDF does not survive as text.
+    content: bytes = field(default=b"", compare=False, repr=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "headers", types.MappingProxyType(dict(self.headers)))
@@ -187,7 +189,7 @@ def urllib_transport(
                     REFUSED, "", {}, error=f"body over {MAX_BODY_BYTES} bytes"
                 )
             body = raw.decode("utf-8", errors="replace")
-            return Response(reply.status, body, dict(reply.headers))
+            return Response(reply.status, body, dict(reply.headers), content=raw)
     except urllib.error.HTTPError as exc:
         # An error body is diagnostic, so it is cut to the cap, not refused.
         body = exc.read(MAX_BODY_BYTES).decode("utf-8", errors="replace")

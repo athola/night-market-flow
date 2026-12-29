@@ -63,8 +63,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its blocklist is over 90 days old. `lightning`, `mistralai` and
   `guardrails-ai` releases are on the list.
 
+- **tome**: `python -m tome.channels.fetch paper` reads the full text of a
+  paper given its arXiv ID, PMC ID, DOI, address or exact title, and saves
+  it as Markdown with equations and tables. It retries a network fault,
+  keeps arXiv's 15 seconds between downloads, and says why a paper could
+  not be read. A hook gives a session the command when a prompt names a
+  paper (ADR-0043).
+
 ### Changed
 
+- **tome**: the `papers` skill and `literature-reviewer` agent fetch a paper
+  themselves and ask for a file only when no open copy exists. They used
+  WebFetch, which summarizes and cannot retry.
 - **sanctum**: `commit-agent` gives a word limit for the subject, examples
   that are too long, and a command that prints overlong lines. On 200 past
   commits the share of messages meeting its own format and length rules

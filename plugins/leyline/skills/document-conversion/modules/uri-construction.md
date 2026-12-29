@@ -70,7 +70,7 @@ Typical skill workflows do not need it.
 |--------|-----------------|
 | User says "convert ~/file.pdf" | Resolve `~`, prefix `file://` |
 | URL from WebSearch result | Use URL directly |
-| arXiv PDF link | Use `https://arxiv.org/pdf/...` directly |
+| arXiv link | `https://arxiv.org/html/...` keeps equations and tables. Use `/pdf/...` when it answers 404 |
 | File path from Glob/Read | Prefix with `file://` |
 | Google Drive link | Use the URL (may need public sharing) |
 
@@ -81,5 +81,8 @@ Typical skill workflows do not need it.
 - **Permission denied**: Check file permissions
 - **URL unreachable**: Try WebFetch first to confirm
   accessibility
+- **Host name does not resolve**: a fault in the network here
+  and not a missing document. Wait a few seconds and retry
+  before reporting it
 - **Unsupported scheme**: Only `file://`, `http://`,
   `https://`, and `data:` are supported

@@ -8,8 +8,10 @@ channel agents run this module through Bash instead::
     python -m tome.channels.fetch academic "wifi halow mesh throughput"
     python -m tome.channels.fetch reddit "meshtastic speed" -s amateurradio
     python -m tome.channels.fetch fulltext --doi 10.1145/3570361.3613268
+    python -m tome.channels.fetch paper 2610.09239 10.1145/3570361.3613268
 
-Each prints the channel JSON the agents return: findings, one ``queries``
+``paper`` saves the text of each named paper and says where (see ``paper``).
+Each of the others prints the channel JSON the agents return: findings, one ``queries``
 row per source with its result count, and ``errors`` naming each source
 that was rate-limited or blocked. A rate-limited source then reads as
 rate-limited, not as an empty field.
@@ -28,7 +30,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from tome.channels import academic, discourse, http
+from tome.channels import academic, discourse, http, paper
 
 Fetch = Callable[..., http.Response]
 Parser = Callable[[str], list]
@@ -304,6 +306,9 @@ _SEARCHES: dict[str, Callable[[argparse.Namespace], dict[str, Any]]] = {
     "academic": lambda args: search_academic(args.topic),
     "reddit": lambda args: search_reddit(args.topic, args.subreddit or ["programming"]),
     "fulltext": lambda args: find_full_text(doi=args.doi, title=args.title),
+    "paper": lambda args: paper.read_papers(
+        args.name, refresh=args.refresh, pdf=args.pdf
+    ),
 }
 
 
@@ -318,6 +323,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     fulltext = sub.add_parser("fulltext")
     fulltext.add_argument("--doi")
     fulltext.add_argument("--title")
+    read = sub.add_parser("paper", help="save the full text of named papers")
+    read.add_argument("name", nargs="+", help="arXiv ID, PMC ID, DOI, address or title")
+    read.add_argument("--refresh", action="store_true", help="fetch it again")
+    read.add_argument("--pdf", action="store_true", help="arXiv: read the PDF")
     args = parser.parse_args(argv)
     if args.command == "fulltext" and not (args.doi or args.title):
         parser.error("fulltext needs --doi or --title")
