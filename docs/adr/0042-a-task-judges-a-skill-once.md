@@ -233,7 +233,8 @@ written down before the tasks they applied to were run.
   repository's documents had their formatting removed, and a small model
   put it back. A script checked line length, blank lines, unchanged text,
   unchanged code and tables, and sentences split for no reason. Two larger
-  models passed all 12 pilot documents, so they had nothing to gain.
+  models passed all 12 pilot documents, which was read as nothing to gain.
+  Forty more sections showed otherwise (below).
 - `sanctum:commit-agent`, on past commits as above. It is an agent file,
   and the only text here with an adopted edit and a pinned small model.
 
@@ -284,8 +285,23 @@ gain, and settling one would have taken 250 to 350. The best draft of the
 second round was run later against the shipped skill on 179 documents that
 had not written or picked it: 114 passed against 75, with line length fixed
 in 5 and broken in 26. The gain was real and so was the damage, and it was
-not shipped. An unproven result that leans to a gain now says how many tasks
+held back. An unproven result that leans to a gain now says how many tasks
 would settle it, because "unproven" had hidden this one.
+
+The maintainer was shown both counts and chose to ship it. One step in the
+skill was fixed at the same time: it told the reader to break a single long
+sentence at a sentence boundary, which it cannot contain. Three versions ran
+on 300 sections nothing had used, and on 40 more with a larger model:
+
+| Version | Small model, 300 | Larger model, 40 |
+|---------|------------------|------------------|
+| Before | 151 | 30 |
+| The chosen draft | 214 | 34 |
+| The draft with the step fixed, shipped | 214 | 37 |
+
+The shipped text still costs the small model line length: 7 fixed and 38
+broken. On the larger model it fixed 7 sections, 5 of them for line length,
+and broke none. `--allow-worse` records a choice like this one.
 
 `--pairs` makes this check when each task names the rules it broke. Every
 rule is tested at the full 5%. In random draws of 120 documents that
@@ -325,7 +341,7 @@ like formatting is an edit, and needs the same comparison.
 **Checking the check first paid for itself.** Reading what the script
 matched on used tasks found two faults in it before any deciding run.
 
-About 9,900 model runs cost about $8.25, and the drafts, written by a larger
+About 11,500 model runs cost about $11.20, and the drafts, written by a larger
 model, about $6.
 
 ## Considered and not built

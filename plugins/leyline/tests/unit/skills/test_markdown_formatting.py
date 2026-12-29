@@ -295,3 +295,15 @@ class TestProseCompliance:
                     continue
                 violations.append((i, len(line), line[:60]))
         assert violations == [], f"Lines exceeding 80 chars: {violations}"
+
+
+def test_a_long_sentence_is_not_broken_at_a_sentence_boundary() -> None:
+    """One sentence holds no sentence boundary, so that step was impossible."""
+    path = Path(__file__).parents[3] / "skills" / "markdown-formatting" / "SKILL.md"
+    steps = path.read_text(encoding="utf-8").split("## Wrapping Algorithm", 1)[1]
+    steps = " ".join(steps.split("## Structural Rules", 1)[0].split())
+
+    assert "2. If a sentence exceeds 80 chars, break it at the last **clause" in steps
+    assert "sentence boundary" not in steps
+    assert "Repeat steps 2-5" in steps
+    assert "a sentence longer than 80 characters must still be broken" in steps

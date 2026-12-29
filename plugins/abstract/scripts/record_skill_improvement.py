@@ -25,6 +25,10 @@ drafts ran on the same tasks, give the results of the best with
 A task can also name the rules it broke, as ``failed_before`` and
 ``failed_after`` lists (empty when it passed). Each rule is then judged on
 its own, and one that got worse stops the edit even when the total rose.
+``--allow-worse RULE`` records that a person accepted that damage.
+
+An agent file, ``<plugin>/agents/<name>.md``, is recorded the same way. The
+run log covers skills only, so an agent needs ``--pairs``.
 
 An edit that shows a loss is remembered and not adopted: no version, no
 window, exit code 1. So is the best of several drafts without a gain. A
@@ -75,11 +79,12 @@ class Pairs(NamedTuple):
     spent: int
     drafts: int
     kinds: dict[str, tuple[int, int]]
+    accepted: frozenset[str]
 
     @property
     def verdict(self) -> Verdict:
         """What the tasks that changed support."""
-        if self.worse_kinds:
+        if not self.accepted.issuperset(self.worse_kinds):
             return "loss"
         return compare_pairs(len(self.gained), len(self.lost), self.drafts)
 
@@ -124,11 +129,17 @@ def _count_kinds(rows: list[dict[str, Any]]) -> dict[str, tuple[int, int]]:
     }
 
 
-def load_pairs(path: Path, spent: set[str], drafts: int = 1) -> Pairs:
+def load_pairs(
+    path: Path,
+    spent: set[str],
+    drafts: int = 1,
+    accepted: frozenset[str] = frozenset(),
+) -> Pairs:
     """Read a paired comparison; ValueError when it is not one.
 
     ``spent`` names the tasks that already judged an edit of this skill.
-    ``drafts`` counts the edits that ran on these tasks.
+    ``drafts`` counts the edits that ran on these tasks. ``accepted`` names
+    the rules a person has agreed to let get worse.
     """
     if drafts < 1:
         raise ValueError("--drafts must be 1 or more")
@@ -156,7 +167,7 @@ def load_pairs(path: Path, spent: set[str], drafts: int = 1) -> Pairs:
             "no unseen task: every task was seen while writing the edit or "
             "used in an earlier comparison of this skill"
         )
-    return Pairs(
+    pairs = Pairs(
         tasks=tuple(row["task"] for row in unseen),
         gained=[r["task"] for r in unseen if r["after"] and not r["before"]],
         lost=[r["task"] for r in unseen if r["before"] and not r["after"]],
@@ -164,7 +175,11 @@ def load_pairs(path: Path, spent: set[str], drafts: int = 1) -> Pairs:
         spent=sum(row["task"] in spent for row in rows),
         drafts=drafts,
         kinds=_count_kinds(unseen),
+        accepted=accepted,
     )
+    for kind in sorted(accepted.difference(pairs.worse_kinds)):
+        raise ValueError(f"--allow-worse: {kind!r} did not get worse")
+    return pairs
 
 
 def _memory_file() -> Path:
@@ -197,8 +212,9 @@ def record_pairs(skill_ref: str, version: str, summary: str, pairs: Pairs) -> No
     total = len(pairs.tasks)
     best = f"best of {pairs.drafts} drafts, " if pairs.drafts > 1 else ""
     evidence = f"{best}{gained} gained and {lost} lost of {total} unseen tasks"
-    if pairs.worse_kinds:
-        evidence += f", {' and '.join(pairs.worse_kinds)} got worse"
+    for kind in pairs.worse_kinds:
+        accepted = " and was accepted" if kind in pairs.accepted else ""
+        evidence += f", {kind} got worse{accepted}"
     ImprovementMemory(_memory_file()).record_improvement_outcome(
         skill_ref,
         ImprovementOutcome(
@@ -235,16 +251,23 @@ def record_pairs(skill_ref: str, version: str, summary: str, pairs: Pairs) -> No
 
 
 def skill_ref_for(skill_file: Path) -> str | None:
-    """Return ``plugin:skill`` for ``<plugin>/skills/<skill>/SKILL.md``."""
-    skill_dir = skill_file.resolve().parent
-    if skill_file.name != "SKILL.md" or skill_dir.parent.name != "skills":
+    """Return ``plugin:skill`` for ``<plugin>/skills/<skill>/SKILL.md``.
+
+    An agent, ``<plugin>/agents/<name>.md``, is ``plugin:agents/name``, so a
+    skill of the same name keeps its own record.
+    """
+    folder = skill_file.resolve().parent
+    if skill_file.name == "SKILL.md" and folder.parent.name == "skills":
+        plugin_root, name = folder.parent.parent, folder.name
+    elif skill_file.suffix == ".md" and folder.name == "agents":
+        plugin_root, name = folder.parent, f"agents/{skill_file.stem}"
+    else:
         return None
-    plugin_root = skill_dir.parent.parent
     # A marketplace install nests the plugin under its version directory,
     # so the directory name is the version there. The manifest names it.
     manifest = safe_json_load(plugin_root / ".claude-plugin" / "plugin.json", {})
     plugin = manifest.get("name") if isinstance(manifest, dict) else None
-    return f"{plugin or plugin_root.name}:{skill_dir.name}"
+    return f"{plugin or plugin_root.name}:{name}"
 
 
 def current_metrics(skill_ref: str) -> dict[str, float] | None:
@@ -276,7 +299,9 @@ def current_metrics(skill_ref: str) -> dict[str, float] | None:
 def main(argv: list[str] | None = None) -> int:
     """Bump the version, then start evaluation when a baseline exists."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("skill_file", type=Path, help="path to the SKILL.md")
+    parser.add_argument(
+        "skill_file", type=Path, help="path to the SKILL.md or agent file"
+    )
     parser.add_argument("--summary", required=True, help="what the change did")
     parser.add_argument(
         "--pairs", type=Path, help="JSON results of the same tasks with both versions"
@@ -287,17 +312,32 @@ def main(argv: list[str] | None = None) -> int:
         default=1,
         help="how many drafts ran on the --pairs tasks, when this is the best",
     )
+    parser.add_argument(
+        "--allow-worse",
+        action="append",
+        default=[],
+        metavar="RULE",
+        help="a rule that got worse, when a person has accepted that",
+    )
     args = parser.parse_args(argv)
 
     skill_ref = skill_ref_for(args.skill_file)
     if skill_ref is None:
-        parser.error(f"{args.skill_file} is not <plugin>/skills/<skill>/SKILL.md")
+        parser.error(
+            f"{args.skill_file} is not <plugin>/skills/<skill>/SKILL.md "
+            "or <plugin>/agents/<name>.md"
+        )
 
     # Read before the version is bumped, so a bad file changes nothing.
     pairs = None
     if args.pairs is not None:
         try:
-            pairs = load_pairs(args.pairs, _spent_tasks(skill_ref), args.drafts)
+            pairs = load_pairs(
+                args.pairs,
+                _spent_tasks(skill_ref),
+                args.drafts,
+                frozenset(args.allow_worse),
+            )
         except (OSError, ValueError) as e:
             parser.error(f"{args.pairs}: {e}")
 
@@ -314,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
     ):
         record_pairs(skill_ref, manager.current_version, args.summary, pairs)
         warn_when_stalled(skill_ref)
-        print(f"{skill_ref}: not adopted, restore the previous SKILL.md")
+        print(f"{skill_ref}: not adopted, restore the previous {args.skill_file.name}")
         return 1
     version = manager.bump_version(args.summary, baseline)
     print(f"{skill_ref}: adaptation version {version}")

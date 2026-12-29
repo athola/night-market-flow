@@ -79,6 +79,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that are too long, and a command that prints overlong lines. On 200 past
   commits the share of messages meeting its own format and length rules
   rose from 9% to 65%.
+- **leyline**: `markdown-formatting` starts each sentence on its own line and
+  no longer asks for a long sentence to be broken at a sentence boundary. On
+  300 sections a small model met every rule in 214, up from 151. It exceeds
+  80 columns more often than before (ADR-0042).
 - **abstract**: `subagent-testing` and `skill-authoring` judge a skill by the
   scenarios it fixed and broke. They accepted any 50% improvement, which one
   lucky run in five could produce.
@@ -92,6 +96,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **abstract**: `--pairs` judges each rule on its own when the tasks list
   the rules they broke. One that got worse stops the edit even when the
   total rose, and the rule that improved is named for the next draft.
+  `--allow-worse` records that a person accepted the damage.
+- **abstract**: `record_skill_improvement.py` records agent files as well as
+  skills.
 - **abstract**: an unproven result that leans to a gain says how many tasks
   would settle it. The best of several drafts is no longer versioned
   without a gain.

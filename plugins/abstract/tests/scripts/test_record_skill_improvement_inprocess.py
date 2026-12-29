@@ -648,3 +648,99 @@ def test_a_stopped_edit_names_the_part_that_worked(
     assert "sentence improved: keep that part in the next draft" in (
         capsys.readouterr().out
     )
+
+
+# -- agents ------------------------------------------------------------------
+
+
+def _agent_file(root: Path) -> Path:
+    agent = root / "plugins" / "demo" / "agents" / "widget.md"
+    agent.parent.mkdir(parents=True)
+    agent.write_text("---\nname: widget\nmodel: haiku\n---\n\n# W\n")
+    return agent
+
+
+def test_an_agent_is_recorded_like_a_skill(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    agent = _agent_file(tmp_path)
+    rows = [_task(f"new-{i}", False, True) for i in range(5)]
+
+    assert _record_pairs(tmp_path, agent, rows) == 0
+
+    assert "demo:agents/widget: paired comparison gain" in capsys.readouterr().out
+    assert agent.read_text().startswith("---\nname: widget\nmodel: haiku\nadaptation:")
+    memory = ImprovementMemory(claude_home / "skills" / "improvement_memory.json")
+    assert memory.spent_tasks("demo:agents/widget") == {r["task"] for r in rows}
+
+
+def test_an_agent_and_a_skill_of_one_name_keep_separate_records(
+    tmp_path: Path, claude_home: Path
+) -> None:
+    rows = [_task(f"new-{i}", False, True) for i in range(5)]
+    _record_pairs(tmp_path, _skill_file(tmp_path), rows)
+
+    # The skill used these tasks, and the agent has not.
+    assert _record_pairs(tmp_path, _agent_file(tmp_path), rows) == 0
+
+
+def test_an_agent_is_not_given_the_skills_run_history(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _seed_history(claude_home)
+
+    main([str(_agent_file(tmp_path)), "--summary", "x"])
+
+    assert "no execution history" in capsys.readouterr().out
+
+
+# -- a person overrules a stop -----------------------------------------------
+
+
+def _worse_wrap() -> list[dict]:
+    rows = [_kinds(f"fixed-{n}", ["sentence"], []) for n in range(12)]
+    return rows + [_kinds(f"w-{n}", ["text"], ["text", "wrap"]) for n in range(5)]
+
+
+def _allow(root: Path, skill_file: Path, rows: list[dict], *kinds: str) -> int:
+    args = [str(skill_file), "--summary", "x", "--pairs", str(_pairs_file(root, rows))]
+    return main([*args, *(a for k in kinds for a in ("--allow-worse", k))])
+
+
+def test_a_person_can_accept_a_rule_that_got_worse(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    skill_file = _skill_file(tmp_path)
+
+    assert _allow(tmp_path, skill_file, _worse_wrap(), "wrap") == 0
+
+    out = capsys.readouterr().out
+    assert "paired comparison gain" in out
+    assert "wrap got worse and was accepted" in out
+    assert SkillVersionManager(skill_file).current_version == "1.1.0"
+
+
+def test_accepting_one_rule_does_not_accept_another(
+    tmp_path: Path, claude_home: Path
+) -> None:
+    rows = _worse_wrap()
+    rows += [_kinds(f"b-{n}", ["text"], ["text", "blank"]) for n in range(5)]
+
+    assert _allow(tmp_path, _skill_file(tmp_path), rows, "wrap") == 1
+
+
+def test_accepting_a_rule_does_not_excuse_a_lower_total(
+    tmp_path: Path, claude_home: Path
+) -> None:
+    rows = [_kinds(f"w-{n}", [], ["wrap"]) for n in range(6)]
+
+    assert _allow(tmp_path, _skill_file(tmp_path), rows, "wrap") == 1
+
+
+def test_a_rule_that_did_not_get_worse_cannot_be_accepted(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit):
+        _allow(tmp_path, _skill_file(tmp_path), _worse_wrap(), "warp")
+
+    assert "'warp' did not get worse" in capsys.readouterr().err

@@ -430,6 +430,10 @@ flipped 43 of 120 results between two runs, and 3 of 18 broken
 tasks broke twice. The second run is for reading. It does not
 change the verdict.
 
+An agent file is recorded the same way: give its path in place
+of the SKILL.md. Only `--pairs` can judge one, because the run
+log covers skills.
+
 Find out what loads the skill before judging it. Search the
 agents and commands for `Skill(plugin:name)`. An agent runs it
 on the model in its `model:` line, and everything else runs it
@@ -482,7 +486,9 @@ got worse stops the edit, whatever the total says: five broken
 and none fixed, or nine broken and two fixed. One draft of a
 formatting skill gained in total and broke the line length in 45
 documents. When the gain looks worth the damage, show the person
-both counts and let them decide.
+both counts and let them decide. If they accept it, add
+`--allow-worse wrap`, which records that they did. Never add it
+on your own.
 
 After every three adopted edits, compare the current skill with
 the version from before the first one, on 60 or more tasks that
