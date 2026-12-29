@@ -32,15 +32,16 @@ Manage PR review knowledge in project memory palaces.
 ## Reading the chamber
 
 `stats` and `export` have a CLI, plus `palaces` to find the id they
-take. Run it rather than reading the palace JSON by hand. It needs the
-plugin venv, as `/palace` describes:
+take. Run it rather than reading the palace JSON by hand:
 
 ```bash
-PY=${CLAUDE_PLUGIN_ROOT}/.venv/bin/python
-CLI=${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py
-$PY $CLI review-room palaces                          # ids for --palace
-$PY $CLI review-room stats --palace <id>              # counts by room, top tags
-$PY $CLI review-room export --palace <id> [--room decisions]  # markdown
+palace() {
+  uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+    "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" "$@"
+}
+palace review-room palaces                            # ids for --palace
+palace review-room stats --palace <id>                # counts by room, top tags
+palace review-room export --palace <id> [--room decisions]  # markdown
 ```
 
 An unknown palace id exits 1. `PALACES_DIR` overrides where palaces are

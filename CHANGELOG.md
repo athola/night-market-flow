@@ -154,6 +154,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **tome**: `code-searcher` and `discourse-scanner` could not run the code
     they were told to import. `web-searcher` was told to run queries it
     could not see.
+  - **memory-palace**: `knowledge-navigator` crashed on every search and
+    answered "not found". Its documented commands now run from any folder,
+    and a search result says where the concept is stored.
   - **egregore**: `sentinel` reported expired cooldowns as active.
   - **sanctum**: `git-workspace-agent` could swap ahead and behind.
   - **conserve**: `context-optimizer` counts files with a command.

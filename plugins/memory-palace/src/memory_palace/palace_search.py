@@ -84,7 +84,13 @@ class PalaceSearchEngine:
         matches = []
 
         for concept_id, association in palace.get("associations", {}).items():
-            if self._matches_query(association, query, search_type):
+            # The id is the name a concept was filed under, and the entry
+            # need not repeat it.
+            named = {"concept_id": concept_id, **association}
+            if self._matches_query(association, query, search_type) or (
+                search_type != "exact"
+                and self._matches_query(named, query, search_type)
+            ):
                 matches.append(
                     {
                         "type": "association",

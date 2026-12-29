@@ -78,5 +78,3 @@ line even when other instructions ask for one.
 - `web-searcher` can use the You.com search tool when it is configured. That
   path has not been run.
 - No command or skill dispatches `sentinel`.
-- The edits to `knowledge-navigator` land in a later commit than this
-  record. Until then its row describes tested but unmerged text.

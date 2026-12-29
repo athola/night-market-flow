@@ -51,7 +51,8 @@ SessionStart surfacing hook.
 ### 1. Analyze (read-only)
 
 ```bash
-uv run python scripts/memory_palace_cli.py index report
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index report
 ```
 
 Reports total entries, the inert ratio, orphaned captures (entries whose
@@ -62,10 +63,12 @@ top promotion candidates. Writes nothing.
 
 ```bash
 # Dry run: prints promote/archive proposals, writes nothing.
-uv run python scripts/memory_palace_cli.py index promote
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index promote
 
 # Apply: backs up the index under data/backups/, then persists.
-uv run python scripts/memory_palace_cli.py index promote --apply
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index promote --apply
 ```
 
 Each `pending` entry is classified into one action:
@@ -136,10 +139,12 @@ fresh checkout has none at all. Rebuild it with:
 
 ```bash
 # Report what would be indexed, writing nothing.
-uv run python scripts/build_indexes.py --dry-run
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/build_indexes.py" --dry-run
 
 # Write data/indexes/keyword-index.yaml.
-uv run python scripts/build_indexes.py
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/build_indexes.py"
 ```
 
 The builder refuses to write an empty index over a populated one. An
@@ -162,10 +167,12 @@ captures written before that fix and no others.
 
 ```bash
 # Report which captures cannot be parsed, writing nothing.
-uv run python scripts/repair_capture_frontmatter.py
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/repair_capture_frontmatter.py"
 
 # Re-quote them, backing the originals up under data/backups/.
-uv run python scripts/repair_capture_frontmatter.py --apply
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/repair_capture_frontmatter.py" --apply
 ```
 
 The repair rewrites the broken scalar and nothing else, and refuses

@@ -277,28 +277,23 @@ Chose JWT tokens over server-side sessions for stateless scaling.
 
 ## CLI Integration
 
-### palace_manager.py Extension
+The CLI reads a chamber and has no search of its own yet. Export the
+rooms you need and search the markdown:
 
 ```bash
-# Search review chamber
-python scripts/palace_manager.py search "authentication" \
-  --palace <project_id> \
-  --room review-chamber \
-  --subroom decisions \
-  --type semantic
+# Ids for --palace
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" review-room palaces
 
-# List with filters
-python scripts/palace_manager.py list-reviews \
-  --palace <project_id> \
-  --room patterns \
-  --tags api \
-  --since 2025-01-01
+# Search one room
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" review-room export \
+  --palace <project_id> --room decisions | grep -i "authentication"
 
-# Export for documentation
-python scripts/palace_manager.py export-reviews \
-  --palace <project_id> \
-  --format markdown \
-  --output docs/review-decisions.md
+# Export every room for documentation
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" review-room export \
+  --palace <project_id> > docs/review-decisions.md
 ```
 
 ## Performance Considerations

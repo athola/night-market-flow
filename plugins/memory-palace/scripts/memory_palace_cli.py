@@ -46,6 +46,15 @@ from memory_palace.project_palace import ProjectPalaceManager, ReviewEntry
 from memory_palace.session_history import SessionUnit
 
 
+def _where(match: dict[str, Any]) -> str:
+    """Label and location of a matched concept, which is what a search is for."""
+    if match["type"] != "association":
+        return ""
+    data = match["data"]
+    label = f": {data['label']}" if data.get("label") else ""
+    return f"{label} (location: {data.get('location') or 'not set'})"
+
+
 @dataclass
 class TendingOptions:
     """Define parameters for a garden tending operation.
@@ -930,7 +939,7 @@ class _PalaceMixin(_CLIBase):
                         item_id = match.get("concept_id") or match.get(
                             "location_id", "unknown"
                         )
-                        print(f"  - [{match['type']}] {item_id}")
+                        print(f"  - [{match['type']}] {item_id}{_where(match)}")
             else:
                 print(f"No matches found for query: {query}")
             return True

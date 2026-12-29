@@ -337,7 +337,11 @@ class TestSearchPalaces:
                 "palace_name": "Python Palace",
                 "palace_id": "p1",
                 "matches": [
-                    {"type": "association", "concept_id": "decorators"},
+                    {
+                        "type": "association",
+                        "concept_id": "decorators",
+                        "data": {"label": "Python Decorators"},
+                    },
                 ],
             },
         ]

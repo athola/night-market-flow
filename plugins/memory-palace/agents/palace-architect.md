@@ -61,5 +61,6 @@ Load `Skill(memory-palace:memory-palace-architect)` for the design
 method and its modules before designing. Create the palace record with
 the plugin CLI:
 ```bash
-python ${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py create "<name>" "<domain>" --metaphor <type>
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" create "<name>" "<domain>" --metaphor <type>
 ```

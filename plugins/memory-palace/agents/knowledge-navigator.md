@@ -27,42 +27,43 @@ Searches, retrieves, and navigates information across memory palaces.
 
 ## Capabilities
 
-- Searches across all memory palaces using multiple modalities
-- Locates specific concepts by spatial coordinates
-- Discovers cross-references and connections
-- Tracks access patterns for optimization
-- Provides navigation assistance
-
-## Search Modalities
-
-- **Spatial**: Query by location path ("in the Workshop district")
-- **Semantic**: Search by meaning/keywords ("authentication")
-- **Sensory**: Locate by sensory attributes ("blue concepts")
-- **Associative**: Follow connection chains ("related to OAuth")
-- **Temporal**: Find by creation/access date ("recently accessed")
+- Searches the text of every concept in every memory palace
+- Names the palace and location where a concept is stored
+- Lists related concepts that the same search returned
 
 ## Usage
 
 When dispatched, provide:
 - Search query or concept to find
-- Search mode (optional, defaults to semantic)
 - Scope (specific palace or all)
 
 ```
-Find [concept] in [palace/all] using [mode] search
+Find [concept] in [palace/all]
 ```
 
 ## Output
 
 Returns search results with:
-- Matching concepts and their locations
-- Relevance scores
-- Connection paths
-- Related concepts for discovery
+- Matching concepts, with the palace and location of each
+- Which match answers the question, and why
+- Related concepts from the same results
 
 ## Implementation
 
-Uses the plugin CLI for searches:
+Run every search through the plugin CLI:
+
 ```bash
-python ${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py search "<query>" --type semantic
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" search "<query>" --type semantic
 ```
+
+Each match prints its palace, concept, label and location. Report those
+as printed.
+
+- `semantic` looks for the query as one literal phrase. Give it one or
+  two distinctive words, never a whole question
+- `fuzzy` matches any word of the query. When `semantic` finds nothing,
+  run `fuzzy` with the key words and close synonyms, and drop common words
+- "No matches" after both means the concept is not stored. A command that
+  fails, or that says no palaces are indexed, means nothing was searched.
+  Report that as an error and never as "not found"

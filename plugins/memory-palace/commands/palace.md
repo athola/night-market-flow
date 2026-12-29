@@ -147,25 +147,25 @@ Research captured during sessions is automatically queued. Run `/palace sync` (o
 Uses `memory_palace_cli.py` from the plugin's scripts directory:
 
 ```bash
-# Run from repository root with absolute paths
-plugins/memory-palace/.venv/bin/python \
-  plugins/memory-palace/scripts/memory_palace_cli.py <command> [args]
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" <command> [args]
 
 # Available commands: enable, disable, status, skills, install,
 #                     garden, export, import, create, list, sync, prune, search, manager
 ```
 
 **Requirements**:
-- Plugin venv must be installed: `cd plugins/memory-palace && uv sync`
+- `uv` must be on the path. It builds the plugin's environment on the
+  first run
 - Plugin must be enabled first: `<cli> enable`
 
 **First-Time Setup**:
 ```bash
 # 1. Enable the plugin (creates config)
-plugins/memory-palace/.venv/bin/python \
-  plugins/memory-palace/scripts/memory_palace_cli.py enable
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" enable
 
 # 2. Now you can list/create palaces
-plugins/memory-palace/.venv/bin/python \
-  plugins/memory-palace/scripts/memory_palace_cli.py list
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" list
 ```

@@ -10,6 +10,7 @@ Feature: memory-palace-architect is loaded by the palace-architect agent
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -52,7 +53,7 @@ class TestDocumentedCommandsRun:
         """
         text = doc.read_text(encoding="utf-8")
         assert "palace_manager.py" not in text
-        assert "memory_palace_cli.py create" in text
+        assert re.search(r'memory_palace_cli\.py"? create', text)
 
 
 class TestMetaphorClaimsMatchTheCode:

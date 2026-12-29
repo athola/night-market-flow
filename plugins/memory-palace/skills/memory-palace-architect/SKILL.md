@@ -41,17 +41,20 @@ A memory palace is a mnemonic technique that uses spatial visualization to organ
 
 ### Create a New Palace
 ```bash
-python scripts/memory_palace_cli.py create "My Palace" "programming" --metaphor workshop
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" create "My Palace" "programming" --metaphor workshop
 ```
 
 ### List Existing Palaces
 ```bash
-python scripts/memory_palace_cli.py list
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" list
 ```
 
 ### View Palace Status
 ```bash
-python scripts/memory_palace_cli.py status
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" status
 ```
 
 ## When To Use
