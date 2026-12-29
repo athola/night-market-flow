@@ -6,7 +6,10 @@ and Semantic Scholar both answered 429, and no Reddit results. The
 channel agents run this module through Bash instead::
 
     python -m tome.channels.fetch academic "wifi halow mesh throughput"
+    python -m tome.channels.fetch code "retry backoff"
+    python -m tome.channels.fetch hn "retry backoff"
     python -m tome.channels.fetch reddit "meshtastic speed" -s amateurradio
+    python -m tome.channels.fetch canary academic
     python -m tome.channels.fetch fulltext --doi 10.1145/3570361.3613268
     python -m tome.channels.fetch paper 2610.09239 10.1145/3570361.3613268
 
@@ -15,6 +18,10 @@ Each of the others prints the channel JSON the agents return: findings, one ``qu
 row per source with its result count, and ``errors`` naming each source
 that was rate-limited or blocked. A rate-limited source then reads as
 rate-limited, not as an empty field.
+
+``code`` and ``hn`` run the channel's positive control first, so an agent
+cannot leave it out, and list under ``websearch`` the queries only the
+agent's own WebSearch tool can run. ``canary`` runs a control alone.
 
 The parsers stay pure in ``academic`` and ``discourse``. This module is
 the only one that touches the network.
@@ -30,7 +37,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from tome.channels import academic, discourse, http, paper
+from tome.channels import academic, canary, discourse, github, http, paper
 
 Fetch = Callable[..., http.Response]
 Parser = Callable[[str], list]
@@ -52,9 +59,24 @@ _BUDGET_SPENT = "skipped, time budget spent"
 _UNPARSEABLE = (ValueError, KeyError, TypeError, AttributeError)
 
 
-def _error(source: str, reply: http.Response) -> dict[str, str]:
+def _is_rate_limited(reply: http.Response) -> bool:
+    """Tell a spent quota from a refusal.
+
+    GitHub answers 403 to both, and marks the quota with a zero
+    ``X-RateLimit-Remaining`` or a ``Retry-After``.
+    """
     if reply.status == http.TOO_MANY_REQUESTS:
-        return {"kind": "rate_limit", "source": source, "message": "HTTP 429"}
+        return True
+    headers = {name.lower(): value for name, value in reply.headers.items()}
+    return reply.status == http.FORBIDDEN and (
+        headers.get("x-ratelimit-remaining") == "0" or "retry-after" in headers
+    )
+
+
+def _error(source: str, reply: http.Response) -> dict[str, str]:
+    if _is_rate_limited(reply):
+        message = f"HTTP {reply.status}"
+        return {"kind": "rate_limit", "source": source, "message": message}
     reason = reply.error or f"HTTP {reply.status}"
     return {"kind": "source_error", "source": source, "message": reason}
 
@@ -257,6 +279,80 @@ def find_full_text(
     return {"doi": doi, "title": title, "candidates": unique, "tried": tried}
 
 
+def run_control(channel: str, *, fetch: Fetch = http.fetch) -> dict[str, Any]:
+    """Fetch the channel's known document and report whether it came back."""
+    target = canary.CANARY_TARGETS[channel]
+    reply = fetch(target.url)
+    failure = None
+    if reply.status != http.OK:
+        failure = _error("canary", reply)
+    elif target.marker not in reply.body:
+        failure = {
+            "kind": "source_error",
+            "source": "canary",
+            "message": f"reply does not contain {target.marker!r}",
+        }
+    row = _query_row("canary", target.url, 0 if failure else 1, failure)
+    return _channel_report(channel, [], [row], [failure] if failure else [])
+
+
+def _search_after_control(
+    channel: str, source: str, url: str, parse: Parser, *, fetch: Fetch
+) -> dict[str, Any]:
+    """Run the control, then one JSON search, and report both."""
+    report = run_control(channel, fetch=fetch)
+    reply = fetch(url)
+    found: list[dict[str, Any]] = []
+    failure = None
+    if reply.status != http.OK:
+        failure = _error(source, reply)
+    else:
+        try:
+            found = [f.to_dict() for f in parse(reply.body)]
+        except _UNPARSEABLE:
+            failure = {
+                "kind": "source_error",
+                "source": source,
+                "message": "unparseable response",
+            }
+    if failure:
+        report["errors"].append(failure)
+    report["findings"] = found
+    report["queries"].append(_query_row(source, url, len(found), failure))
+    return report
+
+
+def search_code(topic: str, *, fetch: Fetch = http.fetch) -> dict[str, Any]:
+    """Search GitHub repositories and list the WebSearch queries left to run."""
+    report = _search_after_control(
+        "code",
+        "github_api",
+        github.build_github_api_search(topic),
+        lambda body: github.rank_github_findings(
+            github.parse_github_api_response(json.loads(body), topic)
+        ),
+        fetch=fetch,
+    )
+    report["websearch"] = github.build_github_search_queries(topic)
+    return report
+
+
+def search_hn(topic: str, *, fetch: Fetch = http.fetch) -> dict[str, Any]:
+    """Search Hacker News and list the WebSearch queries left to run."""
+    report = _search_after_control(
+        "discourse",
+        "hn",
+        discourse.build_hn_search_url(topic),
+        lambda body: discourse.parse_hn_response(json.loads(body)),
+        fetch=fetch,
+    )
+    report["websearch"] = [
+        discourse.build_lobsters_websearch_query(topic),
+        *discourse.build_blog_search_queries(topic),
+    ]
+    return report
+
+
 def search_reddit(  # noqa: PLR0913 - four keyword-only seams (fetch, sleep, budget, clock) the tests inject
     topic: str,
     subreddits: Sequence[str],
@@ -304,6 +400,9 @@ def search_reddit(  # noqa: PLR0913 - four keyword-only seams (fetch, sleep, bud
 
 _SEARCHES: dict[str, Callable[[argparse.Namespace], dict[str, Any]]] = {
     "academic": lambda args: search_academic(args.topic),
+    "canary": lambda args: run_control(args.channel),
+    "code": lambda args: search_code(args.topic),
+    "hn": lambda args: search_hn(args.topic),
     "reddit": lambda args: search_reddit(args.topic, args.subreddit or ["programming"]),
     "fulltext": lambda args: find_full_text(doi=args.doi, title=args.title),
     "paper": lambda args: paper.read_papers(
@@ -317,6 +416,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tome.channels.fetch")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("academic").add_argument("topic")
+    sub.add_parser("code").add_argument("topic")
+    sub.add_parser("hn").add_argument("topic")
+    control = sub.add_parser("canary", help="run a channel's positive control")
+    control.add_argument("channel", choices=sorted(canary.CANARY_TARGETS))
     reddit = sub.add_parser("reddit")
     reddit.add_argument("topic")
     reddit.add_argument("-s", "--subreddit", action="append")

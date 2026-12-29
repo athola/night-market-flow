@@ -9,6 +9,7 @@ description: |
 tools:
   - WebSearch
   - WebFetch
+  - mcp__you__you-search
   - Read
 model: haiku
 effort: low
@@ -25,61 +26,41 @@ product comparisons, release notes, and news.
 1. **Read the research request**. You'll receive a topic and
    a domain classification.
 
-2. **Build every query with tome**, so the record reflects
-   what tome asked rather than what you recall asking:
-
-   ```python
-   from tome.channels.web import (
-       expand_web_queries,
-       describe_you_mcp_setup,
-       parse_you_mcp_result,
-       parse_websearch_result,
-       rank_web_findings,
-   )
-   ```
-
-3. **Run the positive control before any topic query.**
-
-   ```python
-   from tome.channels.canary import build_canary_query, describe_canary_target
-   ```
-
-   WebFetch `build_canary_query("web")`. It fetches RFC 2119,
-   a plain-text page the IETF has served since 1997.
-   `describe_canary_target("web")` says what a passing result
-   looks like. The control proves this run can reach the open
-   web and read a known page. It does not prove a search
-   engine ranked the topic's pages, which no single URL can.
+2. **Run the positive control before any topic query.** WebFetch
+   `https://www.rfc-editor.org/rfc/rfc2119.txt`, a plain-text page the
+   IETF has served since 1997. It passes when the reply contains
+   `RFC 2119`. The control proves this run can reach the open web and
+   read a known page. It does not prove a search engine ranked the
+   topic's pages, which no single URL can.
 
    Record it as a `queries` entry with `"source": "canary"`,
    never as a finding. Record the control even if it fails:
    a failed control is the most important thing this run can
    report. Do not substitute a different URL if it fails.
 
-4. **Search**: run each query from `expand_web_queries(topic)`.
-   When the You.com MCP server is configured, call its
-   `you-search` tool and parse with `parse_you_mcp_result`;
-   otherwise run the query through WebSearch and parse each
-   hit with `parse_websearch_result`. It returns `None` for
-   a hit with no URL. Skip that hit, record no finding, and
-   count it in that query's `skipped`. Never fall back
-   silently: if `you-search` fails, record the failure in
-   `errors`, then run WebSearch and mark the query's
-   `source` as `websearch`.
+3. **Search with these five queries**, worded exactly like this:
 
-   `parse_you_mcp_result` raises on an envelope it does not
-   recognize. That is a `source_error`, not an empty web:
-   record it and do not report the query as zero results.
+   - `<topic>`
+   - `<topic> documentation`
+   - `<topic> vs alternatives comparison`
+   - `<topic> tutorial guide`
+   - `<topic> <current year>`
 
-   Pass a list as `dropped=` to `parse_you_mcp_result` and
-   report `len(dropped)` as `skipped` on that query's record.
-   A query that returned ten items and yielded no findings
-   is a response shape that drifted, and the record must
-   show it.
+   Use the `you-search` tool when it is available and WebSearch
+   otherwise. Skip a hit with no URL, record no finding for it, and
+   count it in that query's `skipped`. Never fall back silently: if
+   `you-search` fails, record the failure in `errors`, then run
+   WebSearch and mark the query's `source` as `websearch`.
 
-5. **Rank** with `rank_web_findings` and keep the top results.
+   A `you-search` reply you cannot read as a list of results is a
+   `source_error`, not an empty web. Record it, and do not report the
+   query as zero results.
 
-6. **Return findings** as JSON:
+4. **Rank** the findings, primary sources first, and keep the top
+   results. A page's URL must come from a search hit or a page you
+   fetched. Never write one from memory.
+
+5. **Return findings** as JSON:
 
 ```json
 {
@@ -129,6 +110,9 @@ Envelope rules, identical across all channel agents:
   into the session's query record, and a fabricated entry
   becomes a fabricated claim about how well the topic was
   searched.
+- A `query` value is the text you ran and nothing else. A
+  page you fetched to read is not a query and gets no row.
+  A retry repeats the same text.
 
 ## Rules
 

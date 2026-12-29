@@ -49,11 +49,15 @@ class CanaryTarget:
     question is whether the channel broke or the target moved, and a
     maintainer answers it by opening the URL and comparing what came
     back against what should have. A URL alone does not support that.
+
+    ``marker`` is the part of ``expected`` a program can look for in the
+    reply, so ``fetch canary`` can report a pass without a reader.
     """
 
     channel: str
     url: str
     expected: str
+    marker: str
     verified_on: str
 
 
@@ -79,6 +83,7 @@ CANARY_TARGETS: dict[str, CanaryTarget] = {
             "(arXiv:1706.03762). Zero entries means arXiv did not serve a "
             "paper that has been in its index since 2017."
         ),
+        marker="Attention Is All You Need",
         verified_on="2026-08-07",
     ),
     "code": CanaryTarget(
@@ -91,6 +96,7 @@ CANARY_TARGETS: dict[str, CanaryTarget] = {
             "A total_count of 0 means repository search did not return the "
             "most-starred repository on the platform."
         ),
+        marker="torvalds/linux",
         verified_on="2026-08-07",
     ),
     "discourse": CanaryTarget(
@@ -103,6 +109,7 @@ CANARY_TARGETS: dict[str, CanaryTarget] = {
             "story on Hacker News. An empty hits array means Algolia did not "
             "serve story 1."
         ),
+        marker="Y Combinator",
         verified_on="2026-08-07",
     ),
     "web": CanaryTarget(
@@ -118,6 +125,7 @@ CANARY_TARGETS: dict[str, CanaryTarget] = {
             "1997. An empty body or an HTML error page means the open web "
             "was not reachable from this run."
         ),
+        marker="RFC 2119",
         verified_on="2026-09-18",
     ),
 }

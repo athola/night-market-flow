@@ -26,6 +26,7 @@ from email.utils import parsedate_to_datetime
 from typing import Any
 
 OK = 200
+FORBIDDEN = 403
 TOO_MANY_REQUESTS = 429
 NO_RESPONSE = 0
 # The reply was not accepted: the URL, or a redirect, named a scheme other

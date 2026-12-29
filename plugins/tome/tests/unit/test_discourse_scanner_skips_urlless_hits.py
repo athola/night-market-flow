@@ -2,8 +2,8 @@
 
 ``parse_lobsters_result``, ``parse_blog_result``, ``parse_websearch_result``
 and ``parse_github_result`` return ``None`` for a search hit with no URL.
-An agent that is not told so records ``None`` as a finding, so the step that
-parses hits with each one has to say the hit is skipped.
+The agents read WebSearch hits themselves, so the step that runs WebSearch has
+to carry the same rule.
 """
 
 from __future__ import annotations
@@ -20,14 +20,10 @@ from tome.channels.web import parse_websearch_result
 AGENTS = Path(__file__).parents[2] / "agents"
 
 
-def _step_parsing_with(agent: str, parser: str) -> str:
-    """Return the numbered instruction step that parses hits with *parser*."""
+def _steps(agent: str) -> list[str]:
+    """Return the agent's numbered instruction steps."""
     text = (AGENTS / agent).read_text(encoding="utf-8")
-    steps = re.split(r"\n(?=\d+\. )", text)
-    for step in steps:
-        if f"with `{parser}`" in step:
-            return step
-    raise AssertionError(f"{agent} names no step parsing with {parser}")
+    return re.split(r"\n(?=\d+\. )", text)
 
 
 @pytest.mark.unit
@@ -41,10 +37,9 @@ def _step_parsing_with(agent: str, parser: str) -> str:
     ],
     ids=lambda v: v.__name__ if callable(v) else None,
 )
-def test_step_for_each_parser_says_a_none_result_is_skipped(
+def test_agent_skips_the_hits_the_parser_refuses(
     agent: str, parser, hit: tuple
 ) -> None:
     assert parser(*hit) is None
-    step = _step_parsing_with(agent, parser.__name__)
-    assert "`None`" in step
-    assert re.search(r"\bskip", step, re.IGNORECASE)
+    rule = re.compile(r"skip a\s+hit\s+with\s+no\s+URL", re.IGNORECASE)
+    assert any("WebSearch" in step and rule.search(step) for step in _steps(agent))

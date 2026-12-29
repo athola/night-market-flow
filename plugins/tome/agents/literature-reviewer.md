@@ -24,46 +24,24 @@ the given topic.
 1. **Read the research request**. You'll receive a topic
    and domain classification.
 
-2. **Build every URL with tome**, so the query record is
-   what tome generated rather than what you recall running:
+2. **Run the positive control before any topic query:**
 
-   ```python
-   from tome.channels.academic import (
-       expand_academic_queries,
-       build_arxiv_search_url,
-       build_semantic_scholar_url,
-       build_unpaywall_url,
-       build_openalex_search_url,
-       build_core_search_url,
-   )
+   ```bash
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.channels.fetch canary academic
    ```
 
-3. **Run the positive control before any topic query.**
-
-   ```python
-   from tome.channels.canary import build_canary_query, describe_canary_target
-   ```
-
-   WebFetch `build_canary_query("academic")`. It asks arXiv for
-   'Attention Is All You Need' (arXiv:1706.03762), a document
-   that has been in the index for years.
-   `describe_canary_target("academic")` says what a passing
-   result looks like.
+   It asks arXiv for 'Attention Is All You Need' (arXiv:1706.03762), a
+   paper that has been in the index for years, and prints the `queries`
+   row to copy, with `"source": "canary"`.
 
    This is what separates "the topic is thin" from "the
-   channel is blind". Both produce zero results, and nothing
-   computed from result counts can tell them apart, so the
-   verdict downstream refuses to say anything about absence
-   unless this control passed.
+   channel is blind". Both produce zero results, so the
+   verdict downstream says nothing about absence unless this
+   control passed. Record the control even if it fails, never
+   as a finding. A failed control is the most important thing
+   this run can report.
 
-   Record it as a `queries` entry with `"source": "canary"`,
-   never as a finding. Record the control even if it fails:
-   a failed control is the most important thing this run can
-   report, and an agent that drops it produces a session
-   indistinguishable from one that never ran a control at
-   all. Do not substitute a different URL if it fails.
-
-4. **Search arXiv, Semantic Scholar and OpenAlex in one
+3. **Search arXiv, Semantic Scholar and OpenAlex in one
    command**, through Bash rather than WebFetch:
 
    ```bash
@@ -78,14 +56,14 @@ the given topic.
    and Semantic Scholar both answered 429 to it and the
    channel came back empty, while OpenAlex kept answering.
 
-5. **Rank** by citation count and note which papers have
-   open-access PDFs. Run each `expand_academic_queries`
-   variant through the same command when the first query is
-   thin. A source still rate-limited after the retries stays
-   in `errors` as `rate_limit`, with its zero count. It is
-   not an empty field.
+4. **Rank** by citation count and note which papers have
+   open-access PDFs. When the first query is thin, run the
+   same command with `<topic> survey`, `<topic> review` and
+   `recent advances <topic>`. A source still rate-limited after the retries
+   stays in `errors` as `rate_limit`, with its zero count. It is not an empty
+   field.
 
-6. **Read the top 3-5 papers**, by arXiv ID, DOI, PMC ID, address or
+5. **Read the top 3-5 papers**, by arXiv ID, DOI, PMC ID, address or
    exact title:
 
    ```bash
@@ -105,7 +83,7 @@ the given topic.
    paper as unavailable. WebFetch is no substitute: it
    summarizes, and it cannot retry.
 
-7. **For a paper that comes back `blocked` or `no_open_copy`**
+6. **For a paper that comes back `blocked` or `no_open_copy`**
    (ACM answered 403 on 2026-10-05 and 2026-12-28), look for
    another copy before giving up. Give the same command the
    exact title, which finds an arXiv preprint. Then ask for
@@ -122,10 +100,11 @@ the given topic.
    the `paper` command in order. If none opens, WebSearch
    `"<exact title>" filetype:pdf` for an author or institutional
    copy. Still locked: say the paper exists, list `tried` in the
-   finding's metadata, and give
-   `generate_access_fallback_guidance`.
+   finding's metadata, and say how to get it: a public or
+   university library, an inter-library loan, or an email to the
+   author.
 
-8. **Return findings** as JSON:
+7. **Return findings** as JSON:
 
 ```json
 {
@@ -190,6 +169,9 @@ Envelope rules, identical across all channel agents:
   turns this list into the session's query record, and a
   fabricated entry becomes a fabricated claim about how
   well the topic was searched.
+- A `query` value is the text you ran and nothing else. A
+  page you fetched to read is not a query and gets no row.
+  A retry repeats the same text.
 
 ## Rules
 

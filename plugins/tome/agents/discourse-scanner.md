@@ -25,53 +25,27 @@ opinions about the given topic.
 1. **Read the research request**. You'll receive a topic,
    domain classification, and suggested subreddits.
 
-2. **Build every URL and query with tome**, so the record
-   reflects what tome asked rather than what you recall
-   asking:
+2. **Search Hacker News.** This command performs the positive control
+   and the Hacker News search, and prints the queries left for
+   WebSearch:
 
-   ```python
-   from tome.channels.discourse import (
-       build_hn_search_url,
-       build_lobsters_search_url,
-       build_lobsters_websearch_query,
-       build_blog_search_queries,
-   )
+   ```bash
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.channels.fetch hn "<topic>"
    ```
 
-3. **Run the positive control before any topic query.**
+   Copy its `findings`, `queries` and `errors` into your envelope as
+   printed. `url` is the linked article and `metadata.discussion_url`
+   is the thread about it. If the command itself fails, record that in
+   `errors` and continue. Note key comment themes for the stories worth
+   reading.
 
-   ```python
-   from tome.channels.canary import build_canary_query, describe_canary_target
-   ```
+   The control separates "the topic is thin" from "the channel is
+   blind". Both produce zero results, so the verdict downstream says
+   nothing about absence unless the control passed. Record the control
+   even if it fails, under `"source": "canary"`, never as a finding. A
+   failed control is the most important thing this run can report.
 
-   WebFetch `build_canary_query("discourse")`. It asks Hacker News for
-   story 1, 'Y Combinator', a document that has been in the
-   index for years. `describe_canary_target("discourse")` says what
-   a passing result looks like.
-
-   This is what separates "the topic is thin" from "the
-   channel is blind". Both produce zero results, and nothing
-   computed from result counts can tell them apart, so the
-   verdict downstream refuses to say anything about absence
-   unless this control passed.
-
-   Record it as a `queries` entry with `"source": "canary"`,
-   never as a finding. Record the control even if it fails:
-   a failed control is the most important thing this run can
-   report, and an agent that drops it produces a session
-   indistinguishable from one that never ran a control at
-   all. Do not substitute a different URL if it fails.
-
-4. **Search Hacker News**: WebFetch `build_hn_search_url(topic)`,
-   parse with `parse_hn_response`, filter stories with
-   score > 5, and note key comment themes.
-
-5. **Search Lobsters**: `build_lobsters_search_url(topic)`
-   or `build_lobsters_websearch_query(topic)`, parse each
-   hit with `parse_lobsters_result`. It returns `None` for a
-   hit with no URL. Skip that hit and record no finding.
-
-6. **Search Reddit** through Bash, one `-s` per suggested
+3. **Search Reddit** through Bash, one `-s` per suggested
    subreddit:
 
    ```bash
@@ -86,10 +60,11 @@ opinions about the given topic.
    scores, so its posts rank as neutral evidence. A subreddit
    that errors stays an error, never an empty result.
 
-7. **Search tech blogs**: run `build_blog_search_queries(topic)`
-   through WebSearch and parse hits with `parse_blog_result`.
-   It returns `None` for a hit with no URL. Skip that hit and
-   record no finding. Fetch and summarize the top 2-3 posts.
+4. **Run each query listed under `websearch`** through WebSearch,
+   worded exactly as printed. They cover Lobsters and tech blogs. Skip a
+   hit with no URL. Add one `queries` row per search, with the number of
+   hits you kept from it as `result_count`. Fetch and summarize the top
+   2-3 posts.
 
    This channel covers four sources under one channel name,
    so record each one separately in `metadata.queries`. A
@@ -97,7 +72,7 @@ opinions about the given topic.
    Reddit silently failed is exactly the gap the per-source
    record exists to expose.
 
-8. **Return findings** as JSON:
+5. **Return findings** as JSON:
 
 ```json
 {
@@ -150,6 +125,9 @@ Envelope rules, identical across all channel agents:
   into the session's query record, and a fabricated entry
   becomes a fabricated claim about how well the topic was
   searched.
+- A `query` value is the text you ran and nothing else. A
+  page you fetched to read is not a query and gets no row.
+  A retry repeats the same text.
 
 ## Rules
 

@@ -86,9 +86,8 @@ def parse_hn_response(
 
         title: str = hit.get("title", "")
         object_id: str = str(hit.get("objectID", ""))
-        url: str = hit.get("url", "") or (
-            f"{_HN_ITEM_BASE}{object_id}" if object_id else ""
-        )
+        discussion_url = f"{_HN_ITEM_BASE}{object_id}" if object_id else None
+        url: str = hit.get("url", "") or discussion_url or ""
         num_comments: int = hit.get("num_comments", 0) or 0
 
         # Relevance: normalise points on a soft scale (capped at 0.95)
@@ -110,6 +109,7 @@ def parse_hn_response(
                     "score": points,
                     "comments": num_comments,
                     "object_id": object_id,
+                    "discussion_url": discussion_url,
                 },
             )
         )

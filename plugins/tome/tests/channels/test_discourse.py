@@ -565,3 +565,18 @@ def test_reddit_rss_url_quotes_the_subreddit_name() -> None:
     url = build_reddit_rss_search_url("x", "../../api/v1?a=b")
 
     assert url.startswith("https://www.reddit.com/r/..%2F..%2Fapi%2Fv1%3Fa%3Db/")
+
+
+def test_hn_finding_links_its_discussion_as_well_as_its_article() -> None:
+    """The scanner reports discussions, so the parser prints their address.
+
+    Without it a model built the address from ``object_id`` in 3 of 5 runs.
+    """
+    hits = [
+        {"title": "Link", "url": "https://e.org/a", "points": 90, "objectID": "7"},
+        {"title": "No id", "url": "https://e.org/b", "points": 90},
+    ]
+    linked, unnumbered = parse_hn_response({"hits": hits})
+    assert linked.url == "https://e.org/a"
+    assert linked.metadata["discussion_url"] == "https://news.ycombinator.com/item?id=7"
+    assert unnumbered.metadata["discussion_url"] is None

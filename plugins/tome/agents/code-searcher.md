@@ -24,70 +24,33 @@ existing implementations of the given topic on GitHub.
 1. **Read the research request** from the prompt.
    You'll receive a topic string and optional context.
 
-2. **Build the queries with tome, do not improvise them.**
+2. **Run the search command.** It performs the positive control and the
+   GitHub API search, and prints the queries left for WebSearch:
 
-   ```python
-   from tome.channels.github import (
-       build_github_search_queries,
-       build_github_api_search,
-   )
-
-   queries = build_github_search_queries(topic)  # WebSearch strings
-   api_url = build_github_api_search(topic)  # GitHub API URL
+   ```bash
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.channels.fetch code "<topic>"
    ```
 
-   Run exactly these. The queries you report are then the
-   queries tome generated, which is what makes the record
-   worth anything: a count you invent and a count tome
-   derives are indistinguishable to a reader, and only one
-   of them is evidence.
+   Copy its `findings`, `queries` and `errors` into your envelope as
+   printed. If the command itself fails, record that in `errors` and
+   continue with step 3.
 
-3. **Run the positive control before any topic query.**
+   The control separates "the topic is thin" from "the channel is
+   blind". Both produce zero results, so the verdict downstream says
+   nothing about absence unless the control passed. Record the control
+   even if it fails, under `"source": "canary"`, never as a finding. A
+   failed control is the most important thing this run can report.
 
-   ```python
-   from tome.channels.canary import build_canary_query, describe_canary_target
-   ```
-
-   WebFetch `build_canary_query("code")`. It asks GitHub for
-   the repository `torvalds/linux`, a document that has been in the
-   index for years. `describe_canary_target("code")` says what
-   a passing result looks like.
-
-   This is what separates "the topic is thin" from "the
-   channel is blind". Both produce zero results, and nothing
-   computed from result counts can tell them apart, so the
-   verdict downstream refuses to say anything about absence
-   unless this control passed.
-
-   Record it as a `queries` entry with `"source": "canary"`,
-   never as a finding. Record the control even if it fails:
-   a failed control is the most important thing this run can
-   report, and an agent that drops it produces a session
-   indistinguishable from one that never ran a control at
-   all. Do not substitute a different URL if it fails.
+3. **Run each query listed under `websearch`** through WebSearch,
+   worded exactly as printed. Skip a hit with no URL. Add one
+   `queries` row per search, with the number of hits you kept from it
+   as `result_count`.
 
 4. **For the top 5-8 results**, use WebFetch to read
    the repository README or main source file to extract
    implementation patterns.
 
-5. **Parse with tome's parsers**, not by hand:
-
-   ```python
-   from tome.channels.github import (
-       parse_github_api_response,
-       parse_github_result,
-   )
-   ```
-
-   Parse each WebSearch hit with `parse_github_result`. It
-   returns `None` for a hit with no URL. Skip that hit and
-   record no finding.
-
-   `result_count` in the envelope below is the number of
-   findings the parser returned for that query, before any
-   filtering you apply. A skipped `None` is not a finding.
-
-6. **Return findings** as a JSON object with this
+5. **Return findings** as a JSON object with this
    structure:
 
 ```json
@@ -142,6 +105,9 @@ Envelope rules, identical across all channel agents:
   turns this list into the session's query record, and a
   fabricated entry becomes a fabricated claim about how
   well the topic was searched.
+- A `query` value is the text you ran and nothing else. A
+  page you fetched to read is not a query and gets no row.
+  A retry repeats the same text.
 
 ## Rules
 

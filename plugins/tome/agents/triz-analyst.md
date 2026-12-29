@@ -147,6 +147,9 @@ Envelope rules, identical across all channel agents:
   into the session's query record, and a fabricated entry
   becomes a fabricated claim about how well the topic was
   searched.
+- A `query` value is the text you ran and nothing else. A
+  page you fetched to read is not a query and gets no row.
+  A retry repeats the same text.
 
 ## Rules
 

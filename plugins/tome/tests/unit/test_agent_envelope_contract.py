@@ -28,6 +28,7 @@ from pathlib import Path
 
 import pytest
 
+from tome.channels.canary import build_canary_query
 from tome.synthesis.quality import RATE_LIMIT, SOURCE_ERROR, parse_envelope
 
 AGENTS_DIR = Path(__file__).parents[2] / "agents"
@@ -116,7 +117,9 @@ class TestAgentsUseTheChannelSeam:
     """Feature: Agents are told to build queries with tome, not freehand."""
 
     @pytest.mark.unit
-    @pytest.mark.parametrize("filename", sorted(CHANNEL_AGENTS))
+    @pytest.mark.parametrize(
+        "filename", sorted(set(CHANNEL_AGENTS) - {"web-searcher.md"})
+    )
     def test_agent_references_its_channel_module(self, filename: str) -> None:
         """Scenario: Each agent names the builder module it must use.
 
@@ -127,6 +130,8 @@ class TestAgentsUseTheChannelSeam:
              improvised queries and self-reported counts. A count tome
              derived and a count an agent invented are indistinguishable
              to a reader, and only one of them is evidence.
+             web-searcher has no shell, so it states tome's queries
+             instead: see test_fetch_channel_commands.
         """
         text = (AGENTS_DIR / filename).read_text(encoding="utf-8")
         assert "tome.channels" in text, f"{filename} never names a channel builder"
@@ -173,19 +178,25 @@ class TestAgentsRunTheirPositiveControl:
 
     @pytest.mark.unit
     @pytest.mark.parametrize("filename", sorted(RETRIEVAL_AGENTS))
-    def test_agent_is_told_to_build_the_control_with_tome(self, filename: str) -> None:
+    def test_agent_is_given_the_control_tome_defines(self, filename: str) -> None:
         """Scenario: The canary URL comes from the module, not from memory.
 
         Given a retrieval agent's instructions
-        Then they call build_canary_query
+        Then they run a command that performs the control, or state the
+             module's own URL where the agent has no shell
         Because a hand-typed canary URL is a target nobody verified,
              and a stale target reports a blind channel that is working
              fine, sending a maintainer after the wrong defect.
         """
         text = (AGENTS_DIR / filename).read_text(encoding="utf-8")
-        assert "build_canary_query" in text, (
-            f"{filename} never builds a positive control"
-        )
+        channel = RETRIEVAL_AGENTS[filename]
+        runs_it = {
+            "code": "tome.channels.fetch code ",
+            "discourse": "tome.channels.fetch hn ",
+            "academic": "tome.channels.fetch canary academic",
+            "web": build_canary_query("web"),
+        }[channel]
+        assert runs_it in text, f"{filename} never runs a positive control"
 
     @pytest.mark.unit
     @pytest.mark.parametrize("filename", sorted(RETRIEVAL_AGENTS))
@@ -221,7 +232,7 @@ class TestAgentsRunTheirPositiveControl:
              most important thing the run can say.
         """
         text = (AGENTS_DIR / filename).read_text(encoding="utf-8").lower()
-        assert "record the control even if it fails" in text, filename
+        assert "record the control even if it fails" in " ".join(text.split())
 
     @pytest.mark.unit
     def test_the_generative_agent_is_not_given_a_control(self) -> None:
@@ -234,5 +245,15 @@ class TestAgentsRunTheirPositiveControl:
              retrieves nothing would lend false weight to the verdict.
         """
         text = (AGENTS_DIR / "triz-analyst.md").read_text(encoding="utf-8")
-        assert "build_canary_query" not in text
+        assert "fetch canary" not in text
         assert '"source": "canary"' not in text
+
+
+@pytest.mark.parametrize("filename", sorted(CHANNEL_AGENTS))
+def test_agent_keeps_page_fetches_and_notes_out_of_the_query_record(
+    filename: str,
+) -> None:
+    """Screened runs logged page fetches as queries and wrote "(retry)" in one."""
+    text = " ".join((AGENTS_DIR / filename).read_text(encoding="utf-8").split())
+    assert "A `query` value is the text you ran and nothing else." in text
+    assert "A page you fetched to read is not a query and gets no row." in text
