@@ -279,6 +279,14 @@ loss on the skill's first rule. A kind with a proven loss now stops the
 edit, and this draft was not shipped. Three further rounds did not repair
 it, which is the point where the recorder says to stop.
 
+`--pairs` makes this check when each task names the rules it broke. Every
+rule is tested at the full 5%. In random draws of 120 documents that
+stopped the four drafts that hurt line length 82 to 100% of the time, and an
+unchanged skill at most 5.5%. Dividing the 5% between the five rules
+stopped two of the four about half the time. The cost is a useful edit
+stopped now and then: edit 3 below hurt body lines on its last 200 commits
+while the total rose from 76 to 130. A person can overrule the stop.
+
 **A fixed starting version: workable, not shown to be needed.** On 200
 commits that had judged nothing, all four versions of the agent ran:
 
@@ -322,7 +330,7 @@ model, about $6.
 | Cap the size of an edit | The paper caps its edits and does not test the cap. [SkillOpt][opt] does, by number of edits: 1.8 to 4.0 points better than no cap. Its two tables give the same capped setting 61.3 and 56.5 on one benchmark, a gap larger than that gain |
 | Count a broken task more than a fixed one | SAGE gives no value for the penalty, and most breaks measured here were noise |
 | Guarantee that no kind of task gets worse | TAME's bound needs far more tasks than a skill has: at 100 per kind its certified rule accepted 1 edit in 18,000 runs. A kind that shows a loss stops an edit, and a kind that might have lost does not |
-| Adopt edits with no person involved | The trial ran that way, and every adopted total held up on new tasks. Its rule had no check per kind and would have shipped the draft that broke line length. The check also never asks whether a message is true |
+| Adopt edits with no person involved | The trial ran that way, and every adopted total held up on new tasks. Its rule had no check per kind and would have shipped the draft that broke line length. That check now exists and has not been tried in a run without a person. The script also never asks whether a message is true |
 | Reuse one task set and raise the bar, as REUSE does | The editor may learn only yes or no, and the script here names the broken tasks. At 120 tasks and the disagreement measured above, a 13-point gain is found 66% of the time on new tasks. With REUSE's bar, spending its whole error budget on the test where the paper spends half, that is 42% for the first edit and 17% for a second after one was kept. At 480 it is 98% and 91%, so it suits a skill with a large sealed set |
 | Stop a comparison early, as PACE does | For a 20-point gain it needed 57 tasks on average where the fixed test used 120, and found it about as often. The 120-commit gain here would not have reached its bar (3.7 of 20). Worth another look for skills whose tasks are written by hand |
 | Contrast passing runs with failing ones | The paper suggests it to the editor and does not measure what it adds. The run log here holds no failing runs |
@@ -340,7 +348,7 @@ model, about $6.
 - The memory keeps 100 outcomes per skill. A task from before that can
   judge again.
 - Three edits is the paper's number of rounds and was not tuned here.
-- The counts per kind are made by hand. `--pairs` sees only the total.
+- `--pairs` can judge a rule only when the tasks name what they broke.
 - The trials cover two files and one small model. Neither says how the rules
   do on a skill whose result a script cannot check.
 - The gain in `commit-agent` holds for one repository and a check of format

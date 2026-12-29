@@ -467,12 +467,20 @@ stronger result: with four drafts, seven gained and none lost.
 Report an unproven one too, and keep the current text. The
 script then knows those tasks are used.
 
-Where the tasks fall into kinds, such as the separate rules a
-document must meet, count fixed and broken for each kind as
-well. A kind that shows a loss by the same test stops the edit,
-whatever the total says: five broken and none fixed, or nine
-broken and two fixed. One draft of a formatting skill gained in
-total and broke the line length in 45 documents.
+Where a task checks several rules, name the ones it broke. The
+lists are empty when it passed, and every task has both:
+
+```json
+[{"task": "a", "before": false, "after": false, "seen": false,
+  "failed_before": ["sentence"], "failed_after": ["wrap"]}]
+```
+
+The script prints fixed and broken for each rule. A kind that
+got worse stops the edit, whatever the total says: five broken
+and none fixed, or nine broken and two fixed. One draft of a
+formatting skill gained in total and broke the line length in 45
+documents. When the gain looks worth the damage, show the person
+both counts and let them decide.
 
 After every three adopted edits, compare the current skill with
 the version from before the first one, on 60 or more tasks that

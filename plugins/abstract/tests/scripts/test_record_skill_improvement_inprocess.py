@@ -551,3 +551,64 @@ def test_drafts_below_one_are_refused(tmp_path: Path, claude_home: Path) -> None
         main([str(skill_file), "--summary", "x", "--pairs", pairs, "--drafts", "0"])
 
     assert skill_file.read_text() == before
+
+
+def _kinds(name: str, before: list[str], after: list[str], seen: bool = False) -> dict:
+    row = _task(name, not before, not after, seen)
+    return {**row, "failed_before": before, "failed_after": after}
+
+
+def test_a_kind_that_got_worse_stops_an_edit_whose_total_rose(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Twelve tasks fixed, but five that failed anyway now also break ``wrap``."""
+    skill_file = _skill_file(tmp_path)
+    rows = [_kinds(f"fixed-{n}", ["sentence"], []) for n in range(12)]
+    rows += [_kinds(f"w-{n}", ["text"], ["text", "wrap"]) for n in range(5)]
+
+    code = _record_pairs(tmp_path, skill_file, rows)
+
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "12 gained and 0 lost of 17 unseen tasks, wrap got worse" in out
+    assert "sentence: 12 fixed and 0 broken" in out
+    assert "wrap: 0 fixed and 5 broken, worse" in out
+    assert "not adopted" in out
+    assert SkillVersionManager(skill_file).current_version == "1.0.0"
+    memory = ImprovementMemory(claude_home / "skills" / "improvement_memory.json")
+    assert memory.get_effective_strategies(SKILL) == []
+
+
+def test_kinds_are_counted_on_unseen_tasks_only(
+    tmp_path: Path, claude_home: Path
+) -> None:
+    rows = [_kinds(f"fixed-{n}", ["sentence"], []) for n in range(5)]
+    rows += [_kinds(f"s-{n}", ["text"], ["text", "wrap"], seen=True) for n in range(9)]
+
+    assert _record_pairs(tmp_path, _skill_file(tmp_path), rows) == 0
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ([{**_task("a", True, True), "failed_before": []}], "failed_after"),
+        ([_kinds("a", ["x"], []), _task("b", False, True)], "every task or none"),
+        ([{**_kinds("a", ["x"], []), "before": True}], "does not match"),
+        ([{**_kinds("a", ["x"], []), "failed_before": "x"}], "list of names"),
+    ],
+)
+def test_kinds_that_contradict_the_results_are_refused(
+    tmp_path: Path,
+    claude_home: Path,
+    capsys: pytest.CaptureFixture[str],
+    rows: list[dict],
+    message: str,
+) -> None:
+    skill_file = _skill_file(tmp_path)
+    before = skill_file.read_text()
+
+    with pytest.raises(SystemExit):
+        _record_pairs(tmp_path, skill_file, rows)
+
+    assert message in capsys.readouterr().err
+    assert skill_file.read_text() == before

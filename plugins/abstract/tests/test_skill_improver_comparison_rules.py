@@ -20,7 +20,7 @@ AGENT = Path(__file__).resolve().parents[1] / "agents" / "skill-improver.md"
         "--drafts 4",
         "Keep that same starting version each time",
         "Ship the text exactly as it was compared",
-        "A kind that shows a loss by the same test stops the edit",
+        "A kind that got worse stops the edit",
     ],
 )
 def test_comparison_step_states_the_rule(rule: str) -> None:

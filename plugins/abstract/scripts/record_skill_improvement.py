@@ -22,6 +22,10 @@ edits is partly lucky on the tasks that picked it (ADR-0042). When several
 drafts ran on the same tasks, give the results of the best with
 ``--drafts N``, and it needs a stronger result to count as a gain.
 
+A task can also name the rules it broke, as ``failed_before`` and
+``failed_after`` lists (empty when it passed). Each rule is then judged on
+its own, and one that got worse stops the edit even when the total rose.
+
 An edit that shows a loss is remembered and not adopted: no version, no
 window, exit code 1.
 
@@ -35,7 +39,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 _PLUGIN = Path(__file__).resolve().parent.parent
 for _path in (_PLUGIN / "src", _PLUGIN / "hooks"):
@@ -64,11 +68,54 @@ class Pairs(NamedTuple):
     before_passes: int
     spent: int
     drafts: int
+    kinds: dict[str, tuple[int, int]]
 
     @property
     def verdict(self) -> Verdict:
         """What the tasks that changed support."""
+        if self.worse_kinds:
+            return "loss"
         return compare_pairs(len(self.gained), len(self.lost), self.drafts)
+
+    @property
+    def worse_kinds(self) -> list[str]:
+        """Rules broken more often than fixed, beyond luck.
+
+        Each is tested at the full 5%. Dividing it between the rules missed
+        half the drafts that made line length worse (ADR-0042).
+        """
+        return [k for k, (g, b) in self.kinds.items() if compare_pairs(g, b) == "loss"]
+
+
+def _check_kinds(rows: list[dict[str, Any]]) -> None:
+    """ValueError unless the broken rules agree with each task's results."""
+    keys = ("failed_before", "failed_after")
+    if not any(k in row for row in rows for k in keys):
+        return
+    for row in rows:
+        if not any(k in row for k in keys):
+            raise ValueError("name the broken rules for every task or none")
+        for key, result in zip(keys, ("before", "after")):
+            names = row.get(key)
+            if not isinstance(names, list) or not all(
+                isinstance(n, str) for n in names
+            ):
+                raise ValueError(f"{key} must be a list of names: {row}")
+            if row[result] is bool(names):
+                raise ValueError(f"{key} does not match {result}: {row}")
+
+
+def _count_kinds(rows: list[dict[str, Any]]) -> dict[str, tuple[int, int]]:
+    """Tasks where each rule was fixed and where it was broken."""
+    before = [set(row.get("failed_before", ())) for row in rows]
+    after = [set(row.get("failed_after", ())) for row in rows]
+    return {
+        kind: (
+            sum(kind in b and kind not in a for b, a in zip(before, after)),
+            sum(kind in a and kind not in b for b, a in zip(before, after)),
+        )
+        for kind in sorted(set().union(*before, *after))
+    }
 
 
 def load_pairs(path: Path, spent: set[str], drafts: int = 1) -> Pairs:
@@ -96,6 +143,7 @@ def load_pairs(path: Path, spent: set[str], drafts: int = 1) -> Pairs:
     names = [row["task"] for row in rows]
     if len(set(names)) != len(names):
         raise ValueError("a task is listed twice: repeats are not separate evidence")
+    _check_kinds(rows)
     unseen = [row for row in rows if not row["seen"] and row["task"] not in spent]
     if not unseen:
         raise ValueError(
@@ -109,6 +157,7 @@ def load_pairs(path: Path, spent: set[str], drafts: int = 1) -> Pairs:
         before_passes=sum(r["before"] for r in unseen),
         spent=sum(row["task"] in spent for row in rows),
         drafts=drafts,
+        kinds=_count_kinds(unseen),
     )
 
 
@@ -142,6 +191,8 @@ def record_pairs(skill_ref: str, version: str, summary: str, pairs: Pairs) -> No
     total = len(pairs.tasks)
     best = f"best of {pairs.drafts} drafts, " if pairs.drafts > 1 else ""
     evidence = f"{best}{gained} gained and {lost} lost of {total} unseen tasks"
+    if pairs.worse_kinds:
+        evidence += f", {' and '.join(pairs.worse_kinds)} got worse"
     ImprovementMemory(_memory_file()).record_improvement_outcome(
         skill_ref,
         ImprovementOutcome(
@@ -155,6 +206,9 @@ def record_pairs(skill_ref: str, version: str, summary: str, pairs: Pairs) -> No
         ),
     )
     print(f"{skill_ref}: paired comparison {pairs.verdict}: {evidence}")
+    for kind, (fixed, broken) in pairs.kinds.items():
+        worse = ", worse" if kind in pairs.worse_kinds else ""
+        print(f"  {kind}: {fixed} fixed and {broken} broken{worse}")
     if pairs.spent:
         print(
             f"{skill_ref}: {pairs.spent} tasks already judged this skill and "

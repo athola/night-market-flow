@@ -79,6 +79,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   kind of task worse (ADR-0042).
 - **abstract**: `record_skill_improvement.py --drafts N` judges the best of
   several drafts run on the same tasks, with a stricter bar.
+- **abstract**: `--pairs` judges each rule on its own when the tasks list
+  the rules they broke. One that got worse stops the edit even when the
+  total rose.
 - **abstract**: the `skill-authoring` examples warn that a fixed path in a
   template can override the path a task asks for.
 - **abstract**: a skill edit is promoted only when its runs show a gain, and
