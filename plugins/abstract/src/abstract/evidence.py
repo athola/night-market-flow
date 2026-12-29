@@ -6,8 +6,8 @@ difference the runs cannot support is ``unproven``: a third answer, because
 "no gain shown" is not "it got worse".
 
 ``ALPHA`` holds for one edit judged on tasks that did not help choose it.
-Trying several edits on the same tasks and testing the best breaks that
-(ADR-0042).
+Testing the best of several edits on the same tasks needs ``drafts``, which
+divides it between them (ADR-0042).
 
 Standard library only: the hooks run under the operator's bare python3.
 """
@@ -71,13 +71,19 @@ def gain_is_possible(before_passes: int, before_runs: int, after_runs: int) -> b
     return compare_runs(before_passes, before_runs, after_runs, after_runs) == "gain"
 
 
-def compare_pairs(gained: int, lost: int) -> Verdict:
+def compare_pairs(gained: int, lost: int, drafts: int = 1) -> Verdict:
     """Verdict on tasks run once with each version (exact sign test).
 
     ``gained`` tasks passed only after the change and ``lost`` only before
     it. A task with the same result both times says nothing about which
     version is better. Fewer than five differing tasks prove nothing.
+
+    ``drafts`` is how many edits ran on these tasks when this one is the best
+    of them. The best of several is partly lucky, so a gain needs a
+    proportionally smaller chance.
     """
+    if drafts < 1:
+        raise ValueError(f"{drafts} drafts: a comparison has at least one draft")
     differing = gained + lost
     _check(gained, differing)
 
@@ -85,7 +91,7 @@ def compare_pairs(gained: int, lost: int) -> Verdict:
         ways = sum(comb(differing, k) for k in range(wins, differing + 1))
         return float(ways / 2**differing)
 
-    if chance(gained) <= ALPHA:
+    if chance(gained) <= ALPHA / drafts:
         return "gain"
     if chance(lost) <= ALPHA:
         return "loss"

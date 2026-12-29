@@ -245,11 +245,13 @@ def test_body_asks_for_why_and_leaves_what_to_the_diff(path: Path) -> None:
 def test_agent_aims_below_the_length_limits() -> None:
     """The small model overshoots a bare limit, so the agent gives a target.
 
-    On 200 past commits 43 messages met the agent's format and length
-    rules with the bare limits and 104 with these lines (ADR-0042).
+    On 200 past commits 17 messages met the agent's format and length
+    rules with the bare limits and 130 with these lines (ADR-0042).
     """
     agent = (PLUGIN_ROOT / "agents" / "commit-agent.md").read_text(encoding="utf-8")
     assert re.search(r"^model: haiku$", agent, re.MULTILINE)
     rules = " ".join(agent.split())
     assert "≤50 chars with the type and scope included). Aim for 40" in rules
+    assert "at most four short words after the colon" in rules
     assert "press Enter after about ten words" in rules
+    assert "Measure line lengths instead of judging by eye" in rules

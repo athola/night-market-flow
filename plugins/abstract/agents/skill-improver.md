@@ -450,29 +450,36 @@ and hand the agent the diff as text. An agent that can run git
 there can read the original answer.
 
 Once a comparison has its verdict, its tasks are free to learn
-from, and each one you use becomes `seen`. Collect the failures
-of every comparison so far, including tasks that earlier edits
-broke. Run each again and keep the failures that repeat, since
-one that passes the second time teaches nothing. Write the next
-draft from all of those and not only from the latest.
+from, and each one you use becomes `seen`. Write the next draft
+from the failures of every comparison so far, including tasks
+that earlier edits broke, and not only from the latest.
 
-Several drafts can also be compared on the new tasks. Do not
-adopt the one that scores best there: it is partly lucky. Fix
-the split first, run every draft on all the new tasks, and take
-gained minus lost on each half. When one draft leads both halves
-outright, give its results on all the tasks to `--pairs`. When
-the halves disagree or tie, adopt none. The script then never
-sees these tasks, so mark them `seen` yourself from then on.
+Several drafts can run on the same new tasks. Take the one with
+the most gained minus lost, and give its results to `--pairs`
+with the number of drafts:
+
+```bash
+  --pairs results.json --drafts 4
+```
+
+The best of several is partly lucky, so the script asks for a
+stronger result: with four drafts, seven gained and none lost.
+Report an unproven one too, and keep the current text. The
+script then knows those tasks are used.
+
+Where the tasks fall into kinds, such as the separate rules a
+document must meet, count fixed and broken for each kind as
+well. A kind that shows a loss by the same test stops the edit,
+whatever the total says: five broken and none fixed, or nine
+broken and two fixed. One draft of a formatting skill gained in
+total and broke the line length in 45 documents.
 
 After every three adopted edits, compare the current skill with
 the version from before the first one, on 60 or more tasks that
 never judged it. Keep that same starting version each time:
-against a newer one, small losses add up unseen. Where the tasks
-fall into kinds, such as the separate rules a message must meet,
-count fixed and broken for each kind too. A better total can
-hide one kind getting worse. Report the counts to the user,
-leave them out of the recorder, and mark those tasks `seen`
-from then on.
+against a newer one, small losses add up unseen. Count each kind
+here too. Report the counts to the user, leave them out of the
+recorder, and mark those tasks `seen` from then on.
 
 On a loss the script exits 1, keeps the result in memory and
 adds no version. Restore the previous SKILL.md, skip steps D

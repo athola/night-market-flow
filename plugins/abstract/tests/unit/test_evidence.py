@@ -125,3 +125,19 @@ def test_the_guide_table_matches_the_paired_test() -> None:
     for lost, gained in rows:
         assert compare_pairs(gained, lost) == "gain"
         assert compare_pairs(gained - 1, lost) == "unproven"
+
+
+def test_the_best_of_several_drafts_needs_a_stronger_result() -> None:
+    """Four drafts share the 5% that one edit gets."""
+    assert compare_pairs(7, 1) == "gain"
+    assert compare_pairs(7, 1, drafts=4) == "unproven"
+    assert compare_pairs(7, 0, drafts=4) == "gain"
+
+
+def test_several_drafts_do_not_hide_a_loss() -> None:
+    assert compare_pairs(1, 7, drafts=4) == "loss"
+
+
+def test_a_comparison_has_at_least_one_draft() -> None:
+    with pytest.raises(ValueError, match="draft"):
+        compare_pairs(5, 0, drafts=0)

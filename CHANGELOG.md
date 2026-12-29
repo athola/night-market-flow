@@ -65,17 +65,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **sanctum**: `commit-agent` aims for a 40-character subject and breaks
-  body lines after about ten words. On 200 past commits the share of
-  messages meeting its own format and length rules rose from 22% to 52%.
+- **sanctum**: `commit-agent` gives a word limit for the subject, examples
+  that are too long, and a command that prints overlong lines. On 200 past
+  commits the share of messages meeting its own format and length rules
+  rose from 9% to 65%.
 - **abstract**: `subagent-testing` and `skill-authoring` judge a skill by the
   scenarios it fixed and broke. They accepted any 50% improvement, which one
   lucky run in five could produce.
 - **abstract**: `skill-improver` checks every third edit against one fixed
   starting version and counts each kind of task. It finds out which model
   runs a skill before judging it, reruns broken tasks before calling them
-  damage, drafts from past failures that repeat, and can choose between
-  several drafts (ADR-0042).
+  damage, drafts from all past failures, and stops an edit that makes one
+  kind of task worse (ADR-0042).
+- **abstract**: `record_skill_improvement.py --drafts N` judges the best of
+  several drafts run on the same tasks, with a stricter bar.
 - **abstract**: the `skill-authoring` examples warn that a fixed path in a
   template can override the path a task asks for.
 - **abstract**: a skill edit is promoted only when its runs show a gain, and

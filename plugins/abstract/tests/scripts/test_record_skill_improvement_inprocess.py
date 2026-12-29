@@ -522,3 +522,32 @@ def test_main_says_when_edits_keep_showing_no_gain(
         outputs.append(capsys.readouterr().out)
 
     assert ["3 edits in a row" in out for out in outputs] == [False, False, True]
+
+
+def test_drafts_raise_the_bar_and_the_tasks_are_still_spent(
+    tmp_path: Path, claude_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The best of four with 7 gained and 1 lost is unproven, and is recorded."""
+    skill_file = _skill_file(tmp_path)
+    rows = [_task(f"t-{n}", False, True) for n in range(7)] + [_task("b", True, False)]
+    args = [str(skill_file), "--summary", "x"]
+    args += ["--pairs", str(_pairs_file(tmp_path, rows)), "--drafts", "4"]
+
+    assert main(args) == 0
+
+    assert "paired comparison unproven: best of 4 drafts, 7 gained and 1 lost" in (
+        capsys.readouterr().out
+    )
+    memory = ImprovementMemory(claude_home / "skills" / "improvement_memory.json")
+    assert memory.spent_tasks(SKILL) == {r["task"] for r in rows}
+
+
+def test_drafts_below_one_are_refused(tmp_path: Path, claude_home: Path) -> None:
+    skill_file = _skill_file(tmp_path)
+    before = skill_file.read_text()
+    pairs = str(_pairs_file(tmp_path, [_task("t", False, True)]))
+
+    with pytest.raises(SystemExit):
+        main([str(skill_file), "--summary", "x", "--pairs", pairs, "--drafts", "0"])
+
+    assert skill_file.read_text() == before

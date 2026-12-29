@@ -16,10 +16,10 @@ AGENT = Path(__file__).resolve().parents[1] / "agents" / "skill-improver.md"
         "Run both versions on those again before treating one as damage",
         "Find out what loads the skill before judging it",
         "name each task by its full commit hash",
-        "keep the failures that repeat",
-        "When the halves disagree or tie, adopt none",
+        "Write the next draft from the failures of every comparison so far",
+        "--drafts 4",
         "Keep that same starting version each time",
-        "count fixed and broken for each kind too",
+        "A kind that shows a loss by the same test stops the edit",
     ],
 )
 def test_comparison_step_states_the_rule(rule: str) -> None:

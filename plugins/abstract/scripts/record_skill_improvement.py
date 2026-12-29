@@ -18,7 +18,9 @@ skill and once with the new one::
 ``seen`` marks a task the edit was written from. Those are left out of the
 verdict, because an edit can fit them without helping anywhere else. So is
 a task that judged an earlier edit of the same skill: the best of several
-edits is partly lucky on the tasks that picked it (ADR-0042).
+edits is partly lucky on the tasks that picked it (ADR-0042). When several
+drafts ran on the same tasks, give the results of the best with
+``--drafts N``, and it needs a stronger result to count as a gain.
 
 An edit that shows a loss is remembered and not adopted: no version, no
 window, exit code 1.
@@ -61,18 +63,22 @@ class Pairs(NamedTuple):
     lost: list[str]
     before_passes: int
     spent: int
+    drafts: int
 
     @property
     def verdict(self) -> Verdict:
         """What the tasks that changed support."""
-        return compare_pairs(len(self.gained), len(self.lost))
+        return compare_pairs(len(self.gained), len(self.lost), self.drafts)
 
 
-def load_pairs(path: Path, spent: set[str]) -> Pairs:
+def load_pairs(path: Path, spent: set[str], drafts: int = 1) -> Pairs:
     """Read a paired comparison; ValueError when it is not one.
 
     ``spent`` names the tasks that already judged an edit of this skill.
+    ``drafts`` counts the edits that ran on these tasks.
     """
+    if drafts < 1:
+        raise ValueError("--drafts must be 1 or more")
     rows = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(rows, list):
         raise ValueError("expected a JSON list of tasks")
@@ -102,6 +108,7 @@ def load_pairs(path: Path, spent: set[str]) -> Pairs:
         lost=[r["task"] for r in unseen if r["before"] and not r["after"]],
         before_passes=sum(r["before"] for r in unseen),
         spent=sum(row["task"] in spent for row in rows),
+        drafts=drafts,
     )
 
 
@@ -133,7 +140,8 @@ def record_pairs(skill_ref: str, version: str, summary: str, pairs: Pairs) -> No
     """Store the comparison as an improvement outcome and print it."""
     gained, lost = len(pairs.gained), len(pairs.lost)
     total = len(pairs.tasks)
-    evidence = f"{gained} gained and {lost} lost of {total} unseen tasks"
+    best = f"best of {pairs.drafts} drafts, " if pairs.drafts > 1 else ""
+    evidence = f"{best}{gained} gained and {lost} lost of {total} unseen tasks"
     ImprovementMemory(_memory_file()).record_improvement_outcome(
         skill_ref,
         ImprovementOutcome(
@@ -203,6 +211,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--pairs", type=Path, help="JSON results of the same tasks with both versions"
     )
+    parser.add_argument(
+        "--drafts",
+        type=int,
+        default=1,
+        help="how many drafts ran on the --pairs tasks, when this is the best",
+    )
     args = parser.parse_args(argv)
 
     skill_ref = skill_ref_for(args.skill_file)
@@ -213,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     pairs = None
     if args.pairs is not None:
         try:
-            pairs = load_pairs(args.pairs, _spent_tasks(skill_ref))
+            pairs = load_pairs(args.pairs, _spent_tasks(skill_ref), args.drafts)
         except (OSError, ValueError) as e:
             parser.error(f"{args.pairs}: {e}")
 

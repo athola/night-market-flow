@@ -1,7 +1,7 @@
 # ADR-0042: A Task Judges a Skill Once
 
 **Date**: 2026-12-27
-**Status**: Accepted
+**Status**: Accepted, revised 2026-12-28 after the trials below
 **Deciders**: Night Market Flow maintainers
 **Related**: ADR-0041 (improvements need evidence),
 `plugins/abstract/scripts/record_skill_improvement.py`,
@@ -209,7 +209,7 @@ All were read in full. The first two disagree with Hu and Tang.
   one fix uncovers the next problem. On the two of those tested further,
   the gain was gone once both sides saw the same past feedback. Ten runs
   per setting, and that last check used one pair of models.
-  `skill-improver` now drafts from every repeated failure collected so far,
+  `skill-improver` now drafts from the failures of every comparison so far,
   and does not say which version to start from.
 
 [breadth]: https://arxiv.org/abs/2612.11786
@@ -221,24 +221,89 @@ All were read in full. The first two disagree with Hu and Tang.
 [gepa]: https://arxiv.org/abs/2610.36774
 [ssb]: https://arxiv.org/abs/2603.15401
 
-## Several drafts on one set of tasks
+## The untested steps, tried
 
-The two-halves rule fits the paired test: when both halves pick the same
-draft, test it on all the tasks. Simulated with the noise measured above,
-from a 50% pass rate:
+An earlier version of this record added three steps to `skill-improver` on
+paper and simulation alone: choosing between several drafts, drafting from
+failures that repeat, and checking against one fixed starting version. They
+were then run on real files. The plan, its amendments and every rule were
+written down before the tasks they applied to were run.
 
-| Tasks | Case | Best draft, same tasks | Pick on half, test on half | Both halves agree |
-|-------|------|------|------|------|
-| 60 | 8 drafts, none better (false gains) | 9.7% | 1.3% | 2.2% |
-| 120 | 8 drafts, none better (false gains) | 10.5% | 1.2% | 2.4% |
-| 60 | 1 of 4 is 20 points better (found) | 60% | 25% | 51% |
-| 120 | 1 of 4 is 20 points better (found) | 92% | 60% | 89% |
-| 120 | 2 of 4 are better (found) | 96% | 56% | 53% |
+- `leyline:markdown-formatting`, a skill six others use. Sections of this
+  repository's documents had their formatting removed, and a small model
+  put it back. A script checked line length, blank lines, unchanged text,
+  unchanged code and tables, and sentences split for no reason. Two larger
+  models passed all 12 pilot documents, so they had nothing to gain.
+- `sanctum:commit-agent`, on past commits as above. It is an agent file,
+  and the only text here with an adopted edit and a pinned small model.
 
-False gains stayed under 3% in every case tried, including pools with
-harmful drafts. The last row is its weak spot: two good drafts split the
-vote. `skill-improver` now describes the rule. It has not been used on a
-real skill.
+**Choosing between drafts: the rule was replaced.** The two-halves rule
+adopted a draft only when it led on both halves of the tasks. On the skill
+it chose well: the draft passed 121 of 226 documents that had no part in
+the choice, against 85 before. On the agent all four drafts were gains and
+it adopted none. Drafts written from the same failures are often all good,
+and then they split the vote. The simulation behind the rule had assumed
+one good draft in four.
+
+The new rule takes the draft with the best total and divides the 5% by the
+number of drafts. Random draws of 120 tasks from the real results:
+
+| Rule | Adopts one of four reruns of the unchanged skill | Adopts a real draft, skill | Adopts a real draft, agent |
+|------|------|------|------|
+| Best draft at the plain 5% | 14.0% | 99.6% | 99.9% |
+| Both halves agree | 2.6% | 47.5% | 33.2% |
+| Pick on half, test on half | 1.6% | 66.0% | 61.4% |
+| Best draft, 5% divided by drafts | 3.9% | 95.5% | 97.5% |
+
+When only one draft in four is real, both halves agree does slightly
+better: 97.7% against 94.5% for a strong draft, 41.7% against 22.9% for a
+weak one. The new rule was chosen after seeing this data and then used on
+new tasks. It adopted two edits to the agent in two rounds and none to the
+skill in three. `--drafts` applies it, and a comparison that adopts nothing
+is now recorded too.
+
+The luck it guards against is visible. The agent's best draft fixed 49 and
+broke 14 on the commits that ranked it first. On the next 200 it fixed 40
+and broke 30.
+
+**Drafting from failures that repeat: dropped.** Two drafts from repeating
+failures were ahead of two from other failures on 54 commits and behind on
+42 (p = 0.26). On the skill 64 of 65 failures repeated, so there was
+nothing to filter. How much results vary depends on the file: about 7% of
+the skill's flipped between two runs, against 36% for `commit-messages`.
+
+**Counting each kind: kept, and made stricter.** The skill's best draft
+gained on every set of documents. It also fixed the line length in 13
+documents and broke it in 45, then 1 and 14 on the last 79. The total hid a
+loss on the skill's first rule. A kind with a proven loss now stops the
+edit, and this draft was not shipped. Three further rounds did not repair
+it, which is the point where the recorder says to stop.
+
+**A fixed starting version: workable, not shown to be needed.** On 200
+commits that had judged nothing, all four versions of the agent ran:
+
+| Version | Passed | Against the start: fixed, broken |
+|---------|--------|----------------------------------|
+| Bare limits (start) | 17 | |
+| Aim for 40 characters (edit 1, shipped earlier) | 66 | 56, 7 |
+| Edit 2 | 76 | 67, 8 |
+| Edit 3, shipped | 130 | 116, 3 |
+
+No kind lost against the start. One thing showed only here: edit 3 broke
+line length 29 times and fixed it 9 against edit 2, where the round that
+adopted it had seen 18 and 15.
+
+**The request changes the pass rate.** The first trial of edit 1 asked for
+the contents of a file, and 104 of 200 messages passed. This one asked for
+the message, and 66 did. The gain held under both. Edit 3 was also compared
+with edit 1 under the first wording: 69 of 100 against 54, with 29 fixed
+and 14 broken.
+
+**Checking the check first paid for itself.** Reading what the script
+matched on used tasks found two faults in it before any deciding run.
+
+About 9,200 model runs cost about $8, and the drafts, written by a larger
+model, about $6.
 
 ## Considered and not built
 
@@ -246,10 +311,11 @@ real skill.
 |------|---------|
 | Keep the best edit on any positive gain | The rule ADR-0041 replaced. |
 | Tighten the threshold with each try | Dividing 5% by the number of tries so far let up to 9% through. A bar strict enough for eight tries found a rise from 50% to 90% in 8% of trials with 12 tasks |
-| Always generate eight edits per round | [Hu and Tang][curse] split 256 evaluations a round into 1 to 16 edits and found no difference beyond the spread between runs. Choosing on one half and confirming on the other ended 1.6 points below keeping any gain (p = 0.19). The one real screen here separated nothing. Several drafts are allowed under the two-halves rule and not required |
+| Always generate eight edits per round | [Hu and Tang][curse] split 256 evaluations a round into 1 to 16 edits and found no difference beyond the spread between runs. Choosing on one half and confirming on the other ended 1.6 points below keeping any gain (p = 0.19). Four were useful here because all four came from the same known failures. Several drafts are allowed and not required |
 | Cap the size of an edit | The paper caps its edits and does not test the cap. [SkillOpt][opt] does, by number of edits: 1.8 to 4.0 points better than no cap. Its two tables give the same capped setting 61.3 and 56.5 on one benchmark, a gap larger than that gain |
 | Count a broken task more than a fixed one | SAGE gives no value for the penalty, and most breaks measured here were noise |
-| Block an edit when any one kind of task gets worse | TAME's bound needs far more tasks than a skill has: at 100 per kind its certified rule accepted 1 edit in 18,000 runs. The counts are reported and a person decides |
+| Guarantee that no kind of task gets worse | TAME's bound needs far more tasks than a skill has: at 100 per kind its certified rule accepted 1 edit in 18,000 runs. A kind that shows a loss stops an edit, and a kind that might have lost does not |
+| Adopt edits with no person involved | The trial ran that way, and every adopted total held up on new tasks. Its rule had no check per kind and would have shipped the draft that broke line length. The check also never asks whether a message is true |
 | Reuse one task set and raise the bar, as REUSE does | The editor may learn only yes or no, and the script here names the broken tasks. At 120 tasks and the disagreement measured above, a 13-point gain is found 66% of the time on new tasks. With REUSE's bar, spending its whole error budget on the test where the paper spends half, that is 42% for the first edit and 17% for a second after one was kept. At 480 it is 98% and 91%, so it suits a skill with a large sealed set |
 | Stop a comparison early, as PACE does | For a 20-point gain it needed 57 tasks on average where the fixed test used 120, and found it about as often. The 120-commit gain here would not have reached its bar (3.7 of 20). Worth another look for skills whose tasks are written by hand |
 | Contrast passing runs with failing ones | The paper suggests it to the editor and does not measure what it adds. The run log here holds no failing runs |
@@ -267,10 +333,10 @@ real skill.
 - The memory keeps 100 outcomes per skill. A task from before that can
   judge again.
 - Three edits is the paper's number of rounds and was not tuned here.
-- When two halves pick different drafts, no `--pairs` record exists and the
-  script never learns that those tasks were used.
-- The two-halves rule, the counts per kind, the fixed starting version and
-  drafting from past failures have not been tried on a real skill.
-- The gain in `commit-agent` holds for one small model, one repository and a
-  check of format and length. The agent got the diff as text and had no
-  tools. Whether the messages are true was not checked.
+- The counts per kind are made by hand. `--pairs` sees only the total.
+- The trials cover two files and one small model. Neither says how the rules
+  do on a skill whose result a script cannot check.
+- The gain in `commit-agent` holds for one repository and a check of format
+  and length. The agent got the diff as text and had no tools, so the
+  command it is told to check its lines with never ran. Whether the messages
+  are true was not checked.
