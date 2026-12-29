@@ -114,6 +114,11 @@ files were lost when the machine restarted, so whether it finished is
 unknown. The second start used the same commits and is the only one whose
 results were seen.
 
+These trials ran the agent without its tools, which is not how it is
+deployed. With them it broke no format rule on 44 other commits, against 10
+without them. The comparison above holds for the two texts and says nothing
+about the failure rate in use (ADR-0044).
+
 Three lessons came out of the earlier rows:
 
 - **The check can be wrong.** The third row first read as a gain. The check

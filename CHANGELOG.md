@@ -69,6 +69,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keeps arXiv's 15 seconds between downloads, and says why a paper could
   not be read. A hook gives a session the command when a prompt names a
   paper (ADR-0043).
+- **tome**: `python -m tome.channels.fetch code`, `hn` and `canary` run the
+  control and the search, and print the record an agent has to return. A
+  GitHub 403 for too many requests is reported as a rate limit. A Hacker
+  News finding links its discussion as well as its article.
+- **egregore**: `budget.py status` prints the budget and cooldown status.
+- **abstract**: `validate_plugin.py` rejects an agent with an unknown
+  `memory` scope, and warns when an agent or skill allows `Bash(*)`.
 
 ### Changed
 
@@ -77,8 +84,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   WebFetch, which summarizes and cannot retry.
 - **sanctum**: `commit-agent` gives a word limit for the subject, examples
   that are too long, and a command that prints overlong lines. On 200 past
-  commits the share of messages meeting its own format and length rules
-  rose from 9% to 65%.
+  commits, tried without its tools, the share of messages meeting its own
+  format and length rules rose from 9% to 65%. With its tools it met them on
+  44 of 44 others (ADR-0044).
 - **leyline**: `markdown-formatting` starts each sentence on its own line and
   no longer asks for a long sentence to be broken at a sentence boundary. On
   300 sections a small model met every rule in 214, up from 151. It exceeds
@@ -141,6 +149,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Ten agents that pin the small model were run against scripted checks for
+  the first time, and eight gave wrong answers (ADR-0044).
+  - **tome**: `code-searcher` and `discourse-scanner` could not run the code
+    they were told to import. `web-searcher` was told to run queries it
+    could not see.
+  - **egregore**: `sentinel` reported expired cooldowns as active.
+  - **sanctum**: `git-workspace-agent` could swap ahead and behind.
+  - **conserve**: `context-optimizer` counts files with a command.
+- **sanctum**: `commit-agent` no longer ends its messages with a line that
+  credits an AI. It did so in 44 of 44 runs.
+- **parseltongue**, **scry**: the `python-linter` line-length example shows a
+  fix, and `media-recorder` says how to type a double quote.
 - **gauntlet**: the test that forbids walking excluded directories passed on
   the walk it forbids. It now watches directory opens with an audit hook.
 - **minister**: a data-location test failed when run alone, because it
