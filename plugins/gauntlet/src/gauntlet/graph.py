@@ -176,6 +176,43 @@ def _parent(qualified_name: str) -> str | None:
     return f"{path}::{owner}" if dot else None
 
 
+_SELF_NAMES = frozenset({"self", "cls", "this", "Self", "static"})
+
+# Languages where a method calls a sibling without naming a receiver.
+_IMPLICIT_RECEIVER_SUFFIXES = (
+    *(".java", ".kt", ".swift", ".cs", ".scala", ".rb"),
+    *(".cpp", ".cc", ".hpp", ".h"),
+)
+
+# Languages that define a method away from its class: ``void A::g() {}``
+# beside a header, or a function stored in a Lua table.
+_DETACHED_METHOD_SUFFIXES = (".cpp", ".cc", ".hpp", ".lua")
+
+
+def _own_method(
+    source_qn: str,
+    receiver: str,
+    candidates: list[tuple[str, str]],
+    edge_file: str,
+    classes: set[str],
+) -> tuple[str, Resolution] | None:
+    """Choose a method of the caller's own class, when the call can mean one.
+
+    That is a call on ``self`` or ``this``, or a bare call in a language
+    with an implicit receiver.
+    """
+    implicit = not receiver and edge_file.endswith(_IMPLICIT_RECEIVER_SUFFIXES)
+    if not implicit and receiver not in _SELF_NAMES:
+        return None
+    owner = _parent(source_qn)
+    while owner is not None and owner not in classes:
+        owner = _parent(owner)
+    if owner is None:
+        return None
+    own = [qn for qn, _ in candidates if _parent(qn) == owner]
+    return (own[0], Resolution.EXACT) if own else None
+
+
 def _pick_call_target(
     receiver: str,
     candidates: list[tuple[str, str]],
@@ -195,7 +232,8 @@ def _pick_call_target(
     (a ``name_guess``, since vendored copies share a name), and never
     reaches a class method: a method needs a receiver. ``self.x`` and
     ``cls.x`` reach a class method in the calling file, never a
-    module-level function.
+    module-level function. ``_own_method`` runs first and settles a call
+    to the caller's own class.
     ``mod.x`` reaches a module-level ``x`` in the file imported as ``mod``,
     so ``os.walk`` never matches a ``walk`` defined in the repository. Any
     other receiver is an object whose type is unknown: it can reach a class
@@ -478,13 +516,21 @@ class GraphStore(SqliteGraphBase):
             )
         }
 
+        definitions = [pair for found in by_bare.values() for pair in found]
+        known = {qn for qn, _ in definitions}
+        detached = {
+            _parent(qn)
+            for qn, fp in definitions
+            if fp.endswith(_DETACHED_METHOD_SUFFIXES)
+        }
+        classes |= {owner for owner in detached if owner and owner not in known}
+
         resolved = 0
         with self._conn:
             for edge_id, source_qn, target, edge_file in unresolved:
                 receiver, _, name = target.rpartition(".")
-                pick = _pick_call_target(
-                    receiver, by_bare.get(name, []), edge_file, classes
-                )
+                call = (receiver, by_bare.get(name, []), edge_file, classes)
+                pick = _own_method(source_qn, *call) or _pick_call_target(*call)
                 if pick is None:
                     continue
                 chosen, resolution = pick

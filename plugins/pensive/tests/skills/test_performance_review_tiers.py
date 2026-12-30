@@ -634,7 +634,7 @@ class TestTierEdges:
         """
         GIVEN a .tsx path
         WHEN the Tier 2 grammar is chosen
-        THEN it is "tsx", even though gauntlet maps the suffix to typescript
+        THEN it is "tsx", because the typescript grammar cannot parse JSX
         """
         assert pr_mod._language_for("app/view.tsx") == "tsx"
 

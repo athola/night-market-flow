@@ -80,7 +80,7 @@ def _language_for(file_path: str) -> str | None:
     """Tier 2 grammar name for ``file_path``, or None when unsupported."""
     suffix = Path(file_path).suffix
     if suffix == ".tsx":
-        return "tsx"  # gauntlet maps .tsx to typescript, which cannot parse JSX
+        return "tsx"  # the typescript grammar cannot parse JSX
     if _gt_detect_language is not None:
         language = _gt_detect_language(file_path)
     else:
