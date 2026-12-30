@@ -61,11 +61,13 @@ entry saying why. On Opus 5 and Sonnet 5 the harness already defaults
 raising it.
 
 `fable` is the Frontier tier, not a creative-writing tier. The model
-card describes Claude Fable 5 as Anthropic's most capable widely
-released model, built for long-running agents, at twice the input price
-of Opus 5 and with slower latency. It earns its place on work where an
-agent runs long enough that a wrong turn compounds. Reach for it when
-`opus` has already proven insufficient on the same task, not by default.
+card describes Claude Fable 5.2 as built for demanding reasoning and
+long-horizon agentic work, at twice the input price of Opus 5.5. It
+earns its place on work where an agent runs long enough that a wrong
+turn compounds. Reach for it when `opus` has already proven
+insufficient on the same task, not by default. The models overview
+says the same: use Fable 5.2 when evals on Opus 5.5 at higher effort
+still fall short.
 
 Claude Mythos 5 shares Fable 5's specs but is invitation-only under
 Project Glasswing. It is not exposed as a Claude Code tier and is

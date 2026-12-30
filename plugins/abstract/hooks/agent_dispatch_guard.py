@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse hook: block subagent dispatch that names no agent.
 
-Claude Code resolves a subagent's model in this order, first match wins:
+Claude Code resolves a subagent's model in this order, first match wins
+(2.1.251 onward):
 
 1. the per-invocation ``model`` parameter,
 2. the agent's ``model:`` frontmatter,

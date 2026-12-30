@@ -14,9 +14,10 @@ from dataclasses import dataclass
 # https://platform.claude.com/docs/en/about-claude/pricing
 #
 # Refresh via Skill(night-market-model-and-harness-updates), which reads
-# the model card as a mandatory source. Two entries here were wrong
-# before that sweep: Opus 4.6 carried Opus 4.1's $15/$75 rate, and
-# Haiku 4.5 was priced at $0.80/$4.00 rather than $1/$5.
+# the model card as a mandatory source. Three entries here were wrong
+# before a sweep: Opus 4.6 carried Opus 4.1's $15/$75 rate, Haiku 4.5 was
+# priced at $0.80/$4.00 rather than $1/$5, and Sonnet 5 kept $3/$15 after
+# its $2/$10 launch price became the standard one.
 #
 # Sonnet 5 standard price is $2/$10 (pricing page, checked 2026-10-14);
 # the announced rise to $3/$15 was cancelled.
@@ -48,7 +49,8 @@ PRICING = {
     # on purpose. This table feeds CostTracker.budget_exceeded, and a
     # budget guard must fail toward stopping early. The previous
     # default was Sonnet's $3/$15, so an unrecognized frontier model
-    # burned 3.3x its budget before the guard noticed.
+    # burned 3.3x its budget before the guard noticed. Fable 5 and 5.1
+    # still sell at $10/$50, so the default stays there.
     "default": {"input": 10.0, "output": 50.0},
 }
 

@@ -18,6 +18,7 @@ related_artifacts:
   - .claude/upstream-baseline.json
   - docs/agent-model-matrix.md
   - plugins/phantom/src/phantom/cost.py
+  - plugins/phantom/src/phantom/loop.py
   - .claude/skills/night-market-model-and-harness-updates/SKILL.md
 last_updated: 2026-12-13
 ---
@@ -51,7 +52,10 @@ in 2.1.257, Opus 5.5 in 2.1.280, Sonnet 5.5 in 2.1.284, and Fable 5.2
 (released 2026-11-09) in 2.1.321. Agent frontmatter pins the tier
 alias (`opus`, `sonnet`, `fable`, `haiku`), which moved with them.
 
-## What the card settles that the name does not
+Claude Code's aliases resolve to these on the Anthropic API: `fable`
+and `best` to Fable 5.2, `opus` to Opus 5.5, `sonnet` to Sonnet 5.5 and
+`haiku` to Haiku 5.5. Third-party platforms resolve some aliases to
+older models, and Bedrock's `sonnet` still means Sonnet 4.5.
 
 **Fable is the top tier, not a creative tier.** Claude Fable 5 was
 described as Anthropic's most capable widely released model, built for
@@ -60,9 +64,10 @@ name alone leads to the opposite conclusion, and this repo made exactly
 that error: Fable was first placed as a Creative tier at roughly Sonnet
 cost, then corrected once the card was read.
 
-**Mythos is not available.** Claude Mythos 5 shares Fable 5's specs and
-pricing but is invitation-only under Project Glasswing. It is not a
-Claude Code tier and belongs in no local vocabulary.
+**Haiku 5.5 is priced by prompt length.** It costs $0.10 / $0.50 up to
+100k prompt tokens and $0.50 / $2.50 above, five times more. Any flat
+cost table has to pick one tier. This repo's tables pick the higher one,
+so a budget guard fails toward stopping early.
 
 **Every current model has a 1M context and 128k max output.** Haiku 5.5
 closed the gap Haiku 4.5 left at 200k and 64k. Its price is tiered by
@@ -96,10 +101,10 @@ footnote 3), and the overview page lists no legacy prices.
 
 Legacy Opus generations are $5 / $25, not the $15 / $75 that Opus 4.1
 charged. Copying Opus 4.1's rate onto a newer Opus overstates cost
-threefold, which is the error this repo's cost tracker carried. The
-rate stays in the tracker's table because pricing a past run needs it.
-What retired is the ability to call the model, not the record of what
-it cost.
+threefold, which is the error this repo's cost tracker once carried.
+The rate stays in the tracker's table because pricing a past run needs
+it. What retired is the ability to call the model, not the record of
+what it cost.
 
 Computer use splits by generation. Fable 5.2, Mythos 5.2, and the 5.5
 models accept only the `computer_toolset_20260801` client toolset and
@@ -118,17 +123,19 @@ highest current rate so the guard fails toward stopping early.
 
 ## Open questions this does not answer
 
-- Which tiers Claude Code exposes as agent frontmatter aliases. The
-  card describes API availability, and the two sets differ: Mythos is
-  callable by API and absent from Claude Code.
-- What each effort level costs in practice. The card names the default,
-  not the token multiplier per level.
+- Whether Claude Code's effort default for a model equals its API
+  default. Claude Code 2.1.280 says new models "start at their default"
+  without naming the level.
+- What each effort level costs in practice. The cards name the
+  default, not the token multiplier per level.
 - How quickly the roster turns over. This snapshot ages whenever a
   model ships, and nothing here signals that on its own.
 
 ## Displaces
 
-- The `~10x` relative cost figure previously carried for `opus` in
-  `docs/agent-model-matrix.md`, now restated from the card as 5x.
-- The `$15 / $75` rate on `claude-opus-4-6` in
-  `plugins/phantom/src/phantom/cost.py`.
+- "Haiku is the only current model under 1M context." Haiku 5.5 has
+  1M.
+- "Effort defaults to `high` on Opus 5 and Sonnet 5." Opus 5.5 defaults
+  to `medium`.
+- The $3 / $15 list price carried for Sonnet 5.
+- Fable's "Slower" latency class. Fable 5.2 is "Moderate", like Opus.
