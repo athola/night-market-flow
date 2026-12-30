@@ -36,22 +36,22 @@ Session palaces are lightweight, temporary memory structures that:
 ## Quick Start
 
 ### Build Commands
-\`\`\`bash
+```bash
 # Run build
 make build
 
 # Clean and rebuild
 make clean && make build
-\`\`\`
+```
 
 ### Testing
-\`\`\`bash
+```bash
 # Run tests
 make test
 
 # Run with verbose output
 make test VERBOSE=1
-\`\`\`
+```
 
 **Verification**: Run `make test` to confirm the plugin gate passes.
 ## When To Use

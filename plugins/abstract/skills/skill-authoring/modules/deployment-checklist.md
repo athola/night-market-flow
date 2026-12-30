@@ -2,15 +2,14 @@
 
 ## Overview
 
-Final validation checklist before deploying a skill. validates quality, completeness, and effectiveness through systematic verification.
+The last checks before a skill ships. Copy the gates that apply to the
+skill and record the evidence beside each one.
 
 ## Pre-Deployment Gates
 
 Skills must pass ALL gates before deployment. No exceptions.
 
 ### Gate 1: Empirical Testing Complete
-
-**Status**: [ ] Not Started | [ ] In Progress | [ ] Complete
 
 #### RED Phase Verification
 
@@ -39,15 +38,13 @@ Skills must pass ALL gates before deployment. No exceptions.
 - [ ] Rationalization scenarios designed
 - [ ] Adversarial testing completed
 - [ ] Rationalizations documented verbatim
-- [ ] Explicit counters added to skill
+- [ ] A constraint and its reason added for each one that recurs
 - [ ] Regression testing passed
 - [ ] 3+ consecutive tests with 100% compliance
 
 **Evidence Required**: Rationalization test documentation in `tests/rationalization/`
 
 ### Gate 2: Structure and Format
-
-**Status**: [ ] Not Started | [ ] In Progress | [ ] Complete
 
 #### SKILL.md Requirements
 
@@ -89,8 +86,6 @@ Skills must pass ALL gates before deployment. No exceptions.
 
 ### Gate 3: Description Optimization
 
-**Status**: [ ] Not Started | [ ] In Progress | [ ] Complete
-
 #### Voice and Clarity
 
 - [ ] Third person voice ("Guides...", "Teaches...", "Provides...")
@@ -105,7 +100,7 @@ Skills must pass ALL gates before deployment. No exceptions.
 - [ ] 3+ specific use cases listed
 - [ ] Key discovery terms included
 - [ ] Domain-specific terminology present
-- [ ] Length 200-400 characters (optimal)
+- [ ] At least 100 characters, and no longer than discovery needs
 - [ ] Distinguishes from similar skills
 
 #### Validation Test
@@ -115,8 +110,6 @@ Skills must pass ALL gates before deployment. No exceptions.
 - [ ] Activation reliable for target scenarios
 
 ### Gate 4: Content Quality
-
-**Status**: [ ] Not Started | [ ] In Progress | [ ] Complete
 
 #### Core Content
 
@@ -135,17 +128,14 @@ Skills must pass ALL gates before deployment. No exceptions.
 - [ ] Additional examples in modules (if needed)
 - [ ] Examples are realistic (not theoretical)
 
-#### Anti-Rationalization
+#### Instruction Strength
 
-- [ ] Red flags list included
-- [ ] Exception table present (if applicable)
-- [ ] Commitment statements added (if applicable)
-- [ ] Common rationalizations explicitly countered
-- [ ] No ambiguous requirements
+- [ ] Each constraint states its reason
+- [ ] Each invariant names the failure it prevents
+- [ ] No table pairs a thought with a rebuttal
+- [ ] Exit Criteria are checkable from outside the conversation
 
 ### Gate 5: Technical Validation
-
-**Status**: [ ] Not Started | [ ] In Progress | [ ] Complete
 
 #### Automated Validation
 
@@ -175,8 +165,6 @@ Validation results:
 
 ### Gate 6: Integration Testing
 
-**Status**: [ ] Not Started | [ ] In Progress | [ ] Complete
-
 #### Isolation Testing
 
 - [ ] Skill loads without errors
@@ -202,8 +190,6 @@ Validation results:
 
 ### Gate 7: Documentation
 
-**Status**: [ ] Not Started | [ ] In Progress | [ ] Complete
-
 #### User-Facing Documentation
 
 - [ ] README.md exists (if plugin-level)
@@ -222,14 +208,11 @@ Validation results:
 
 ### Gate 8: Compliance and Standards
 
-**Status**: [ ] Not Started | [ ] In Progress | [ ] Complete
-
 #### Skill Standards
 
 - [ ] Follows modular-skills architecture patterns
 - [ ] Adheres to progressive disclosure principles
-- [ ] Uses persuasion principles appropriately
-- [ ] Implements anti-rationalization techniques
+- [ ] Keeps to the strength budget the hub links to
 - [ ] Token efficiency optimized
 
 #### Code Quality (for scripts)
@@ -239,14 +222,6 @@ Validation results:
 - [ ] Logging implemented
 - [ ] Security reviewed
 - [ ] No hardcoded secrets
-
-#### Ethical Review
-
-- [ ] Persuasion serves user interests
-- [ ] No manipulative language
-- [ ] Transparency about intent
-- [ ] Appropriate strength calibration
-- [ ] User override possible
 
 ## Quick Validation Command
 
@@ -258,47 +233,9 @@ make validate-skills
 uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path /path/to/skill/SKILL.md --strict
 ```
 
-## Validation Script Output
-
-Expected output from `skill_validator.py`:
-
-```
-Skill Validation Report
-=======================
-
-Skill: skill-name (v1.0.0)
-Path: /path/to/skill/SKILL.md
-
-Structure Checks
-----------------
-OK SKILL.md exists
-OK YAML frontmatter valid
-OK Required fields present
-OK Name format valid
-OK Description format valid
-OK Line count: 456/500
-OK Module references valid
-
-Content Checks
---------------
-OK Third person voice
-OK "Use when" clause present
-OK Discovery terms included
-OK Examples present
-OK No broken links
-
-Quality Checks
---------------
-OK Token estimate reasonable
-OK No empty sections
-OK Version valid (semver)
-! Warning: Description could include more discovery terms
-
-Result: PASS (1 warning)
-Exit Code: 1
-
-Recommendation: Fix warnings before deployment (optional)
-```
+The validator prints one line for each finding, then a count. It exits 0
+when the skill is clean, 1 when it has warnings, and 2 when it has an
+error that blocks deployment.
 
 ## Deployment Steps
 
@@ -397,12 +334,12 @@ If issues discovered post-deployment:
 1.  **Empirical Testing**: 3+ baseline scenarios, a gain in the
     [paired test][paired], 3+ consecutive 100% compliance tests
 2.  **Structure**: Valid YAML, <500 lines, proper file organization
-3.  **Description**: Third person, "Use when" clause, 200-400 chars, discovery optimized
-4.  **Content**: Clear overview, examples, anti-rationalization, no orphans
+3.  **Description**: Third person, "Use when" clause, at least 100 characters
+4.  **Content**: Clear overview, examples, constraints with reasons, no orphans
 5.  **Validation**: Passes `skill_validator.py` with exit code 0 or 1
 6.  **Integration**: Loads without errors, no conflicts, workflows tested
 7.  **Documentation**: Complete user and developer docs
-8.  **Standards**: Follows best practices, ethical review passed
+8.  **Standards**: Follows the skill and script standards
 
 **Any gate failure = DO NOT DEPLOY**
 
@@ -441,63 +378,3 @@ After deployment, track:
 5. **Maintenance Cost**: Time spent on updates and fixes
 
 Use metrics to guide future improvements.
-
-## Checklist Template
-
-```markdown
-# Deployment Checklist: [Skill Name] v[Version]
-
-Date: YYYY-MM-DD
-Developer: [Name]
-
-## Gate 1: Empirical Testing
-- [ ] RED phase complete
-- [ ] GREEN phase complete
-- [ ] REFACTOR phase complete
-
-## Gate 2: Structure and Format
-- [ ] SKILL.md requirements met
-- [ ] Module requirements met (if applicable)
-- [ ] Script requirements met (if applicable)
-
-## Gate 3: Description Optimization
-- [ ] Voice and clarity verified
-- [ ] Discovery optimization complete
-- [ ] Validation tests passed
-
-## Gate 4: Content Quality
-- [ ] Core content complete
-- [ ] Examples included
-- [ ] Anti-rationalization implemented
-
-## Gate 5: Technical Validation
-- [ ] Automated validation passed
-- [ ] Manual checks complete
-
-## Gate 6: Integration Testing
-- [ ] Isolation testing passed
-- [ ] Workflow testing complete
-- [ ] Cross-platform verified (if applicable)
-
-## Gate 7: Documentation
-- [ ] User-facing docs complete
-- [ ] Developer docs complete
-
-## Gate 8: Compliance and Standards
-- [ ] Skill standards met
-- [ ] Code quality verified (if applicable)
-- [ ] Ethical review passed
-
-## Validation Results
-Validator exit code: [0/1/2]
-Issues found: [Count]
-Critical issues: [Count]
-
-## Deployment Decision
-[ ] APPROVED - All gates passed
-[ ] APPROVED WITH WARNINGS - Minor issues documented
-[ ] REJECTED - Must fix critical issues
-
-Signature: ________________
-Date: ________________
-```

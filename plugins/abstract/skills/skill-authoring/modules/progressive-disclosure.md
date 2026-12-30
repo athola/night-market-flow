@@ -10,10 +10,7 @@ detail stays available.
 
 **SKILL.md is the table of contents. Detail goes in modules.**
 
-- Main file provides overview and entry points
-- Detailed content is in separate files
-- The agent loads details only when needed
-- Keeps initial context small and focused
+The agent reads the hub every time and a module only when a task needs it.
 
 ## File Structure Pattern
 
@@ -54,7 +51,7 @@ skill-name/
 ### SKILL.md Target: Under 500 Lines
 
 **Rationale:**
-- Entire skill loads in ~600 tokens
+- The whole file loads each time the skill runs
 - Quick to scan and understand
 - Minimal initial context consumption
 - Forces focus on essential information
@@ -156,7 +153,7 @@ Conceptual understanding without implementation details:
 Skills use TDD methodology:
 - RED: Document failures
 - GREEN: Minimal fix
-- REFACTOR: Bulletproof
+- REFACTOR: Close the gaps the tests found
 
 For detailed RED phase process, see `modules/tdd-methodology.md`
 ```
@@ -170,21 +167,9 @@ Single end-to-end example showing typical usage:
 
 1. Document baseline (3 scenarios)
 2. Write skill addressing failures
-3. Add anti-rationalization
+3. State each constraint with its reason
 
 For additional examples, see `modules/examples.md`
-```
-
-#### 4. Common Tasks Overview
-
-High-level task list with module pointers:
-
-```markdown
-## Common Tasks
-
-- **Creating new skill**: See "Quick Start" above
-- **Optimizing descriptions**: See `modules/description-writing.md`
-- **Skill Selection**: See `../../../shared-modules/skill-selection-judgment.md`
 ```
 
 ### What Goes in Modules
@@ -267,28 +252,14 @@ Reference modules as needed for specific tasks.
 Total tokens = SKILL.md + (loaded modules) + (context overhead)
 ```
 
-**Target budgets:**
-- SKILL.md: ~600 tokens (500 lines)
-- Module: ~300-500 tokens each (200-400 lines)
-- Context overhead: ~200 tokens
-- **Initial load**: ~800 tokens
-- **With 1 module**: ~1,300 tokens
-- **With 3 modules**: ~2,300 tokens
+Measure it. `scripts/token_estimator.py` in this plugin reports the
+tokens of a SKILL.md and each of its modules.
 
 ### Optimization Strategies
 
 #### 1. Defer Examples
 
-One example in SKILL.md, more in modules:
-
-```yaml
-estimated_tokens: 800  # SKILL.md only
-```
-
-```markdown
-# In modules/examples.md
-estimated_tokens: 1200  # All examples
-```
+Keep one example in SKILL.md and put the rest in an examples module.
 
 #### 2. Split Large Topics
 
@@ -301,24 +272,10 @@ modules/
 └── troubleshooting.md    # 200 lines
 ```
 
-#### 3. Compression Techniques
+#### 3. Use Tables for Parallel Facts
 
-Use tables instead of prose:
-
- **Verbose (20 lines):**
-```markdown
-The first principle is Authority. This means using
-directive language. For example, instead of saying
-"consider adding validation," say "must add validation."
-This is because...
-```
-
- **Compressed (5 lines):**
-```markdown
-| Principle | Weak | Strong |
-|-----------|------|--------|
-| Authority | "Consider validation" | "Must validate" |
-```
+Four options with the same three properties fit in a six-line table. As
+prose they take a paragraph each.
 
 ## File Organization Examples
 
@@ -338,24 +295,11 @@ tdd-workflow/
     └── examples.md (400 lines)
 ```
 
-**Total**: 1,800 lines
-**Initial load**: 450 lines
-**Typical usage**: 450 + 350 = 800 lines
-**Full exploration**: All 1,800 lines
+A task loads the 450-line hub and usually one module, about 800 of the
+1,800 lines.
 
-### Example 2: Monolithic (Anti-Pattern)
-
- **Don't do this:**
-```
-skill-name/
-└── SKILL.md (1,500 lines)
-    ├── Everything in one file
-    ├── All examples
-    ├── All edge cases
-    └── All troubleshooting
-```
-
-**Problem**: Always loads 1,500 lines even for simple tasks
+A single 1,500-line SKILL.md holding the same material loads all of it
+for every task.
 
 ## Refactoring Monolithic Skills
 
@@ -448,7 +392,7 @@ Progressive disclosure principles:
 3. **One level deep** (avoid deep reference chains)
 4. **Load on demand** (don't force eager loading)
 5. **Progressive complexity** (simple to advanced)
-6. **Token budgeting** (~800 initial, ~1,500 with modules)
+6. **Token budgeting** (measure the hub and each module)
 
 Goal: the agent loads the minimum content the current task needs, with a
 clear path to deeper detail when required.

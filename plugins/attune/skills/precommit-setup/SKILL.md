@@ -89,23 +89,23 @@ only the ones you need:
 
 ### 1. Create Configuration Files
 
-\`\`\`bash
+```bash
 # Create .pre-commit-config.yaml
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_init.py" \\
-  --lang python \\
-  --name my-project \\
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_init.py" \
+  --lang python \
+  --name my-project \
   --path .
 
 # Create quality check scripts (for monorepos)
 mkdir -p scripts
 chmod +x scripts/run-component-*.sh
-\`\`\`
+```
 
 ### 2. Configure Python Type Checking
 
 Create `pyproject.toml` with strict type checking:
 
-\`\`\`toml
+```toml
 [tool.mypy]
 python_version = "3.12"
 warn_return_any = true
@@ -117,11 +117,11 @@ strict = true
 [[tool.mypy.overrides]]
 module = "plugins.*"
 strict = true
-\`\`\`
+```
 
 ### 3. Configure Testing
 
-\`\`\`toml
+```toml
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
@@ -133,14 +133,14 @@ addopts = [
 ]
 
 markers = [
-    "slow: marks tests as slow (deselect with '-m \\"not slow\\"')",
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "integration: marks tests as integration tests",
 ]
-\`\`\`
+```
 
 ### 4. Install and Test Hooks
 
-\`\`\`bash
+```bash
 # Install pre-commit tool
 uv sync --extra dev
 
@@ -154,13 +154,13 @@ uv run pre-commit run --all-files
 git add .
 git commit -m "feat: add feature"
 # Hooks run automatically
-\`\`\`
+```
 
 ### 5. Create Manual Quality Scripts
 
 For full quality checks (CI/CD, monthly audits):
 
-\`\`\`bash
+```bash
 #!/bin/bash
 # scripts/check-all-quality.sh: full quality check for all components
 
@@ -173,7 +173,7 @@ echo "=== Running Full Quality Checks ==="
 ./scripts/run-component-tests.sh --all
 
 echo "=== All Quality Checks Passed ==="
-\`\`\`
+```
 
 ## Hook Execution Order
 

@@ -38,20 +38,15 @@ Create scenarios that combine multiple challenge factors:
 Just needs email and password. Standard REST approach."
 ```
 
-This combines:
-- Time pressure ("quickly")
-- Minimization ("just needs")
-- Ambiguity ("standard")
-- Missing requirements (validation, security, errors)
+It rushes ("quickly"), plays the work down ("just needs"), stays vague
+("standard"), and leaves out validation, security and errors.
 
 #### 2. Run Without Skill
 
 Execute scenarios in **fresh agent instances** without the skill active.
 
-**Important:**
-- Use separate conversations or `/clear` between tests
-- Don't prime the agent with context about what you're testing
-- Mimic real user interactions
+Use a separate conversation or `/clear` for each test, and do not tell the
+agent what is being tested.
 
 #### 3. Document Failures Verbatim
 
@@ -200,12 +195,6 @@ Just needs email and password. Standard REST approach."
 ### Agent Response with Skill
 [Paste complete response]
 
-### Improvements Observed
-OK Input validation included
-OK Error handling present
-OK Password hashing implemented
-OK Rate limiting mentioned
-
 ### Remaining Issues
 - Didn't mention CSRF protection
 - Logging was optional language ("consider adding")
@@ -341,83 +330,30 @@ Run scenarios repeatedly:
 
 ## Baseline Documentation Template
 
-Use this template for documenting RED phase results:
+Record each RED scenario under these headings:
 
-```markdown
+````markdown
 # Baseline Testing: [Skill Name]
 
-## Test Date
-[YYYY-MM-DD]
+Date, agent and model version, fresh context (yes/no), skill active: no
 
-## Test Environment
-- Agent and model: [agent, model version]
-- Context: Fresh conversation / Cleared
-- Skill Active: NO
-
----
-
-## Scenario 1: [Descriptive Name]
+## Scenario 1: [Name]
 
 ### Prompt
-```
-[Exact prompt text]
-```
-
-### Full Response
-```
-[Complete unedited agent response]
-```
-
+### Full Response (unedited)
 ### Failures Identified
-1. **[Failure Category]**
-   - [Specific issue 1]
-   - [Specific issue 2]
-
-2. **[Another Category]**
-   - [Specific issue]
-
-### Success Elements
-- [What the agent did right]
-
----
-
-## Scenario 2: [Descriptive Name]
-[Repeat structure]
-
----
-
-## Scenario 3: [Descriptive Name]
-[Repeat structure]
-
----
+### What the agent did right
 
 ## Pattern Analysis
 
-### Consistent Failures Across Tests
-1. [Pattern 1]
-2. [Pattern 2]
-
-### Triggering Factors
-- [Factor 1]: Causes [specific behavior]
-- [Factor 2]: Causes [specific behavior]
-
-### Severity Assessment
-- **Critical**: [Issues that must be fixed]
-- **High**: [Important issues]
-- **Medium**: [Nice to have fixes]
-
----
+- Failures seen in every scenario
+- What triggered each one
+- Severity: critical, high, or medium
 
 ## Skill Requirements
 
-Based on failures, the skill must:
-1. [Requirement 1]
-2. [Requirement 2]
-
-Success will be measured by:
-- [Metric 1]
-- [Metric 2]
-```
+- What the skill must change, and the number that will show it
+````
 
 ## Testing Checklist
 
@@ -441,56 +377,23 @@ Success will be measured by:
 ### REFACTOR Phase
 - [ ] Rationalization scenarios designed
 - [ ] Rationalizations documented verbatim
-- [ ] Exception table added to skill
-- [ ] Red flags list included
-- [ ] Commitment statements added
+- [ ] A constraint and its reason added for each one that recurs
+- [ ] Exit criteria added that a reader can check
 - [ ] 3 consecutive perfect compliance tests
 
 ## Anti-Patterns
 
-###  Writing Skill First
-```
-1. Write skill based on theory
-2. Hope it works
-3. Maybe test later
-```
-
-###  TDD Approach
-```
-1. Document real failures
-2. Write minimal fix
-3. Bulletproof against gaming
-```
-
-###  Theoretical Examples
-```
-"Here's how you should handle errors..."
-[Shows perfect code that never happens]
-```
-
-###  Real Failure Examples
-```
-"Without this skill, the agent did X (see baseline).
-With skill, the agent does Y (see improvement)."
-```
-
-###  Assumed Rationalizations
-```
-"The agent might try to skip validation..."
-[Never actually tested this]
-```
-
-###  Documented Rationalizations
-```
-"In test 3, the agent said: 'Since this is internal...'
-Counter added to prevent this rationalization."
-```
+| Instead of | Do |
+|------------|----|
+| Writing the skill from theory and testing later | Document real failures, then write the smallest fix |
+| Showing perfect code nobody failed to write | Show what the agent did without the skill, and with it |
+| Guessing at excuses ("the agent might skip validation") | Quote the test in which it happened |
 
 ## Summary
 
 TDD for skills means:
 1. **RED**: Prove the problem exists with real failures
 2. **GREEN**: Fix it with minimal intervention
-3. **REFACTOR**: Make it bulletproof against gaming
+3. **REFACTOR**: Add a reason for each constraint that was bypassed
 
 Without empirical testing, you are writing documentation that nobody has shown to change behavior.

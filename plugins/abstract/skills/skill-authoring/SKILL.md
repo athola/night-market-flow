@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: 'Guide creating agent skills with TDD and persuasion principles. Use for new skill development.'
+description: 'Guides agent skill authoring from failing test to validated SKILL.md. Use when creating or rewriting a skill.'
 alwaysApply: false
 category: skill-development
 tags:
@@ -31,6 +31,12 @@ estimated_tokens: 1500
 ---
 # Skill Authoring Guide
 
+## When To Use
+
+- Creating a skill, or rewriting one that does not change behavior
+- Deciding what belongs in SKILL.md and what belongs in `modules/`
+- Writing a description that gets the skill chosen
+
 ## When NOT To Use
 
 - Scoring a skill that already exists (use `abstract:skills-eval`)
@@ -39,8 +45,8 @@ estimated_tokens: 1500
 
 ## Overview
 
-Writing effective agent skills requires Test-Driven Development (TDD) and
-persuasion principles from compliance research. A skill is a SKILL.md file in
+A skill earns its place by changing what an agent does, so it starts from a
+documented failure (Test-Driven Development, TDD). A skill is a SKILL.md file in
 the open Agent Skills format, which several coding agents read (Claude Code,
 Codex, Cursor and others). We treat skill writing as process documentation that
 needs empirical validation rather than just theoretical instruction. Skills are
@@ -65,25 +71,26 @@ We categorize skills into three types: **Technique** skills for specific methods
 ## Quick Start
 
 ### Skill Analysis
-\`\`\`bash
+
+```bash
 # Analyze skill complexity
-uv tool run --with pyyaml python
-"${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file
-skills/<name>/SKILL.md
+uv tool run --with pyyaml python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file skills/<name>/SKILL.md
 
 # Estimate tokens
-uv tool run --with pyyaml python
-"${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file
-skills/<name>/SKILL.md \`\`\`
+uv tool run --with pyyaml python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file skills/<name>/SKILL.md
+```
 
 ### Validation
-\`\`\`bash
-# Validate skill structure
-uv tool run --with pyyaml python
-"${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path
-skills/<name>/SKILL.md \`\`\`
+
+```bash
+uv tool run --with pyyaml python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path skills/<name>/SKILL.md
+```
 
 **Verification**: Run analysis and review token estimates before proceeding.
+
 ## Description Optimization
 
 Skill descriptions must be optimized for semantic search and explicit triggering. Follow the formula `[What it does] + [When to use it] + [Key triggers]`. Use a third-person voice (e.g., "Guides...", "Provides...") and include specific, concrete use cases. Avoid marketing language or vague phrases like "helps with coding."
@@ -113,12 +120,14 @@ Establish empirical evidence that an intervention is needed. Create at least thr
 ### GREEN Phase: Minimal Skill Implementation
 Create the smallest intervention that addresses the documented failures. Write the `SKILL.md` with required frontmatter and content that directly counters the baseline failures. Include one example of correct behavior and verify that the same pressure scenarios now show measurable improvement.
 
-### REFACTOR Phase: Sharpen the Triggers
-Eliminate the ability for the agent to explain away requirements. Run pressure scenarios with the skill active to identify common rationalizations, such as claiming a task is "too simple" for the full process. Add explicit counters, such as exception tables and red flag lists, until rationalizations stop.
+### REFACTOR Phase: Close the Gaps
 
-## Deciding Whether a Skill Applies
-
-Skills must explicitly counter patterns where the agent attempts to bypass requirements. Common excuses include claiming a task is "too simple" or that a "spirit vs letter of the law" approach is sufficient. Skills should include red flag lists for self-checking, such as "Stop if you think: this is too simple for the full process." When exceptions are necessary, document them explicitly to prevent unauthorized shortcuts.
+Run the scenarios again with the skill active and record each time the
+agent skips a requirement. For one that recurs, add the constraint and the
+reason behind it. A reason lets a session check whether the constraint
+applies. A table pairing an excuse with a rebuttal does not, and is
+retired here. When a constraint has a real exception, write the exception
+down.
 
 ## Module References
 
@@ -227,8 +236,8 @@ Verify module paths in SKILL.md are correct
   without the skill, with exact failure descriptions recorded before implementation begins.
 - [ ] The GREEN phase produces a SKILL.md with valid YAML frontmatter (quoted description,
   required `name` field) that loads without error in your coding agent.
-- [ ] REFACTOR phase documents at least one discovered rationalization pattern and adds an
-  explicit counter to the skill (exception table, red-flag list, or banned excuse list).
+- [ ] The REFACTOR phase names at least one requirement the agent bypassed, and the skill
+  now states that constraint with its reason.
 - [ ] `uv tool run --with pyyaml python
   "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path SKILL.md` exits 0
   and SKILL.md is under 500 lines.

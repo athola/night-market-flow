@@ -12,7 +12,7 @@ schema invariants, security patterns).
 
 ## Example: Plugin Structure Validation
 
-\`\`\`yaml
+```yaml
   # Layer 3: Validation Hooks
   - repo: local
     hooks:
@@ -21,14 +21,14 @@ schema invariants, security patterns).
         entry: python3 scripts/validate_plugins.py
         language: system
         pass_filenames: false
-        files: ^plugins/.*\$
-\`\`\`
+        files: ^plugins/.*$
+```
 
 ## Custom Hook Patterns
 
 Add project-specific hooks for architectural or coverage rules:
 
-\`\`\`yaml
+```yaml
   - repo: local
     hooks:
       - id: check-architecture
@@ -36,15 +36,15 @@ Add project-specific hooks for architectural or coverage rules:
         entry: python3 scripts/check_architecture.py
         language: system
         pass_filenames: false
-        files: ^(plugins|src)/.*\\.py\$
+        files: ^(plugins|src)/.*\.py$
 
       - id: check-coverage
         name: Verify Test Coverage
         entry: python3 scripts/check_coverage.py
         language: system
         pass_filenames: false
-        files: ^(plugins|src)/.*\\.py\$
-\`\`\`
+        files: ^(plugins|src)/.*\.py$
+```
 
 ## Hook Bypass Policy
 

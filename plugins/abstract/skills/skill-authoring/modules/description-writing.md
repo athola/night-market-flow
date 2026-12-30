@@ -140,34 +140,9 @@ Use when implementing OAuth2 PKCE flow specifically for mobile applications.
 
 ## Key Terms for Discovery
 
-### Analysis of 100+ Skills
-
-Common high-value discovery terms across successful skills:
-
-**Development Workflow:**
-- testing, TDD, refactoring, code review
-- debugging, optimization, performance
-- architecture, design patterns, structure
-
-**Language/Framework:**
-- Python, JavaScript, Rust, Go
-- React, Django, Flask, Express
-- async, typing, generics
-
-**Security:**
-- authentication, authorization, validation
-- security, encryption, sanitization
-- rate limiting, CORS, headers
-
-**Data:**
-- API, REST, GraphQL, database
-- SQL, NoSQL, migrations
-- serialization, validation
-
-**Quality:**
-- tests, coverage, quality, metrics
-- documentation, standards, best practices
-- compliance, validation, checking
+Use the words a person types when they need the skill: the task (testing,
+refactoring, code review), the language or framework, the tool names, and
+the problem (slow, flaky, insecure).
 
 ### Incorporating Discovery Terms
 
@@ -192,20 +167,17 @@ description: Analyzes Python code quality using type hints, async patterns, and 
 
 ### Character Limits
 
-**Recommended**: 200-400 characters
+**Minimum**: 100 characters, so there is enough to match on
+**Common range**: 100-400 characters
 **Maximum**: 1024 characters (hard limit)
-**Minimum**: 100 characters (for adequate context)
 
-### Optimization Strategy
+Every session loads the description of every installed skill, whether or
+not it uses one. In a plugin library, write the shortest description that
+still names the task and the trigger. This repository enforces that with
+a word ceiling in `tests/test_listing_word_budget.py`. A single skill
+with several unrelated triggers can use the longer half of the range.
 
-**Under 200 chars**: Too brief, missing context. Add specific
-use cases or key features.
-
-**200-400 chars**: Ideal range. Balance specificity with
-readability.
-
-**Over 600 chars**: Too verbose. Move details to SKILL.md body,
-keep description focused.
+Over 600 characters, move the detail to the SKILL.md body.
 
 ### Example Progression
 
@@ -214,7 +186,7 @@ keep description focused.
 description: Guides API security. Use when building APIs.
 ```
 
-**Optimal (285 chars):**
+**Complete (285 chars):**
 ```yaml
 description: Guides secure API endpoint design with input validation, error handling, and authentication best practices. Use when creating new endpoints, reviewing API security, or implementing REST/GraphQL services. Covers rate limiting, CORS, security headers, and common vulnerabilities.
 ```
@@ -260,18 +232,6 @@ Analyzes [target] for [qualities]. Use when [review scenarios]. Checks [specific
 **Example:**
 ```yaml
 description: Analyzes API security for authentication, validation, and error handling compliance. Use when reviewing endpoints, auditing security practices, or preparing for deployment. Checks OAuth flows, input sanitization, and rate limiting.
-```
-
-### Pattern/Practice Skills
-
-**Pattern:**
-```
-Implements [pattern/practice] for [outcome]. Use when [scenarios]. Follows [standards].
-```
-
-**Example:**
-```yaml
-description: Implements repository pattern for data access layer separation. Use when designing database interactions, refactoring data access code, or implementing clean architecture. Follows DDD principles and SOLID design.
 ```
 
 ## Common Mistakes
@@ -324,18 +284,6 @@ description: Implements CQRS/ES architectural pattern with event sourcing, domai
 description: Guides CQRS and event sourcing architecture for scalable systems. Use when designing command/query separation, implementing event-driven patterns, or building distributed applications. Covers aggregates, events, and consistency.
 ```
 
-### 5. No Discovery Terms
-
- **Wrong:**
-```yaml
-description: Helps with code organization and structure improvements.
-```
-
- **Better:**
-```yaml
-description: Guides code refactoring for improved structure and maintainability. Use when cleaning up legacy code, applying SOLID principles, or reducing technical debt. Covers extract method, dependency injection, and module organization.
-```
-
 ## A/B Testing Descriptions
 
 ### Methodology
@@ -384,7 +332,7 @@ Before finalizing a description:
 - [ ] Includes "Use when..." clause
 - [ ] Has 3+ specific use cases
 - [ ] Contains relevant discovery terms
-- [ ] Length is 200-400 characters
+- [ ] Length is at least 100 characters, with no spare words
 - [ ] Avoids marketing language
 - [ ] Specifies what skill does (not just domain)
 - [ ] Distinguishes from similar skills
@@ -398,21 +346,6 @@ Before finalizing a description:
 ```bash
 # Count description length
 echo "Your description here" | wc -c
-```
-
-### Discovery Term Extraction
-
-```python
-def extract_discovery_terms(description: str) -> list[str]:
-    """Extract potential discovery keywords from description."""
-    # Common stop words to exclude
-    stop_words = {"the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for"}
-
-    # Split and filter
-    words = description.lower().split()
-    terms = [w.strip(".,!?;:") for w in words if w not in stop_words and len(w) > 3]
-
-    return sorted(set(terms))
 ```
 
 ### A/B Test Template
@@ -450,7 +383,7 @@ Effective descriptions:
 1. **Third person voice**: "Guides...", "Teaches...", "Implements..."
 2. **Include "Use when"**: Explicit activation conditions
 3. **Key discovery terms**: Match user language patterns
-4. **200-400 characters**: Specific but concise
+4. **100 characters or more**: Specific, with no spare words
 5. **Active verbs**: Clear action orientation
 6. **Specific use cases**: Concrete scenarios, not vague domains
 

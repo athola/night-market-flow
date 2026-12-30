@@ -21,7 +21,7 @@ Fast global checks that run on every commit (typically 50-200ms total).
 
 ### Configuration
 
-\`\`\`yaml
+```yaml
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -51,7 +51,7 @@ repos:
     hooks:
       - id: bandit
         args: [-c, pyproject.toml]
-\`\`\`
+```
 
 ## Rust Projects
 

@@ -295,7 +295,7 @@ description: A test skill
     def test_body_with_when_to_use_creates_issue(self, tmp_path) -> None:
         """Test that body containing 'When to Use' section creates compliance issue.
 
-        GIVEN a skill with good frontmatter but 'When to Use' in body
+        GIVEN a skill that says when to use it in the body alone
         WHEN ComplianceChecker runs compliance check
         THEN it creates an issue about trigger logic location.
         """
@@ -305,7 +305,6 @@ description: A test skill
 name: bad-body-skill
 description: |
   Triggers: code review.
-  Use when: reviewing code.
   DO NOT use when: simple fixes.
 ---
 
@@ -484,7 +483,7 @@ class TestCheckTriggerIsolation:
     @pytest.mark.bdd
     def test_body_when_to_use_violation_flagged(self) -> None:
         """Test that body containing 'When to Use' section is flagged."""
-        description = "Triggers: always. Use when: needed. DO NOT use when: never."
+        description = "Triggers: always. DO NOT use when: never."
         body = "## When to Use\nUse this for testing purposes."
 
         result = check_trigger_isolation(description, body)

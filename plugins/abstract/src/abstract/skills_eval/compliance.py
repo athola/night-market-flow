@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 # Patterns for trigger isolation checks
 TRIGGER_PATTERNS = {
     "triggers": re.compile(r"Triggers?:\s*", re.IGNORECASE),
-    "use_when": re.compile(r"Use when:\s*", re.IGNORECASE),
-    "not_use_when": re.compile(r"DO NOT use when:\s*", re.IGNORECASE),
+    "use_when": re.compile(r"(?<!not )\bUse when\b", re.IGNORECASE),
+    "not_use_when": re.compile(r"\bDO NOT use (?:when|for|to)\b", re.IGNORECASE),
 }
 
 # Patterns that indicate trigger logic in body (violations)
@@ -116,7 +116,9 @@ def check_trigger_isolation(description: str, body: str) -> TriggerIsolationResu
     else:
         issues.append("Missing 'DO NOT use when:' in description")
 
-    if not body_has_when_to_use:
+    # The section may expand on the description. Alone, nobody sees it until
+    # the skill has already been chosen.
+    if has_use_when or not body_has_when_to_use:
         score += 1
     else:
         issues.append("Body contains 'When to Use' section (should be in description)")
@@ -255,11 +257,15 @@ class ComplianceChecker:
                             "(negative triggers required)"
                         )
 
-                    # Body containing "When to Use" is a compliance issue
-                    if trigger_result.body_has_when_to_use:
+                    # A trigger stated only in the body never reaches the listing
+                    if (
+                        trigger_result.body_has_when_to_use
+                        and not trigger_result.has_use_when
+                    ):
                         issues.append(
                             f"{skill_name}: Body contains 'When to Use' section "
-                            "(trigger logic should be in description only)"
+                            "but its description has no 'Use when' "
+                            "(trigger logic goes there)"
                         )
                         continue
 

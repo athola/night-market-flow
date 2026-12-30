@@ -737,3 +737,18 @@ class TestNonMappingFrontmatter:
         result = SkillValidator(skill).validate()
 
         assert any("must be a YAML mapping" in e for e in result.errors)
+
+
+@pytest.mark.parametrize("heading", ["## When to Use", "## When To Use"])
+def test_the_section_is_found_in_either_capitalization(tmp_path, heading) -> None:
+    """Most skills write "When To Use", and every one of them was warned."""
+    skill = _make_skill(tmp_path, VALID_FRONTMATTER.replace("## When to Use", heading))
+    assert not any(
+        "When to Use" in w for w in SkillValidator(skill).validate().warnings
+    )
+
+
+def test_when_not_to_use_is_not_the_section(tmp_path) -> None:
+    text = VALID_FRONTMATTER.replace("## When to Use", "## When NOT To Use")
+    result = SkillValidator(_make_skill(tmp_path, text)).validate()
+    assert any("When to Use" in w for w in result.warnings)

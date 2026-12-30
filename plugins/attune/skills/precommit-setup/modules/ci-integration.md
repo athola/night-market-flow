@@ -12,7 +12,7 @@ common cause of "works on my machine" PRs.
 
 ## GitHub Actions
 
-\`\`\`yaml
+```yaml
 # .github/workflows/quality.yml
 name: Code Quality
 
@@ -42,11 +42,11 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           files: ./coverage.xml
-\`\`\`
+```
 
 ## Complete Example: Python Monorepo
 
-\`\`\`yaml
+```yaml
 # .pre-commit-config.yaml
 repos:
   # Layer 1: the fast global checks from standard-hooks.md
@@ -60,21 +60,21 @@ repos:
         entry: ./scripts/run-component-lint.sh
         language: system
         pass_filenames: false
-        files: ^plugins/.*\\.py\$
+        files: ^plugins/.*\.py$
 
       - id: run-component-typecheck
         name: Type Check Changed Components
         entry: ./scripts/run-component-typecheck.sh
         language: system
         pass_filenames: false
-        files: ^plugins/.*\\.py\$
+        files: ^plugins/.*\.py$
 
       - id: run-component-tests
         name: Test Changed Components
         entry: ./scripts/run-component-tests.sh
         language: system
         pass_filenames: false
-        files: ^plugins/.*\\.(py|md)\$
+        files: ^plugins/.*\.(py|md)$
 
   # Layer 3: Validation Hooks
   - repo: local
@@ -84,5 +84,5 @@ repos:
         entry: python3 scripts/validate_plugins.py
         language: system
         pass_filenames: false
-        files: ^plugins/.*\$
-\`\`\`
+        files: ^plugins/.*$
+```

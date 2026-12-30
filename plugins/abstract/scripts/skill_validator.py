@@ -23,8 +23,6 @@ from pathlib import Path
 # Constants for magic numbers
 MAX_ESTIMATED_TOKENS = 5000
 MIN_DESCRIPTION_LENGTH = 100
-MIN_OPTIMAL_DESCRIPTION = 200
-MAX_OPTIMAL_DESCRIPTION = 400
 MIN_DESCRIPTION_WORDS = 15
 
 try:
@@ -307,12 +305,9 @@ class SkillValidator:
         if len(desc) < MIN_DESCRIPTION_LENGTH:
             msg = (
                 f"Description short ({len(desc)} chars). "
-                f"Consider {MIN_OPTIMAL_DESCRIPTION}-{MAX_OPTIMAL_DESCRIPTION} "
-                "for better discovery."
+                f"Give it at least {MIN_DESCRIPTION_LENGTH} for discovery."
             )
             self.result.add_warning(msg)
-        elif MIN_OPTIMAL_DESCRIPTION <= len(desc) <= MAX_OPTIMAL_DESCRIPTION:
-            self.result.add_info("Description length optimal (200-400 chars)")
 
         # Third person check
         first_sentence = desc.split(".", maxsplit=1)[0].lower()
@@ -360,8 +355,8 @@ class SkillValidator:
             ("## When to Use", "When to Use section"),
         ]
 
-        for pattern, name in required_sections:
-            if pattern not in body:
+        for heading, name in required_sections:
+            if not re.search(rf"^{heading}\b", body, re.IGNORECASE | re.MULTILINE):
                 self.result.add_warning(f"Missing recommended section: {name}")
 
         # Check for at least one example

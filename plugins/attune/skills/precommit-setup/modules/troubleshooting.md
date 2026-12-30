@@ -30,20 +30,23 @@ parent: precommit-setup
 
 ## Hooks Too Slow
 
-Only changed components are checked by default. For even
-faster commits during active development:
+Only changed components are checked by default. If a commit is still
+slow, move the tests to `pre-push` so each commit runs lint and type
+checks only:
 
-\`\`\`bash
-# Skip tests during development
-SKIP=run-component-tests git commit -m "WIP: feature development"
+```yaml
+      - id: run-component-tests
+        entry: ./scripts/run-component-tests.sh --all
+        stages: [pre-push]
+```
 
-# Run tests manually when ready
-./scripts/run-component-tests.sh --changed
-\`\`\`
+Install that hook type once with
+`uv run pre-commit install --hook-type pre-push`. Nothing is staged when
+you push, which is why the entry passes `--all`.
 
 ## Cache Issues
 
-\`\`\`bash
+```bash
 # Clear pre-commit cache
 uv run pre-commit clean
 
@@ -51,11 +54,11 @@ uv run pre-commit clean
 find . -name "__pycache__" -type d -exec rm -rf {} +
 find . -name ".pytest_cache" -type d -exec rm -rf {} +
 find . -name ".mypy_cache" -type d -exec rm -rf {} +
-\`\`\`
+```
 
 ## Hook Failures
 
-\`\`\`bash
+```bash
 # See detailed output
 uv run pre-commit run --verbose --all-files
 
@@ -64,15 +67,15 @@ cd plugins/my-component
 make lint
 make typecheck
 make test
-\`\`\`
+```
 
 ## Import Errors in Tests
 
-\`\`\`toml
+```toml
 # Ensure PYTHONPATH is set in pyproject.toml
 [tool.pytest.ini_options]
 pythonpath = ["src"]
-\`\`\`
+```
 
 ## Type Checking Errors
 
@@ -89,10 +92,10 @@ library you cannot annotate). When you do override,
 narrow the scope tightly and leave a comment naming
 the underlying issue.
 
-\`\`\`toml
+```toml
 # LAST RESORT: fix the implementation before reaching for this.
 # Narrow the scope to the offending module only; do not blanket-disable.
 [[tool.mypy.overrides]]
 module = "legacy_module.*"
 disallow_untyped_defs = false  # tracked: <issue link>
-\`\`\`
+```

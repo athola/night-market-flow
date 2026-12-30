@@ -196,17 +196,25 @@ class TestCheckTriggerIsolation:
 
     @pytest.mark.unit
     def test_missing_use_when(self) -> None:
-        """Scenario: Missing 'Use when:' in description reports issue.
-
-        Note: 'DO NOT use when:' contains the substring 'use when:' so it also
-        matches the use_when regex. We must omit both patterns to test the
-        has_use_when=False path.
-        """
-        # Description with Triggers but neither 'Use when' nor 'DO NOT use when'
-        description = "Triggers: relevant\nSome other text here."
+        """Scenario: Saying only when not to use it leaves "Use when" missing."""
+        description = "Triggers: relevant\nDO NOT use when: irrelevant."
         result = check_trigger_isolation(description, "")
         assert result.has_use_when is False
         assert any("Use when" in i for i in result.issues)
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "description",
+        [
+            "Runs suites. Use when testing. Do not use for setup; use build-env.",
+            "Runs suites. Use when: testing. DO NOT use when: setting up.",
+        ],
+    )
+    def test_triggers_count_as_plain_sentences(self, description: str) -> None:
+        """Scenario: A colon is one way to write a trigger, and not the usual one."""
+        result = check_trigger_isolation(description, "")
+        assert result.has_use_when is True
+        assert result.has_not_use_when is True
 
     @pytest.mark.unit
     def test_missing_not_use_when(self) -> None:
@@ -218,14 +226,23 @@ class TestCheckTriggerIsolation:
 
     @pytest.mark.unit
     def test_body_with_when_to_use_penalizes(self) -> None:
-        """Scenario: Body containing 'When to Use' section reduces score."""
-        description = "Triggers: x\nUse when: x\nDO NOT use when: x"
+        """Scenario: A trigger only the body states is never seen in the listing."""
+        description = "Triggers: x\nDO NOT use when: x"
         body = "## When to Use\nSome content."
         result = check_trigger_isolation(description, body)
         assert result.body_has_when_to_use is True
         assert any("When to Use" in i for i in result.issues)
-        # Score reduced by 1
-        assert result.score < 10
+        assert result.score == 6
+
+    @pytest.mark.unit
+    def test_a_section_that_expands_the_description_is_fine(self) -> None:
+        """Scenario: skill_validator.py asks for the section this once refused."""
+        result = check_trigger_isolation(
+            "Triggers: x. Use when testing. Do not use for setup.",
+            "## When To Use\nSome content.",
+        )
+        assert result.score == 10
+        assert result.issues == []
 
     @pytest.mark.unit
     def test_body_with_perfect_for_penalizes(self) -> None:
@@ -401,10 +418,9 @@ class TestCheckCompliance:
             "name: wrong\n"
             "description: |\n"
             "  Triggers: x\n"
-            "  Use when: x\n"
             "  DO NOT use when: y\n"
             "---\n\n"
-            "## When to Use\nThis should not be here.\n"
+            "## When to Use\nNobody sees this in the listing.\n"
         )
         checker = ComplianceChecker(tmp_path)
         result = checker.check_compliance()

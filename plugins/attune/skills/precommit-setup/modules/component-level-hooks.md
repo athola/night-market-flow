@@ -18,132 +18,148 @@ share the same change-detection pattern.
 
 ### 1. Lint Changed Components (`scripts/run-component-lint.sh`)
 
-\`\`\`bash
+```bash
 #!/bin/bash
 # Lint only changed components based on staged files
 
 set -euo pipefail
 
-# Detect changed components from staged files
-CHANGED_COMPONENTS=\$(git diff --cached --name-only | grep -E '^(plugins|components)/' | cut -d/ -f2 | sort -u) || true
+# Staged files by default, every tracked file with --all
+if [ "${1:-}" = "--all" ]; then
+    FILES=$(git ls-files)
+else
+    FILES=$(git diff --cached --name-only)
+fi
+CHANGED_COMPONENTS=$(echo "$FILES" | grep -E '^(plugins|components)/[^/]+/' | cut -d/ -f1,2 | sort -u) || true
 
-if [ -z "\$CHANGED_COMPONENTS" ]; then
+if [ -z "$CHANGED_COMPONENTS" ]; then
     echo "No components changed"
     exit 0
 fi
 
-echo "Linting changed components: \$CHANGED_COMPONENTS"
+echo "Linting changed components: $CHANGED_COMPONENTS"
 
 FAILED=()
 
-for component in \$CHANGED_COMPONENTS; do
-    if [ -d "plugins/\$component" ]; then
-        echo "Linting \$component..."
+for component in $CHANGED_COMPONENTS; do
+    if [ -d "$component" ]; then
+        echo "Linting $component..."
         # Capture exit code to properly propagate failures
-        local exit_code=0
-        if [ -f "plugins/\$component/Makefile" ] && grep -q "^lint:" "plugins/\$component/Makefile"; then
-            (cd "plugins/\$component" && make lint) || exit_code=\$?
+        exit_code=0
+        if [ -f "$component/Makefile" ] && grep -q "^lint:" "$component/Makefile"; then
+            (cd "$component" && make lint) || exit_code=$?
         else
-            (cd "plugins/\$component" && uv run ruff check .) || exit_code=\$?
+            (cd "$component" && uv run ruff check .) || exit_code=$?
         fi
-        if [ "\$exit_code" -ne 0 ]; then
-            FAILED+=("\$component")
+        if [ "$exit_code" -ne 0 ]; then
+            FAILED+=("$component")
         fi
     fi
 done
 
-if [ \${#FAILED[@]} -gt 0 ]; then
-    echo "Lint failed for: \${FAILED[*]}"
+if [ ${#FAILED[@]} -gt 0 ]; then
+    echo "Lint failed for: ${FAILED[*]}"
     exit 1
 fi
-\`\`\`
+```
 
 ### 2. Type Check Changed Components (`scripts/run-component-typecheck.sh`)
 
-\`\`\`bash
+```bash
 #!/bin/bash
 # Type check only changed components
 
 set -euo pipefail
 
-CHANGED_COMPONENTS=\$(git diff --cached --name-only | grep -E '^(plugins|components)/' | cut -d/ -f2 | sort -u) || true
+# Staged files by default, every tracked file with --all
+if [ "${1:-}" = "--all" ]; then
+    FILES=$(git ls-files)
+else
+    FILES=$(git diff --cached --name-only)
+fi
+CHANGED_COMPONENTS=$(echo "$FILES" | grep -E '^(plugins|components)/[^/]+/' | cut -d/ -f1,2 | sort -u) || true
 
-if [ -z "\$CHANGED_COMPONENTS" ]; then
+if [ -z "$CHANGED_COMPONENTS" ]; then
     exit 0
 fi
 
-echo "Type checking changed components: \$CHANGED_COMPONENTS"
+echo "Type checking changed components: $CHANGED_COMPONENTS"
 
 FAILED=()
 
-for component in \$CHANGED_COMPONENTS; do
-    if [ -d "plugins/\$component" ]; then
-        echo "Type checking \$component..."
+for component in $CHANGED_COMPONENTS; do
+    if [ -d "$component" ]; then
+        echo "Type checking $component..."
         # Capture output and exit code separately to properly propagate failures
-        local output
-        local exit_code=0
-        if [ -f "plugins/\$component/Makefile" ] && grep -q "^typecheck:" "plugins/\$component/Makefile"; then
-            output=\$(cd "plugins/\$component" && make typecheck 2>&1) || exit_code=\$?
+        exit_code=0
+        if [ -f "$component/Makefile" ] && grep -q "^typecheck:" "$component/Makefile"; then
+            output=$(cd "$component" && make typecheck 2>&1) || exit_code=$?
         else
-            output=\$(cd "plugins/\$component" && uv run mypy src/ 2>&1) || exit_code=\$?
+            output=$(cd "$component" && uv run mypy src/ 2>&1) || exit_code=$?
         fi
         # Display output (filter make noise)
-        echo "\$output" | grep -v "^make\[" || true
-        if [ "\$exit_code" -ne 0 ]; then
-            FAILED+=("\$component")
+        echo "$output" | grep -v "^make\[" || true
+        if [ "$exit_code" -ne 0 ]; then
+            FAILED+=("$component")
         fi
     fi
 done
 
-if [ \${#FAILED[@]} -gt 0 ]; then
-    echo "Type check failed for: \${FAILED[*]}"
+if [ ${#FAILED[@]} -gt 0 ]; then
+    echo "Type check failed for: ${FAILED[*]}"
     exit 1
 fi
-\`\`\`
+```
 
 ### 3. Test Changed Components (`scripts/run-component-tests.sh`)
 
-\`\`\`bash
+```bash
 #!/bin/bash
 # Test only changed components
 
 set -euo pipefail
 
-CHANGED_COMPONENTS=\$(git diff --cached --name-only | grep -E '^(plugins|components)/' | cut -d/ -f2 | sort -u) || true
+# Staged files by default, every tracked file with --all
+if [ "${1:-}" = "--all" ]; then
+    FILES=$(git ls-files)
+else
+    FILES=$(git diff --cached --name-only)
+fi
+CHANGED_COMPONENTS=$(echo "$FILES" | grep -E '^(plugins|components)/[^/]+/' | cut -d/ -f1,2 | sort -u) || true
 
-if [ -z "\$CHANGED_COMPONENTS" ]; then
+if [ -z "$CHANGED_COMPONENTS" ]; then
     exit 0
 fi
 
-echo "Testing changed components: \$CHANGED_COMPONENTS"
+echo "Testing changed components: $CHANGED_COMPONENTS"
 
 FAILED=()
 
-for component in \$CHANGED_COMPONENTS; do
-    if [ -d "plugins/\$component" ]; then
-        echo "Testing \$component..."
+for component in $CHANGED_COMPONENTS; do
+    if [ -d "$component" ]; then
+        echo "Testing $component..."
         # Capture exit code to properly propagate failures
-        local exit_code=0
-        if [ -f "plugins/\$component/Makefile" ] && grep -q "^test:" "plugins/\$component/Makefile"; then
-            (cd "plugins/\$component" && make test) || exit_code=\$?
+        exit_code=0
+        if [ -f "$component/Makefile" ] && grep -q "^test:" "$component/Makefile"; then
+            (cd "$component" && make test) || exit_code=$?
         else
-            (cd "plugins/\$component" && uv run pytest tests/) || exit_code=\$?
+            (cd "$component" && uv run pytest tests/) || exit_code=$?
         fi
-        if [ "\$exit_code" -ne 0 ]; then
-            FAILED+=("\$component")
+        if [ "$exit_code" -ne 0 ]; then
+            FAILED+=("$component")
         fi
     fi
 done
 
-if [ \${#FAILED[@]} -gt 0 ]; then
-    echo "Tests failed for: \${FAILED[*]}"
+if [ ${#FAILED[@]} -gt 0 ]; then
+    echo "Tests failed for: ${FAILED[*]}"
     exit 1
 fi
-\`\`\`
+```
 
 ## Add to Pre-commit Configuration
 
-\`\`\`yaml
+```yaml
 # .pre-commit-config.yaml (continued)
 
   # Layer 2: Component-Specific Quality Checks
@@ -154,19 +170,19 @@ fi
         entry: ./scripts/run-component-lint.sh
         language: system
         pass_filenames: false
-        files: ^(plugins|components)/.*\\.py\$
+        files: ^(plugins|components)/.*\.py$
 
       - id: run-component-typecheck
         name: Type Check Changed Components
         entry: ./scripts/run-component-typecheck.sh
         language: system
         pass_filenames: false
-        files: ^(plugins|components)/.*\\.py\$
+        files: ^(plugins|components)/.*\.py$
 
       - id: run-component-tests
         name: Test Changed Components
         entry: ./scripts/run-component-tests.sh
         language: system
         pass_filenames: false
-        files: ^(plugins|components)/.*\\.(py|md)\$
-\`\`\`
+        files: ^(plugins|components)/.*\.(py|md)$
+```

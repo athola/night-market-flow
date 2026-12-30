@@ -1,15 +1,13 @@
 # Skill Authoring Guide
 
-Complete guide for writing effective agent skills (SKILL.md files) using
-Test-Driven Development (TDD) methodology, persuasion principles, and official
-Anthropic best practices.
+How to write an agent skill (a SKILL.md file) that starts from a documented
+failure and is checked against it.
 
 ## Overview
 
-This skill teaches how to create behavioral interventions for any coding agent
-that are empirically validated and resistant to rationalization. It treats skill
-writing as process documentation requiring real failure testing rather than
-theoretical instruction writing.
+The skill applies Test-Driven Development (TDD) to instructions: record what an
+agent does without the skill, write the smallest skill that changes it, and
+test again.
 
 ## Quick Start
 
@@ -24,8 +22,8 @@ python3 plugins/abstract/scripts/skill_validator.py --path SKILL.md
 ## Core Principles
 
 1. **The Iron Law**: NO SKILL WITHOUT A FAILING TEST FIRST
-2. **TDD Cycle**: RED (document failures) to GREEN (minimal fix) to REFACTOR (bulletproof)
-3. **Persuasion Research**: Based on studies showing 2x compliance improvement
+2. **TDD Cycle**: RED (document failures) to GREEN (minimal fix) to REFACTOR (close the gaps)
+3. **Strength budget**: Most statements are facts. An invariant names the failure it prevents
 4. **Progressive Disclosure**: Keep SKILL.md under 500 lines, use modules for details
 5. **Bounded autonomy**: State intent, constraints and exit criteria. Leave the path between them to the session
 
@@ -33,10 +31,10 @@ python3 plugins/abstract/scripts/skill_validator.py --path SKILL.md
 
 ```
 skill-authoring/
-├── SKILL.md                          # Main skill file (364 lines)
+├── SKILL.md                          # Main skill file
 ├── modules/                          # Detailed content
 │   ├── tdd-methodology.md           # RED-GREEN-REFACTOR cycle
-│   ├── persuasion-principles.md     # Compliance research
+│   ├── persuasion-principles.md     # How hard to push
 │   ├── description-writing.md       # Discovery optimization
 │   ├── progressive-disclosure.md    # Token efficiency
 │   ├── graphviz-conventions.md      # Process diagrams
@@ -51,17 +49,7 @@ skill-authoring/
 
 - **RED**: Document the agent failing WITHOUT skill (3+ scenarios)
 - **GREEN**: Write minimal skill to address failures
-- **REFACTOR**: Add counters for rationalizations
-
-### Persuasion Principles
-
-Based on Meincke et al. (2025) research:
-- Authority: Directive language for safety-critical
-- Commitment: Explicit declarations
-- Scarcity: Immediate requirements
-- Social Proof: Universal standards
-- Unity: Professional identity
-- Liking: Collaborative framing
+- **REFACTOR**: Add a constraint and its reason for each requirement skipped
 
 ### Description Optimization
 
@@ -71,16 +59,6 @@ Example:
 ```yaml
 description: Teaches API security with validation and error handling. Use when creating endpoints, reviewing security, or implementing authentication. Covers rate limiting, CORS, and common vulnerabilities.
 ```
-
-### Anti-Rationalization
-
-Common patterns to counter:
-- Scope minimization ("This is just...")
-- Temporal deferral ("We can add X later")
-- Trust assumptions ("Trusted users...")
-- Complexity trade-offs ("Too complex...")
-- Spirit vs letter ("I understand the principle...")
-- Confidence bias ("I know this...")
 
 ## Validation
 
@@ -102,7 +80,7 @@ Exit codes:
 
 ## Dependencies
 
-- Python 3.8+
+- Python 3.9+
 - PyYAML (`pip install pyyaml`)
 
 ## Usage
@@ -111,22 +89,22 @@ Exit codes:
 
 1. Document baseline failures (RED)
 2. Write minimal SKILL.md (GREEN)
-3. Test and bulletproof (REFACTOR)
+3. Test again and close the gaps (REFACTOR)
 4. Validate structure
 5. Deploy
 
 ### Improving Existing Skill
 
 1. Run pressure scenarios
-2. Document rationalizations
-3. Add explicit counters
+2. Record each requirement the agent skipped
+3. Add the constraint and its reason
 4. Retest for compliance
 5. Validate and redeploy
 
 ## Module Reference
 
 - **TDD Methodology**: `modules/tdd-methodology.md` - Complete RED-GREEN-REFACTOR cycle
-- **Persuasion Principles**: `modules/persuasion-principles.md` - Research-backed compliance techniques
+- **Instruction Strength**: `modules/persuasion-principles.md` - How hard to push, and what earns an invariant
 - **Description Writing**: `modules/description-writing.md` - Discovery optimization patterns
 - **Progressive Disclosure**: `modules/progressive-disclosure.md` - File structure and token efficiency
 - **Skill Selection**: `../../shared-modules/skill-selection-judgment.md` - Deciding whether a skill applies
@@ -139,9 +117,8 @@ Exit codes:
 See individual modules for complete examples:
 - TDD baseline documentation template
 - Pressure scenario design
-- Exception tables
-- Red flags lists
-- Commitment statements
+- Constraints written with their reasons
+- Exit criteria
 - A/B testing methodology
 
 ## Integration
