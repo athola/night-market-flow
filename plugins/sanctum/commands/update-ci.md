@@ -1,16 +1,20 @@
 ---
-description: Update pre-commit hooks and CI/CD workflows based on recent project changes
-usage: /update-ci [--since <ref>] [--scope hooks|workflows|all] [--dry-run]
+description: Update pre-commit hooks and CI workflows for recent changes and improvements
+usage: /update-ci [--since <ref>] [--scope hooks|workflows|makefiles|improvements|all] [--dry-run]
 ---
 
 # Update CI/CD Configuration
 
-Reconcile pre-commit hooks and GitHub Actions workflows with recent project changes. This command is designed for intermittent use. It inspects the git log to determine what changed since the last run.
+Bring the CI pipeline up to date in two ways: match it to what changed in
+the project, and improve the pipeline itself. The git log shows what changed
+since the last run. Unless `--scope` narrows it, every run also asks what
+the pipeline is missing: limits, caches, and checking tools for the
+project's languages that it does not use yet.
 
 ## Arguments
 
 - `--since <ref>` - Git ref or time range to inspect (default: last tag, or `30 days ago` if no tags)
-- `--scope hooks|workflows|makefiles|all` - Limit to pre-commit hooks, GitHub workflows, Makefile CI targets, or all (default: `all`)
+- `--scope hooks|workflows|makefiles|improvements|all` - Limit to pre-commit hooks, GitHub workflows, Makefile CI targets, pipeline improvements, or all (default: `all`)
 - `--dry-run` - Show proposed changes without applying them
 
 ## What This Command Does
@@ -91,7 +95,7 @@ For each workflow in `.github/workflows/`:
 
 1. **Verify referenced paths**: Ensure all paths in `paths:`, `paths-ignore:`, and script steps exist
 2. **Update test commands**: If Makefile targets changed, update workflow steps
-3. **Check action versions**: Flag outdated `uses:` action versions (e.g., `actions/checkout@v3` to `@v4`)
+3. **Check action versions**: Flag outdated `uses:` action versions against each action's latest release
 4. **Sync trigger branches**: Verify branch names in `on.push.branches` match actual branches
 5. **Update matrix strategies**: If new plugins were added, update any matrix-based test jobs
 6. **Validate secrets/permissions**: Ensure `permissions:` blocks match what steps actually need
@@ -104,7 +108,50 @@ If `.claude/hooks/` exists:
 2. **Update any hardcoded paths** that were renamed
 3. **Check hook configuration** in `.claude/settings.json` matches available hooks
 
-### Phase 6: Review and Apply
+### Phase 6: Improve the Pipeline (if --scope includes improvements)
+
+```bash
+uv tool run --with pyyaml python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ci_improvements.py" . --history --discover
+```
+
+The scan reports weaknesses in the workflows, jobs that keep failing or run
+long, tools that would close a gap, and tools its catalog does not know. It
+never installs or edits anything. Without `gh` or a network it says what it
+could not check, and the rest still holds.
+
+**Intent**: the pipeline catches more, or answers sooner, and each addition
+is worth its running time.
+
+**Constraints**:
+
+- Run a tool on the project before proposing it, and report what it found.
+  A suggestion is only a lead.
+- A tool the catalog does not know is unvetted, and stars can be bought.
+  Pass it through `Skill(imbue:dependency-verification)` before running it.
+- Pin what you add to an exact version, or a commit for a third-party
+  action.
+- A new check starts green. Fix what it finds, or start it advisory and say
+  when it becomes a gate.
+- Find what makes a slow job slow before changing it. Do not drop or skip
+  tests to save time.
+
+Record what the project turns down in `.github/ci-improvements.json`, with
+the reason, and it is not suggested again. The key is a tool, a kind of
+check such as `mutation`, a finding, or a finding in one file:
+
+```json
+{"declined": {"cargo-nextest": "we rely on doctests",
+              "no-timeout:release.yml": "waits for a person"}}
+```
+
+To have CI look by itself, copy the four `ci_*` files from the plugin's
+`scripts/` folder into the project, because a runner has no plugins. Then
+add a weekly workflow that runs the script with `contents: read` and
+`actions: read` and appends the report to `$GITHUB_STEP_SUMMARY`. The
+night-market repository's own `ci-improvements.yml` is an example.
+
+### Phase 7: Review and Apply
 
 Present a summary table of all proposed changes:
 
@@ -113,7 +160,7 @@ Present a summary table of all proposed changes:
 
 | File | Change | Reason |
 |------|--------|--------|
-| .github/workflows/security.yml | Update checkout to v4 | Outdated action |
+| .github/workflows/security.yml | Update checkout to its latest major | Outdated action |
 | .pre-commit-config.yaml | Fix script path | File renamed in abc123 |
 
 ### Files Modified in Change Window
@@ -140,7 +187,18 @@ Otherwise: apply changes and show the diff.
 
 # Only update pre-commit hooks
 /update-ci --scope hooks
+
+# Only look for ways to improve the pipeline
+/update-ci --scope improvements --dry-run
 ```
+
+## Exit Criteria
+
+- [ ] Each path, script and `make` target a workflow or hook names exists
+- [ ] The improvement scan ran, and each finding was applied, declined with
+      a reason, or named as open
+- [ ] Each tool added was run on the project first, with its output reported
+- [ ] `actionlint` exits 0 on the changed workflows
 
 ## See Also
 

@@ -100,6 +100,29 @@ python3 plugins/sanctum/tests/test_update_versions.py
 pytest plugins/sanctum/tests/test_update_versions.py -v
 ```
 
+## ci_improvements.py
+
+Reports what a project's CI could do better: workflow weaknesses, and
+checking tools for its languages that no workflow runs. It reads tracked
+files, exits 0 with findings, and changes nothing. `/update-ci` runs it.
+
+```bash
+uv tool run --with pyyaml python scripts/ci_improvements.py /path/to/project
+```
+
+| Flag | Adds |
+|------|------|
+| `--history` | Jobs that keep failing, near the 6-hour limit, or slow (`gh`) |
+| `--discover` | Tools the catalog lacks, from crates.io and GitHub |
+| `--verify` | A check that every catalog entry exists in its registry |
+| `--annotate` | GitHub warning lines on stderr |
+| `--format json` | The report as data |
+
+`ci_tool_catalog.json` holds the tools. To add one, name the gap it closes,
+its `group` (tools that do the same job), and a `detect` pattern, then run
+`--verify`. `ci_shell.py` splits `run:` steps into commands, and
+`ci_tool_sources.py` makes every network request.
+
 ## update_plugin_registrations.py
 
 Audit and sync plugin.json files with disk contents.

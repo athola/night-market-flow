@@ -1,0 +1,470 @@
+{
+  "about": "Tools /update-ci can suggest. `group` is the job a tool does: another tool of the same group already covers it. No versions here, --verify reads them live. `needs` limits a tool to projects it can help. `library` marks one that ordinary tests run, with no command of its own.",
+  "tools": [
+    {
+      "name": "cargo-deny",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "dependency-audit",
+      "closes": "advisories, licenses, banned and duplicate crates",
+      "run": "cargo deny check",
+      "detect": "cargo[- ]deny"
+    },
+    {
+      "name": "cargo-audit",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "dependency-audit",
+      "closes": "crates with a RustSec advisory",
+      "run": "cargo audit",
+      "detect": "cargo[- ]audit|rustsec/audit-check"
+    },
+    {
+      "name": "cargo-nextest",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "test-speed",
+      "closes": "slow test runs, and flaky tests hidden by a shared process",
+      "run": "cargo nextest run",
+      "detect": "cargo[- ]nextest|\\bnextest\\b"
+    },
+    {
+      "name": "cargo-hack",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "feature-matrix",
+      "closes": "feature combinations that do not compile",
+      "run": "cargo hack check --each-feature --no-dev-deps",
+      "detect": "cargo[- ]hack",
+      "needs": {
+        "text": {
+          "Cargo.toml": "(?m)^\\[features\\]"
+        }
+      }
+    },
+    {
+      "name": "cargo-machete",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "unused-dependencies",
+      "closes": "dependencies nothing imports",
+      "run": "cargo machete",
+      "detect": "cargo[- ]machete"
+    },
+    {
+      "name": "cargo-shear",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "unused-dependencies",
+      "closes": "dependencies nothing imports",
+      "run": "cargo shear",
+      "detect": "cargo[- ]shear"
+    },
+    {
+      "name": "cargo-semver-checks",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "api-compatibility",
+      "closes": "a breaking API change released as compatible",
+      "run": "cargo semver-checks",
+      "detect": "cargo[- ]semver-checks",
+      "needs": {
+        "files": [
+          "src/lib.rs"
+        ]
+      }
+    },
+    {
+      "name": "cargo-llvm-cov",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "coverage",
+      "closes": "code no test runs",
+      "run": "cargo llvm-cov --lcov --output-path lcov.info",
+      "detect": "cargo[- ]llvm-cov|tarpaulin"
+    },
+    {
+      "name": "cargo-mutants",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "mutation",
+      "closes": "tests that pass when the code is wrong",
+      "run": "cargo mutants --in-diff pr.diff",
+      "detect": "cargo[- ]mutants"
+    },
+    {
+      "name": "cargo-vet",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "supply-chain-review",
+      "closes": "dependency versions nobody reviewed",
+      "run": "cargo vet",
+      "detect": "cargo[- ]vet"
+    },
+    {
+      "name": "cargo-msrv",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "minimum-version",
+      "closes": "a minimum Rust version that no longer builds",
+      "run": "cargo msrv verify",
+      "detect": "cargo[- ]msrv",
+      "needs": {
+        "text": {
+          "Cargo.toml": "(?m)^\\s*rust-version\\s*="
+        }
+      }
+    },
+    {
+      "name": "cargo-careful",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "undefined-behavior",
+      "closes": "undefined behavior in unsafe code",
+      "run": "cargo +nightly careful test",
+      "detect": "cargo[^\\n]*\\bcareful\\b|\\bmiri\\b",
+      "needs": {
+        "text": {
+          "*.rs": "\\bunsafe\\b"
+        }
+      }
+    },
+    {
+      "name": "loom",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "concurrency",
+      "closes": "interleavings a normal test never hits",
+      "run": "RUSTFLAGS='--cfg loom' cargo test --release",
+      "detect": "\\bloom\\b",
+      "needs": {
+        "text": {
+          "*.rs": "std::sync::atomic"
+        }
+      }
+    },
+    {
+      "name": "cargo-fuzz",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "fuzzing",
+      "closes": "inputs that crash a parser",
+      "run": "cargo +nightly fuzz run TARGET -- -max_total_time=60",
+      "detect": "cargo[^\\n]*\\bfuzz\\b",
+      "needs": {
+        "text": {
+          "*.rs": "\\bfn (?:parse|decode|deserialize)\\w*"
+        }
+      }
+    },
+    {
+      "name": "proptest",
+      "ecosystem": "rust",
+      "registry": "crates",
+      "group": "property-tests",
+      "closes": "edge cases nobody wrote an example for",
+      "run": "cargo test",
+      "detect": "\\b(?:proptest|quickcheck)\\b",
+      "library": true
+    },
+    {
+      "name": "ruff",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "lint",
+      "closes": "common bugs and style drift",
+      "run": "ruff check .",
+      "detect": "\\b(?:ruff|flake8|pylint)\\b"
+    },
+    {
+      "name": "mypy",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "types",
+      "closes": "calls whose types do not match",
+      "run": "mypy .",
+      "detect": "\\bmypy\\b"
+    },
+    {
+      "name": "ty",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "types",
+      "closes": "calls whose types do not match, checked faster",
+      "run": "ty check",
+      "detect": "\\bty check\\b|\\bty=="
+    },
+    {
+      "name": "pyright",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "types",
+      "closes": "calls whose types do not match",
+      "run": "pyright",
+      "detect": "\\b(?:based)?pyright\\b"
+    },
+    {
+      "name": "pip-audit",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "dependency-audit",
+      "closes": "packages with a known vulnerability",
+      "run": "pip-audit",
+      "detect": "\\bpip-audit\\b"
+    },
+    {
+      "name": "safety",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "dependency-audit",
+      "closes": "packages with a known vulnerability",
+      "run": "safety scan",
+      "detect": "\\bsafety (?:check|scan)\\b"
+    },
+    {
+      "name": "osv-scanner",
+      "ecosystem": "any",
+      "registry": "github",
+      "group": "dependency-audit",
+      "closes": "lockfiles with a known vulnerability, in any language",
+      "run": "osv-scanner scan -r .",
+      "package": "google/osv-scanner",
+      "detect": "\\bosv-scanner\\b|api\\.osv\\.dev|\\b(?:npm|pnpm|yarn) audit\\b",
+      "needs": {
+        "files": [
+          "uv.lock",
+          "poetry.lock",
+          "Cargo.lock",
+          "package-lock.json",
+          "pnpm-lock.yaml",
+          "yarn.lock",
+          "go.sum",
+          "requirements*.txt"
+        ]
+      }
+    },
+    {
+      "name": "deptry",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "unused-dependencies",
+      "closes": "unused, missing and transitive dependencies",
+      "run": "deptry .",
+      "detect": "\\bdeptry\\b",
+      "needs": {
+        "files": [
+          "pyproject.toml"
+        ]
+      }
+    },
+    {
+      "name": "vulture",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "dead-code",
+      "closes": "functions nothing calls",
+      "run": "vulture src --min-confidence 80",
+      "detect": "\\bvulture\\b"
+    },
+    {
+      "name": "bandit",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "security-lint",
+      "closes": "unsafe calls such as shell=True",
+      "run": "bandit -r .",
+      "detect": "\\bbandit\\b|\\bsemgrep\\b"
+    },
+    {
+      "name": "pytest-xdist",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "test-speed",
+      "closes": "slow test runs",
+      "run": "pytest -n auto",
+      "detect": "\\bpytest-xdist\\b|\\bpytest\\b[^\\n]* -n ",
+      "needs": {
+        "text": {
+          "pyproject.toml": "\\bpytest\\b"
+        }
+      }
+    },
+    {
+      "name": "hypothesis",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "property-tests",
+      "closes": "edge cases nobody wrote an example for",
+      "run": "pytest",
+      "detect": "\\bhypothesis\\b",
+      "needs": {
+        "text": {
+          "pyproject.toml": "\\bpytest\\b"
+        }
+      },
+      "library": true
+    },
+    {
+      "name": "import-linter",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "architecture",
+      "closes": "an import that crosses a layer",
+      "run": "lint-imports",
+      "detect": "\\bimport-linter\\b|\\blint-imports\\b|\\btach\\b",
+      "needs": {
+        "files": [
+          "src/*/__init__.py"
+        ]
+      }
+    },
+    {
+      "name": "diff-cover",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "diff-coverage",
+      "closes": "new lines no test runs",
+      "run": "diff-cover coverage.xml --fail-under=90",
+      "detect": "\\bdiff-cover\\b|codecov/codecov-action",
+      "needs": {
+        "text": {
+          "pyproject.toml": "\\bpytest-cov\\b"
+        }
+      }
+    },
+    {
+      "name": "mutmut",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "mutation",
+      "closes": "tests that pass when the code is wrong",
+      "run": "mutmut run",
+      "detect": "\\bmutmut\\b|\\bcosmic-ray\\b"
+    },
+    {
+      "name": "check-wheel-contents",
+      "ecosystem": "python",
+      "registry": "pypi",
+      "group": "packaging",
+      "closes": "a wheel with stray or missing files",
+      "run": "check-wheel-contents dist/",
+      "detect": "\\bcheck-wheel-contents\\b",
+      "needs": {
+        "text": {
+          ".github/workflows/*": "pypi-publish|twine upload|uv publish"
+        }
+      }
+    },
+    {
+      "name": "knip",
+      "ecosystem": "node",
+      "registry": "npm",
+      "group": "dead-code",
+      "closes": "unused files, exports and dependencies",
+      "run": "npx knip",
+      "detect": "\\bknip\\b"
+    },
+    {
+      "name": "publint",
+      "ecosystem": "node",
+      "registry": "npm",
+      "group": "packaging",
+      "closes": "package.json entry points that do not resolve",
+      "run": "npx publint",
+      "detect": "\\bpublint\\b",
+      "needs": {
+        "text": {
+          "package.json": "\"(?:exports|main)\"\\s*:"
+        }
+      }
+    },
+    {
+      "name": "dependency-cruiser",
+      "ecosystem": "node",
+      "registry": "npm",
+      "group": "architecture",
+      "closes": "an import that crosses a layer",
+      "run": "npx depcruise src",
+      "detect": "\\bdepcruise\\b|dependency-cruiser"
+    },
+    {
+      "name": "fast-check",
+      "ecosystem": "node",
+      "registry": "npm",
+      "group": "property-tests",
+      "closes": "edge cases nobody wrote an example for",
+      "run": "npm test",
+      "detect": "\\bfast-check\\b",
+      "library": true
+    },
+    {
+      "name": "stryker",
+      "ecosystem": "node",
+      "registry": "npm",
+      "group": "mutation",
+      "closes": "tests that pass when the code is wrong",
+      "run": "npx stryker run",
+      "package": "@stryker-mutator/core",
+      "detect": "\\bstryker\\b"
+    },
+    {
+      "name": "actionlint",
+      "ecosystem": "actions",
+      "registry": "pypi",
+      "group": "workflow-lint",
+      "closes": "workflow syntax, expressions and shell errors, before a push",
+      "run": "actionlint",
+      "package": "actionlint-py",
+      "detect": "\\bactionlint\\b"
+    },
+    {
+      "name": "zizmor",
+      "ecosystem": "actions",
+      "registry": "pypi",
+      "group": "workflow-security",
+      "closes": "template injection, broad tokens and unpinned actions",
+      "run": "zizmor --offline .github/workflows",
+      "detect": "\\bzizmor\\b"
+    },
+    {
+      "name": "shellcheck",
+      "ecosystem": "shell",
+      "registry": "pypi",
+      "group": "shell-lint",
+      "closes": "quoting and exit-code bugs in shell scripts",
+      "run": "shellcheck FILES",
+      "package": "shellcheck-py",
+      "detect": "\\bshellcheck\\b"
+    },
+    {
+      "name": "shfmt",
+      "ecosystem": "shell",
+      "registry": "pypi",
+      "group": "shell-format",
+      "closes": "shell formatting drift",
+      "run": "shfmt -d .",
+      "package": "shfmt-py",
+      "detect": "\\bshfmt\\b"
+    },
+    {
+      "name": "gitleaks",
+      "ecosystem": "any",
+      "registry": "github",
+      "group": "secret-scan",
+      "closes": "a committed credential",
+      "run": "gitleaks git",
+      "package": "gitleaks/gitleaks",
+      "detect": "\\b(?:gitleaks|trufflehog|detect-secrets)\\b"
+    },
+    {
+      "name": "typos",
+      "ecosystem": "any",
+      "registry": "crates",
+      "group": "spelling",
+      "closes": "misspelled identifiers and prose",
+      "run": "typos",
+      "package": "typos-cli",
+      "detect": "\\btypos\\b|\\bcodespell\\b"
+    }
+  ]
+}

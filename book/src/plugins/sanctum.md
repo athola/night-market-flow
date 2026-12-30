@@ -52,7 +52,7 @@ It's the plugin you'll use most during active coding.
 | `/fixit` | Fix broken functionality from pasted error output, stack traces, or failing-behavior descriptions using research, TDD, and proof-of-work evidence |
 | `/prepare-pr` | Prepare a PR end-to-end by updating documentation, running tests, dogfooding checks, and validating with code review |
 | `/sync-capabilities` | Detect and fix drift between plugin.json registrations and capabilities reference documentation |
-| `/update-ci` | Update pre-commit hooks and CI/CD workflows based on recent project changes |
+| `/update-ci` | Update pre-commit hooks and CI workflows for recent changes, and find pipeline improvements |
 | `/validate-pr` | Generate and self-execute a diff-derived test plan for a PR |
 
 ## Agents

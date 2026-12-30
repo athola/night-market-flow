@@ -4,11 +4,11 @@
 # Uses shared Make includes from abstract plugin for DRY compliance
 
 .PHONY: ci-build ci-test clean debug-variables demo-commit demo-git-workspace demo-merge-docs \
-	demo-pr-prep demo-skills demo-update-plugins demo-update-version deps docs help install \
+	demo-pr-prep demo-skills demo-update-ci demo-update-plugins demo-update-version deps docs help install \
 	install-hooks plugin-check profile-test qa quick-check status test test-all test-bdd \
 	test-commit-msg test-cov test-do-issue test-fix-pr test-git test-git-catchup test-integration \
 	test-merge-docs test-pr test-pr-review test-prepare-pr test-update-docs test-update-plugins \
-	test-update-readme test-update-version watch-test demo-sanctum-commands validate-structure
+	test-update-ci test-update-readme test-update-version watch-test demo-sanctum-commands validate-structure
 
 # Plugin-specific variables
 SRC_DIRS ?= src tests
@@ -211,6 +211,10 @@ demo-merge-docs: ## Plan where the parts of a sample report would go (LIVE)
 		'- [ ] Log each eviction' > "$$tmp/AUDIT_REPORT.md"; \
 	cd "$$tmp" && python3 "$(CURDIR)/scripts/consolidation_planner.py" plan AUDIT_REPORT.md --docs-dir docs
 
+demo-update-ci: ## Scan this repository's pipeline for improvements (LIVE, offline)
+	@echo "=== Sanctum update-ci Demo (LIVE) ==="
+	$(UV_RUN) python scripts/ci_improvements.py ../..
+
 demo-update-plugins: ## Compare sanctum's registrations with its files (LIVE)
 	@echo "=== Sanctum update-plugins Demo (LIVE) ==="
 	@# No such store: the audit would also list the captures waiting in yours.
@@ -221,9 +225,12 @@ demo-update-version: ## Preview a version bump of this plugin (LIVE)
 	@echo "=== Sanctum update-version Demo (LIVE) ==="
 	$(UV_RUN) python scripts/update_versions.py 99.0.0 --dry-run --root .
 
-demo-sanctum-commands: demo-merge-docs demo-update-plugins demo-update-version ## Run every live command demo
+demo-sanctum-commands: demo-merge-docs demo-update-ci demo-update-plugins demo-update-version ## Run every live command demo
 	@echo ""
 	@echo "=== Sanctum command demos complete ==="
+
+test-update-ci: ## Test update-ci command (runs the command and scan tests)
+	$(PYTEST) tests/test_update_ci_command.py tests/test_ci_improvements.py -v
 
 test-git-catchup: ## Test git-catchup command (runs git workspace tests)
 	$(PYTEST) tests/test_git_workspace_review.py -v

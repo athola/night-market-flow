@@ -73,3 +73,12 @@ class TestUpdateCiCommand:
         """The --scope flag should include makefiles as a valid option."""
         content = command_path.read_text()
         assert "makefiles" in content.lower()
+
+    def test_every_run_considers_pipeline_improvements(
+        self, command_path: Path
+    ) -> None:
+        """A run without --scope has to include the improvement scan."""
+        content = command_path.read_text()
+        assert "improvements|all]" in content.split("---")[1], "missing from usage"
+        assert "(default: `all`)" in content
+        assert "scripts/ci_improvements.py" in content

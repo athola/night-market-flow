@@ -376,7 +376,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/unbloat` | conserve | Safe bloat remediation with interactive approval |
 | `/uninstall-watchdog` | egregore | Remove crash-recovery watchdog |
 | `/update-all-plugins` | leyline | Update all plugins |
-| `/update-ci` | sanctum | Update pre-commit hooks and CI/CD workflows |
+| `/update-ci` | sanctum | Update pre-commit hooks and CI workflows, and find pipeline improvements |
 | `/update-dependencies` | sanctum | Update project dependencies |
 | `/update-docs` | sanctum | Update documentation |
 | `/update-labels` | minister | Reorganize GitHub issue labels with professional taxonomy |
