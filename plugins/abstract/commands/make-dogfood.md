@@ -55,40 +55,24 @@ Avoid this command if:
 
 ## Workflow
 
-### 1. Discovery Phase
-Scan all Makefiles and build an inventory of existing targets:
-- Find all Makefile and .mk files
-- Extract target definitions and metadata
-- Build dependency graphs
-- Identify plugin type (leaf vs aggregator)
+1. **Analyze.** The script reads each `commands/*.md`, and the SKILL.md
+   files of the same plugin it hands over to, for the scripts they run.
+   A command that runs one needs `demo-<command>` and `test-<command>`.
+   A command that runs none is a prompt, with nothing for a target to run.
+2. **Apply.** `--mode apply` writes the missing `test-<command>` targets
+   whose script has a test file, and adds them to `.PHONY`. It writes no
+   demo, because no template knows what input shows a tool at work.
+3. **Write each missing demo by hand.** The report names the script to
+   run. Give it a sample input or a temporary folder, so that the demo
+   changes nothing of the user's.
+4. **Run every new target and read its output.** A demo that exits 0 and
+   shows an empty result has found a bug or needs a better sample.
+5. **Analyze again** until these lines are gone from the report:
+   `Missing`, `Print text only`, and `Say LIVE but run no tool`.
 
-### 2. Analysis Phase
-Evaluate Makefiles against best practices:
-- Check for essential targets (help, clean, test, lint)
-- Identify missing convenience targets (demo, quick-run)
-- Detect anti-patterns and inconsistencies
-- Score each Makefile on completeness (0-100)
-
-### 3. Testing Phase
-Safely validate existing targets:
-- Run `make -n` for dry-run validation
-- Test help targets and documentation coverage
-- Verify target dependencies exist
-- Check for common runtime issues
-
-### 4. Generation Phase
-Create missing targets based on analysis:
-- Generate **LIVE demo targets** that run actual CLI tools/scripts
-- Add dogfood targets that run plugin tools on the plugin itself
-- Create quick-run targets for common workflows
-- Ensure demos show REAL output, not static echoes
-- Maintain consistency with existing patterns
-
-**Generation Checklist:**
-- [ ] Does `demo-*` target run an actual script/tool?
-- [ ] Does output show real, dynamic data?
-- [ ] Would a user learn something by running this?
-- [ ] Is the plugin "eating its own dogfood"?
+A command that must not run in a demo, such as one that installs a
+service, goes under `no_live_demo` in
+`data/makefile_target_catalog.yaml`, with the reason.
 
 ## Examples
 
@@ -115,34 +99,13 @@ uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile
 uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode apply  # Apply all
 ```
 
-## Safety Features
+## Safety
 
-The script includes thorough safety checks:
-
-1. **Preflight Validation** (automatic in apply mode)
-   - Directory existence checks
-   - Write permission verification
-   - Git repository detection
-
-2. **Working Directory Validation**
-   - Automatic normalization
-   - Prevents "file not found" errors
-
-3. **Confirmation Prompt**
-   - Prompts before applying without --dry-run
-   - Prevents accidental changes
-
-4. **Duplicate Detection**
-   - Checks for existing targets
-   - Prevents conflicts and warnings
-
-## What This Command Does
-
-1. **Creates detailed inventory** of all Makefile targets across the project
-2. **Identifies gaps** in user-facing functionality using pattern matching
-3. **Tests safely** without modifying files or running risky operations
-4. **Generates missing targets** with contextually appropriate templates
-5. **Maintains consistency** with existing project patterns and conventions
+- `apply` first checks that the folders exist and can be written, and
+  that git can undo the change
+- `apply` asks before it writes, unless `--dry-run` is given
+- A target that exists and runs something is left alone. A `test-*` rule
+  that only prints text is replaced
 
 ## CRITICAL: Demo Target Philosophy
 
@@ -175,24 +138,14 @@ This runs the actual tool and shows REAL output that users would see.
 - List directory contents
 - Print hardcoded capability lists
 
-## Output Format
+## Output
 
-The command provides:
-- Summary report with scores and recommendations
-- Detailed findings by Makefile
-- Generated targets ready for review
-- Integration instructions for applying changes
-
-## Integration with Skills
-
-This command uses the `pensive:unified-review-playbook` skill (module: makefile-plugin-dogfood-checks) which provides:
-- Modular discovery and analysis components
-- Safe testing patterns for validation
-- Template-based target generation
-- Context-aware recommendations
+For each plugin: the coverage of its script-backed commands, the missing
+targets with the script each must run, and the targets that mislead.
+`--output json` gives the same findings as data.
 
 ## See Also
 
-- `/make-dogfood --help` - Show this help
-- Plugin-specific help with `make <plugin>-help`
-- Root Makefile help with `make help`
+- `Skill(pensive:unified-review-playbook)`, module
+  `makefile-plugin-dogfood-checks`: how to review plugin Makefiles
+- `make help` in a plugin folder: the targets of that plugin

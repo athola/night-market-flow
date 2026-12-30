@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **abstract**: `/make-dogfood` finds the commands that run a script and
+  checks that a target runs it. It reports targets that only print text
+  and targets that say LIVE but run no tool. It writes `test-*` targets
+  and leaves each demo to be written by hand.
+- Every command that runs a script has a live demo, except five that the
+  catalog lists with a reason. `make demo-<plugin>-commands` runs them.
+- **attune**: `attune_arch_init.py` takes `--project-type`,
+  `--domain-complexity`, `--team-size` and `--language`, so it runs without
+  a terminal. Without them and without a terminal it exits 2. Before, it
+  waited for an answer.
 - **abstract**: `record_skill_improvement.py --pairs FILE` judges an edit on
   the same tasks run with the old and the new skill. Tasks the edit was
   written from do not count, and every task it broke is named. The script
@@ -169,6 +179,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **hookify**: a converted hook with two independent checks becomes two
+  rules. It became one rule that needed both, which almost never matched.
+  A negated or nested check is reported as not convertible. Reading stdin
+  and `dict.get` no longer count as file and network access.
+- **memory-palace**: `search --type exact` matches a whole value. It
+  compared the query with the entry's JSON text and found nothing.
+  `status` prints the garden metrics it computes.
+- **leyline**: updating and reinstalling all plugins read
+  `CLAUDE_CONFIG_DIR`.
+- **abstract**: `LEARNINGS.md` names the period it covers, where it always
+  said 30 days. `skill_validator.py` no longer reports a `shared-modules/`
+  link as a missing module. `rules_validator.py` names the file of each
+  finding. `makefile_dogfooder.py` accepts a relative `--root`.
+- **sanctum**: `consolidation_planner.py` exits 1 when git cannot list
+  untracked files. It reported none.
+- **attune**: `validate_project.py --path ..` names the project. The
+  `arch-init` summary counts template files as such and names its skill in
+  full.
+- **minister**: `tracker.py` prints its status report one field per line.
 - **gauntlet**: C# files are in the code graph. The parser asked for
   `c_sharp`, a name no grammar pack ships, so each one came back empty.
 - **gauntlet**: the code graph covers all 16 languages it lists. C, C++ and
