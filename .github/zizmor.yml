@@ -1,0 +1,9 @@
+# GitHub's own actions may use a version tag. Everyone else's are pinned to a
+# commit, because the owner of a tag can move it to different code.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "actions/*": ref-pin
+        "github/*": ref-pin
+        "*": hash-pin

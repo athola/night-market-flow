@@ -57,6 +57,7 @@ jobs:
   syntax-check:
     name: ruff FA102 union annotation syntax
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,7 +72,7 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install ruff
-        run: uv tool install ruff
+        run: uv tool install ruff==0.17.8
 
       - name: Check hooks and scripts for 3.10+ union syntax (FA102)
         # FA102 flags a PEP 604 union in a module targeting py39 without the
@@ -95,6 +96,7 @@ jobs:
   hook-tests:
     name: pytest hooks ${{ matrix.plugin }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -155,7 +157,8 @@ jobs:
         working-directory: plugins/${{ matrix.plugin }}
         run: |
           uv venv --python 3.9
-          uv pip install pytest pyyaml
+          # The last releases that support Python 3.9.
+          uv pip install pytest==8.4.2 pyyaml==6.0.3
 
       - name: Run hook tests under Python 3.9
         working-directory: plugins/${{ matrix.plugin }}
@@ -172,6 +175,7 @@ jobs:
   hook-imports:
     name: hook imports under 3.9
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -187,6 +191,6 @@ jobs:
 
       - name: Import every registered hook under Python 3.9
         run: |
-          uv run --python 3.9 --no-project --with pytest \
+          uv run --python 3.9 --no-project --with pytest==8.4.2 \
             python -m pytest tests/test_hooks_import_without_project_deps.py \
             -q --tb=short --override-ini="addopts="

@@ -47,8 +47,9 @@ def test_no_plugin_runs_an_unpinned_mutmut() -> None:
 
 def test_the_workflow_installs_a_pinned_mutmut() -> None:
     text = WORKFLOW.read_text()
-    assert "'mutmut<3'" in text
-    assert not re.search(r"pip install mutmut(?!<)", text)
+    installs = re.findall(r"pip install '?(mutmut\S*)", text)
+    assert installs, "the workflow no longer installs mutmut"
+    assert all(re.fullmatch(r"mutmut==2(\.\d+)+", pin) for pin in installs), installs
 
 
 def test_the_workflow_fails_a_run_that_produced_no_mutants() -> None:

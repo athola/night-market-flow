@@ -12,9 +12,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   security-scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
@@ -40,7 +45,7 @@ jobs:
         uv venv
         source .venv/bin/activate
         uv pip install -e .[dev]
-        uv pip install bandit safety semgrep
+        uv pip install bandit==1.9.4 safety==3.8.1 semgrep==1.190.0
 
     # The full report feeds SARIF and the PR comment. The gate is the last
     # step, so the uploads and the comment still run when it fails.

@@ -196,7 +196,7 @@ jobs:
         plugin: [abstract, conjure, conserve, imbue, sanctum]
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
 
     - name: Validate Makefile structure
       run: |

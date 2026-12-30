@@ -16,9 +16,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: capabilities-sync-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sync-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pull-requests: write
 

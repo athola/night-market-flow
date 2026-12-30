@@ -16,9 +16,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: slop-check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   slop-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pull-requests: write
 
@@ -95,6 +100,8 @@ jobs:
             printf 'no markdown changed\n' | tee -a scan.txt
             exit 0
           fi
+          # One word per changed file is intended.
+          # shellcheck disable=SC2086
           uv run --with pyyaml python plugins/scribe/scripts/slop_score.py \
             --threshold 3.0 --ratchet "${merge_base}" ${changed} | tee -a scan.txt
 
@@ -113,6 +120,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          # The backticks are Markdown.
+          # shellcheck disable=SC2016
           gh pr comment "$PR_NUMBER" --body "$(printf \
             '**Slop check failed** (threshold: 3.0)\n\n```\n%s\n```\n\nPatterns come from `plugins/scribe/data/languages/en.yaml`. See slop-detector `structural-patterns.md`, `vocabulary-patterns.md`, `punctuation-patterns.md`, `shape-patterns.md` and `research-markers.md` for remediation. A word that is a term of art here belongs in `.slop-config.yaml` with a reason.' \
             "$(cat scan.txt)")"

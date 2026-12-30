@@ -1,0 +1,6 @@
+{
+  "declined": {
+    "deptry": "Plugins import vendored and sibling modules by path, which it reports as missing. Tried on sanctum: 26 findings.",
+    "vulture": "Tried at 80% confidence: 10 findings, each an argument a signature requires (__exit__, signal handlers)."
+  }
+}

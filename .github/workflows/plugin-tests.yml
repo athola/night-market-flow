@@ -70,6 +70,7 @@ jobs:
   discover:
     name: discover plugin suites
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       plugins: ${{ steps.list.outputs.plugins }}
     steps:
@@ -85,6 +86,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          set -o pipefail
           find plugins -mindepth 2 -maxdepth 2 -type d -name tests \
             | sed 's|^plugins/||; s|/tests$||' \
             | sort > "${RUNNER_TEMP}/discovered.txt"
@@ -122,6 +124,7 @@ jobs:
     # GitHub rejects a matrix with no values, so skip when nothing was picked.
     if: needs.discover.outputs.plugins != '[]'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

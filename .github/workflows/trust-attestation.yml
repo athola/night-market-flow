@@ -11,6 +11,7 @@ permissions:
 jobs:
   attest:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       id-token: write
       contents: read
@@ -53,7 +54,6 @@ jobs:
           # green one. This is the step whose output gets signed.
           set -o pipefail
           make test 2>&1 | tee test-output.txt
-          COMMIT_SHA="$(git rev-parse HEAD)"
           python3 -c "
           import json, os, re, sys
           text = open('test-output.txt').read()

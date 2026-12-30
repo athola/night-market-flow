@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **sanctum**: `/update-ci` looks for ways to improve the pipeline on every
+  run, or alone with `--scope improvements`. It reports workflow
+  weaknesses, jobs that keep failing or run long, and 42 known checking
+  tools for Rust, Python, Node, shell and workflows where the project has a
+  gap. `--discover` lists tools the catalog does not know. A suggestion
+  turned down in `.github/ci-improvements.json` is not made again.
+- **ci**: `ci-improvements.yml` runs that scan weekly with read-only access
+  and writes to the run's summary page.
+- **ci**: `repo-checks.yml` lints every workflow with actionlint and zizmor.
+- **ci**: every job has a time limit, and the tools the workflows install
+  are pinned. `check_pinned_versions.py` watches those pins and the ones in
+  attune's templates.
+- **attune**: the workflow templates use current action versions, set
+  read-only permissions, time limits and concurrency, and run on `master`
+  as well as `main`. Rust projects get a cargo-deny job. Node jobs use 22
+  and 24. `/upgrade-project` flags any action older than the template's.
 - **ci**: `repo-checks.yml` runs the pre-commit checks over every file.
   They ran only where a contributor had the hooks installed.
 - **abstract**: `/make-dogfood` finds the commands that run a script and
@@ -181,6 +197,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **leyline**: the quota tracker no longer reports "RPM limit reached" until
+  the clock catches up when the system clock is set back. A step back of a
+  minute or more opens a new window, and a smaller one keeps the count.
 - **ci**: the weekly mutation run finishes. It tried all of sanctum's
   5,000 mutants and never got through them. It now tests one of
   24 slices a week, for at most three hours.

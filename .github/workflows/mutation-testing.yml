@@ -31,7 +31,7 @@ jobs:
         env:
           PLUGIN_NAME: ${{ matrix.plugin }}
         run: |
-          if ! echo "$PLUGIN_NAME" | grep -qE '^[a-zA-Z0-9-]+$'; then
+          if [[ ! "$PLUGIN_NAME" =~ ^[a-zA-Z0-9-]+$ ]]; then
             echo "::error::Invalid plugin name: must match ^[a-zA-Z0-9-]+$"
             exit 1
           fi
@@ -56,7 +56,7 @@ jobs:
           uv sync --quiet 2>/dev/null
           # mutmut 3 dropped --paths-to-mutate and --tests-dir. Click exits 2
           # on the unknown option, which read as "survivors found" below.
-          uv pip install 'mutmut<3' --quiet
+          uv pip install mutmut==2.5.1 --quiet
 
       - name: Run mutation testing
         env:
@@ -108,11 +108,11 @@ jobs:
         run: |
           cd "plugins/$PLUGIN_NAME"
           if [ -f ".mutmut-cache" ]; then
-            echo "## Mutation Testing Results: $PLUGIN_NAME" >> $GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
-            uv run mutmut results >> $GITHUB_STEP_SUMMARY 2>&1 || echo "No results available" >> $GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
+            echo "## Mutation Testing Results: $PLUGIN_NAME" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            uv run mutmut results >> "$GITHUB_STEP_SUMMARY" 2>&1 || echo "No results available" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "## Mutation Testing: $PLUGIN_NAME" >> $GITHUB_STEP_SUMMARY
-            echo "No Python source files found to mutate." >> $GITHUB_STEP_SUMMARY
+            echo "## Mutation Testing: $PLUGIN_NAME" >> "$GITHUB_STEP_SUMMARY"
+            echo "No Python source files found to mutate." >> "$GITHUB_STEP_SUMMARY"
           fi

@@ -73,6 +73,7 @@ jobs:
       !cancelled() &&
       (needs.countdown.result == 'success' || needs.countdown.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     outputs:
@@ -136,8 +137,8 @@ jobs:
           tar -czf "night-market-a2a-cards-v${VERSION}.tar.gz" -C bridge/a2a .
 
           mkdir -p dist
-          cp -r clawhub dist/
-          cp -r bridge dist/
+          cp -R clawhub dist/
+          cp -R bridge dist/
           tar -czf "night-market-cross-framework-v${VERSION}.tar.gz" -C dist .
           rm -rf dist
 
@@ -211,6 +212,7 @@ jobs:
       ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
       || (github.event_name == 'workflow_dispatch' && inputs.publish_clawhub))
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       VERSION: ${{ needs.build-and-release.outputs.version }}
       SKILLS: ${{ needs.build-and-release.outputs.skill_count }}
@@ -270,6 +272,7 @@ jobs:
       needs.build-and-release.result == 'success' &&
       (github.event_name == 'workflow_dispatch' && inputs.publish_awesome)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       VERSION: ${{ needs.build-and-release.outputs.version }}
       SKILLS: ${{ needs.build-and-release.outputs.skill_count }}

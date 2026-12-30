@@ -1,0 +1,59 @@
+name: CI Improvements
+
+# Looks at this pipeline from outside: workflow weaknesses, jobs that keep
+# failing or run long, tools that would close a gap, and tools that are new
+# since the catalog was written. The scan is advisory. It writes to the run's
+# summary page and raises warnings, and /sanctum:update-ci acts on them.
+#
+# A suggestion that does not fit goes in .github/ci-improvements.json with the
+# reason, and is not made again.
+
+on:
+  schedule:
+    # Mondays at 05:23 UTC, away from the top of the hour.
+    - cron: "23 5 * * 1"
+  pull_request:
+    paths:
+      - ".github/workflows/ci-improvements.yml"
+      - "plugins/sanctum/scripts/ci_*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ci-improvements-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: look for CI improvements
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Scan the pipeline, its history and the registries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          uv tool run --with pyyaml==6.0.5 python \
+            plugins/sanctum/scripts/ci_improvements.py . \
+            --history --discover --verify --annotate \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: List the pins that are behind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED_VERSIONS_ADVISORY: "1"
+        run: |
+          set -o pipefail
+          printf '\n## Pinned versions\n\n' >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/check_pinned_versions.py 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

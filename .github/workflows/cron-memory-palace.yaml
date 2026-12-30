@@ -15,6 +15,7 @@ jobs:
   vitality-decay-dry-run:
     name: Run vitality decay dry-run
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
