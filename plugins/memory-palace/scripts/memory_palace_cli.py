@@ -19,8 +19,23 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(1, str(Path(__file__).resolve().parent.parent / "hooks"))
 
 from memory_palace._vendored_leyline_atomic_file import write_atomic
+from memory_palace.capture_status import (
+    APPROVED,
+    PENDING,
+    REJECTED,
+    TRIAGED,
+    read_status,
+    set_status,
+)
+from memory_palace.corpus.capture_review import (
+    adopt_captures,
+    find_captures,
+    propose_adoptions,
+    record_triage,
+)
 from memory_palace.corpus.index_analytics import (
     cluster_by_domain,
     corpus_stats,
@@ -46,6 +61,13 @@ from memory_palace.palace_manager import MemoryPalaceManager
 from memory_palace.paths import persistent_root
 from memory_palace.project_palace import ProjectPalaceManager, ReviewEntry
 from memory_palace.session_history import SessionUnit
+from shared.deduplication import get_url_key
+from shared.fetch_checks import detect_null_capture, detect_unconverted_binary
+
+
+def _null_reason(text: str) -> str | None:
+    """Say why a stored page holds nothing usable, by the capture hook's rules."""
+    return detect_null_capture({}, text) or detect_unconverted_binary({}, text)
 
 
 def _where(match: dict[str, Any]) -> str:
@@ -635,15 +657,89 @@ class _IndexMixin(_CLIBase):
             print("\n  DRY RUN - no changes written. Re-run with --apply to commit.")
             return True
 
-        if not proposals:
+        if proposals:
+            backup_dir = self._data_root() / "data" / "backups"
+            result = apply_promotions(proposals, index_path, backup_dir=backup_dir)
+            self.print_success(
+                f"Applied {result.applied} proposals. Backup: {result.backup_path}"
+            )
+        else:
             self.print_success("Nothing to apply.")
-            return True
+        # Also without proposals: an index drained before the files carried
+        # the outcome still has files that say pending_review.
+        marked = record_triage(load_capture_index(index_path), self._data_root())
+        for status, count in sorted(marked.items()):
+            print(f"  Capture files marked {status}: {count}")
+        return True
 
-        backup_dir = self._data_root() / "data" / "backups"
-        result = apply_promotions(proposals, index_path, backup_dir=backup_dir)
-        self.print_success(
-            f"Applied {result.applied} proposals. Backup: {result.backup_path}"
-        )
+    def index_adopt(self, apply: bool = False) -> bool:
+        """Add captures the index lost, a dry run unless ``apply``."""
+        index_path = self._capture_index_path()
+        root = self._data_root()
+        self.print_status(f"Capture index: {index_path}")
+        if apply:
+            found = adopt_captures(
+                index_path,
+                root,
+                backup_dir=root / "data" / "backups",
+                url_key=get_url_key,
+                null_reason=_null_reason,
+            )
+        else:
+            found = propose_adoptions(
+                load_capture_index(index_path),
+                root,
+                url_key=get_url_key,
+                null_reason=_null_reason,
+            )
+        print(f"  Captures missing from the index: {len(found.entries)}")
+        print(f"  Older copies of an indexed page: {len(found.superseded)}")
+        if not apply:
+            print("\n  DRY RUN - no changes written. Re-run with --apply to commit.")
+        return True
+
+    def index_review(
+        self, names: list[str], decision: str | None, top: int = 20
+    ) -> bool:
+        """List captures a person has not decided on, or record a decision.
+
+        A decision names its files. There is no way to approve everything,
+        because an approved capture's text is served to later sessions.
+        """
+        captures = {path.name: path for path in find_captures(self._data_root())}
+        if decision is None:
+            return self._list_undecided(captures, top)
+        unknown = [name for name in names if name not in captures]
+        if unknown or not names:
+            self.print_error(
+                f"No such capture: {', '.join(unknown)}"
+                if unknown
+                else "Name the capture files to decide on."
+            )
+            return False
+        for name in names:
+            if set_status(captures[name], decision, by="person"):
+                print(f"  {decision}: {name}")
+            else:
+                self.print_error(f"No frontmatter, left alone: {name}")
+        return True
+
+    def _list_undecided(self, captures: dict[str, Path], top: int) -> bool:
+        """Print captures no person decided on, most important first."""
+        entries = load_capture_index(self._capture_index_path())["entries"]
+        by_name = {Path(str(e.get("stored_at"))).name: e for e in entries.values()}
+        waiting = [
+            (int(by_name.get(name, {}).get("importance_score", 0)), name, status)
+            for name, path in captures.items()
+            if (status := read_status(path) or "pending") in PENDING | {TRIAGED}
+        ]
+        waiting.sort(key=lambda row: (-row[0], row[1]))
+        print(f"  Captures no person has decided on: {len(waiting)}")
+        for score, name, status in waiting[: top or None]:
+            entry = by_name.get(name, {})
+            print(f"  [{score}] {status}: {entry.get('title', name)}")
+            print(f"      {name}")
+            print(f"      {entry.get('url', 'not in the index')}")
         return True
 
     def index_retitle(self, apply: bool = False, top: int = 0) -> bool:
@@ -1309,7 +1405,7 @@ def _add_garden_command(subparsers: Any) -> None:
 def _add_index_command(subparsers: Any) -> None:
     """Register the ``index`` subcommand for capture-index analytics."""
     index_parser = subparsers.add_parser(
-        "index", help="Analyze the web-capture index (read-only)"
+        "index", help="Report on, drain and review the web captures"
     )
     index_sub = index_parser.add_subparsers(dest="index_cmd", help="Index commands")
 
@@ -1342,6 +1438,38 @@ def _add_index_command(subparsers: Any) -> None:
         type=int,
         default=0,
         help="Limit how many proposals to print (0 = all)",
+    )
+
+    adopt = index_sub.add_parser(
+        "adopt", help="Add captures the index lost (dry-run by default)"
+    )
+    adopt.add_argument(
+        "--apply",
+        action="store_true",
+        help="Persist after a timestamped backup (default: dry-run)",
+    )
+
+    review = index_sub.add_parser(
+        "review", help="List undecided captures, or approve or reject named ones"
+    )
+    review.add_argument("files", nargs="*", help="Capture file names to decide on")
+    verdict = review.add_mutually_exclusive_group()
+    verdict.add_argument(
+        "--approve",
+        dest="decision",
+        action="store_const",
+        const=APPROVED,
+        help="A person read these and wants sessions to use them",
+    )
+    verdict.add_argument(
+        "--reject",
+        dest="decision",
+        action="store_const",
+        const=REJECTED,
+        help="A person read these and does not want them used",
+    )
+    review.add_argument(
+        "--top", type=int, default=20, help="How many to list (0 = all)"
     )
 
     retitle = index_sub.add_parser(
@@ -1595,6 +1723,10 @@ def main() -> None:
             cli.index_report(output_format=args.format, top=args.top)
         elif args.index_cmd == "promote":
             cli.index_promote(apply=args.apply, top=args.top)
+        elif args.index_cmd == "adopt":
+            cli.index_adopt(apply=args.apply)
+        elif args.index_cmd == "review":
+            cli.index_review(args.files, args.decision, top=args.top)
         elif args.index_cmd == "retitle":
             cli.index_retitle(apply=args.apply, top=args.top)
         elif args.index_cmd == "prune-orphans":

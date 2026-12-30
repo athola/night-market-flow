@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **memory-palace**: `index review` lists the captures no person has decided
+  on and records `--approve` or `--reject` for named files. `index adopt`
+  adds captures the index lost to parallel fetches before 1.10.3.
 - **ci**: `plugin-mods.yml` runs `make test-mods` with a pinned `claude`
   CLI when a hook, a mod test or a manifest changes. The target fails when
   it finds no mod. `REQUIRE_CLAUDE=1` makes a missing CLI a failure.
@@ -213,6 +216,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **memory-palace**: a capture file said `pending_review` whatever happened
+  to it, so the notice counted drained captures as waiting. `index promote
+  --apply` now marks files `triaged` or `archived`. Setting `approved` had
+  no effect on a capture. It now lets the interceptor use the text, and the
+  400-file cap keeps the file.
+- **memory-palace**: `prune-orphans` refused when one page had been fetched
+  again, and `promote` then ranked captures whose files were gone.
+- **memory-palace**: the fetch tool's wrapper tag and fields such as
+  `**total_count:** 1` were stored as page titles. `**Title:** X` is stored
+  as X, and `index retitle` repairs old entries.
+- **memory-palace**: temporary index files left by a hook killed while
+  writing are removed after an hour.
 - **hookify**: `/hookify:from-hook` turned an allowlist check into a rule
   that warned about what it allows, and `"key" in payload` into a rule for
   commands containing that word. It now reports the first as not

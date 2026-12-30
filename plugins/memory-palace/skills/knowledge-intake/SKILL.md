@@ -335,6 +335,10 @@ approved → [Create Entry] → processed
 processed → [Archive] → queue/archive/
 ```
 
+That flow is for research sessions, and you edit the status by hand.
+Web captures in `data/staging/` have commands for it. See "Review" in
+`Skill(memory-palace:palace-index-curator)`.
+
 ## Automation
 
 - Run `uv tool run --with pyyaml python

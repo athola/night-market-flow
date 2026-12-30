@@ -17,6 +17,7 @@ from typing import Any
 
 import yaml
 
+from memory_palace.capture_status import APPROVED, PENDING, REJECTED
 from memory_palace.corpus._frontmatter import parse_entry_frontmatter, split_entry
 from memory_palace.corpus.content_features import _STOP_WORDS
 
@@ -25,20 +26,25 @@ from memory_palace.corpus.content_features import _STOP_WORDS
 _HAS_LIBYAML = hasattr(yaml, "CSafeLoader")
 _SAFE_DUMPER: Any = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
 
-#: Capture statuses that mean no person has read the entry yet.
-UNREVIEWED_STATUSES = frozenset({"pending", "pending_review"})
-
 
 def is_unreviewed(metadata: dict[str, Any] | None) -> bool:
-    """Say whether an entry's frontmatter marks it as unread by a person.
+    """Say whether an entry must be withheld because no person accepted it.
 
     The web capture hooks write ``status: pending_review`` and
-    ``auto_generated: true``. A note a person filed carries neither.
+    ``auto_generated: true``. A note a person filed carries neither. The
+    index drain's own statuses leave a capture unread, so only
+    ``approved`` releases one.
     """
     if not metadata:
         return False
     status = str(metadata.get("status") or "").strip().lower()
-    return status in UNREVIEWED_STATUSES or metadata.get("auto_generated") is True
+    if status == APPROVED:
+        return False
+    return (
+        status in PENDING
+        or status == REJECTED
+        or metadata.get("auto_generated") is True
+    )
 
 
 MIN_WORD_LEN = 3

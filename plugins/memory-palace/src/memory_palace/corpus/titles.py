@@ -59,6 +59,15 @@ _GENERIC_HEADINGS = frozenset(
     {"response", "summary", "answer", "analysis", "overview", "results"}
 )
 
+# "**Label:** value" or "**Label**: value", the shape of a field in a
+# summary. The label must close before the value, so the emphasized title
+# "**Harbor: a report**" is not one.
+_FIELD = re.compile(r"^\*\*([^*]+?)(?::\*\*|\*\*:)\s*(\S.*)$")
+
+# A line that is one tag and nothing else, such as the wrapper the fetch
+# tool puts around a page.
+_LONE_TAG = re.compile(r"^</?[a-zA-Z][^<>]*>$")
+
 # Emphasis markers, longest first so ``**`` is tried before ``*``.
 # Only matched pairs are stripped, which is what keeps the unpaired
 # marker in "*args and **kwargs in Python" from being eaten (#624).
@@ -97,13 +106,28 @@ def _strip_emphasis(line: str) -> str:
     return stripped
 
 
+def labelled_title(line: str) -> str | None:
+    """Return the title in a ``**Title:** X`` field, or None for other lines.
+
+    A pair of quotes around the whole value is dropped with the label.
+    """
+    field = _FIELD.match(line.strip())
+    if field is None or field.group(1).casefold().split()[0] != "title":
+        return None
+    value = field.group(2).strip()
+    quoted = re.fullmatch(r'"(.+)"', value)
+    return quoted.group(1).strip() if quoted else value
+
+
 def looks_like_title(line: str) -> bool:
     """Report whether a line names a thing rather than describing it.
 
     Paired emphasis wrappers are stripped from the evaluated copy
     first, because a wrapper otherwise defeats checks 2 and 5 at once.
-    Then five shape checks, ordered by how much junk each removes from
-    the live index:
+    A lone tag and a ``**Label:** value`` field are rejected as they
+    stand, since :func:`labelled_title` reads the one field that holds a
+    title. Then five shape checks, ordered by how much junk each removes
+    from the live index:
 
     1. Length. A line past ``TITLE_MAX_CHARS`` is a paragraph.
        Accepting it meant slicing mid-sentence, which is what stored
@@ -120,10 +144,11 @@ def looks_like_title(line: str) -> bool:
     5. Preamble openers, as a narrow backstop for preambles that carry
        no terminal punctuation.
     """
-    line = _strip_emphasis(line)
-    if not line:
+    line = line.strip()
+    if _FIELD.match(line) or _LONE_TAG.match(line):
         return False
-    if len(line) > TITLE_MAX_CHARS:
+    line = _strip_emphasis(line)
+    if not 0 < len(line) <= TITLE_MAX_CHARS:
         return False
     if line.endswith((".", ":", ",", ";")):
         return False

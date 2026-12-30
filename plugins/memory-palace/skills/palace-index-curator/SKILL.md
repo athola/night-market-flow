@@ -80,6 +80,10 @@ Each `pending` entry is classified into one action:
   principle that unused captures should drain away.
 - **hold**: everything else stays `pending` with no change.
 
+`--apply` also writes the outcome into each capture file: `triaged` for
+a promoted entry, `archived` for an archived one. The session notice
+counts only files that still say `pending_review`.
+
 Applying is idempotent: promoted and archived entries are no longer
 `pending`, so a second run proposes nothing new. The dry-run diff is
 always shown before `--apply` writes.
@@ -89,6 +93,19 @@ from `scripts/precommit_palace_maintenance.sh`, so the backlog drains
 continuously rather than in occasional sweeps. Reach for the commands
 above when the report lists held entries, or when you want the dry-run diff before
 the hook acts for you.
+
+A capture the index never recorded gets no proposal. Before 1.10.3,
+parallel fetches overwrote each other's entries, so an older palace can
+hold many. Add them first:
+
+```bash
+# Dry run: counts captures with no entry. Add --apply to write.
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index adopt
+```
+
+When one page was captured twice, the newest capture gets the entry and
+the older file is marked `archived`. No capture is deleted.
 
 ### 3. Drain the index, then read the report
 
@@ -128,9 +145,31 @@ feature_flags:
 The hook only speaks when promoted entries clear the importance floor,
 and it exits silently on any error so it can never block a session.
 
+### 5. Review (a person decides)
+
+```bash
+# List what no person has decided on, most important first.
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index review
+
+# Record a decision on named files. --reject takes the same form.
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" \
+  index review <file>... --approve
+```
+
+`triaged` means that a rule sorted the capture. It does not mean that
+anyone read it. Only `approved` lets the research interceptor put the
+text in front of a later session, and web text can carry instructions
+aimed at the model. So pass `--approve` only for files the user named
+after reading them. There is no option to approve everything.
+
+An approved capture is also exempt from the 400-file cap, which deletes
+the oldest captures.
+
 ## The corpus keyword index is a separate artifact
 
-The three steps above all operate on the capture index at
+The steps above all operate on the capture index at
 `hooks/memory-palace-index.yaml`. Retrieval reads a different file:
 `data/indexes/keyword-index.yaml`, built from the staging captures and
 consumed by `cache_lookup`. Curating one does nothing to the other.
@@ -225,6 +264,11 @@ requirement, and the two discoverability layers.
       (the index file is byte-identical afterward).
 - [ ] `index promote --apply` creates a timestamped backup under
       `data/backups/` before persisting, and a re-run proposes nothing.
+- [ ] `index adopt --apply` leaves a second `index adopt` reporting zero
+      captures missing from the index.
+- [ ] After `index promote --apply`, each capture file with a drained
+      entry says `triaged` or `archived`, and its page text is unchanged.
+- [ ] No file says `approved` unless the user named it.
 - [ ] With `context_injection: true`, a SessionStart event surfaces the
       top promoted captures, and with the flag off it stays silent.
 - [ ] Failure modes (missing index, corrupt YAML, missing backing files)

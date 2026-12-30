@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from types import ModuleType
@@ -428,6 +429,21 @@ def forget_stored(stored_paths: set[str]) -> None:
         write_atomic(index_path, _dump_index(index))
         _index_cache = index
         _index_mtime = index_path.stat().st_mtime
+
+
+# Far longer than any hook may run, so no write this old is in progress.
+_ABANDONED_AFTER_SECONDS = 3600
+
+
+def sweep_abandoned_writes() -> None:
+    """Remove temporary index files left by hooks killed while writing."""
+    index_path = _get_index_path()
+    cutoff = time.time() - _ABANDONED_AFTER_SECONDS
+    for leftover in index_path.parent.glob(f"{index_path.stem}*.tmp"):
+        # A parallel hook may sweep the same file first.
+        with contextlib.suppress(OSError):
+            if leftover.stat().st_mtime < cutoff:
+                leftover.unlink()
 
 
 def update_index(  # noqa: PLR0913 - index entries have many metadata fields

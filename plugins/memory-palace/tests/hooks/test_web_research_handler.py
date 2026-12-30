@@ -2068,6 +2068,57 @@ def test_the_backlog_notice_counts_search_captures_too(tmp_path) -> None:
     assert web_research_handler.queue_backlog(tmp_path) == 6
 
 
+def test_the_backlog_counts_only_what_nobody_decided(tmp_path) -> None:
+    """Every capture counted, so a drained queue was still reported as waiting."""
+    for name, status in [("a", "pending_review"), ("b", "triaged"), ("c", "approved")]:
+        (tmp_path / f"webfetch-{name}.md").write_text(f"---\nstatus: {status}\n---\n")
+
+    assert web_research_handler.queue_backlog(tmp_path) == 1
+
+
+def test_an_approved_capture_is_never_pruned(tmp_path) -> None:
+    """The cap deletes the oldest files, and a person chose to keep this one."""
+    for i, status in enumerate(["approved", *["triaged"] * 4]):
+        path = tmp_path / f"webfetch-{i}.md"
+        path.write_text(f"---\nstatus: {status}\n---\n")
+        os.utime(path, (i, i))
+
+    assert prune_queue(tmp_path, keep=2) == 2
+    assert sorted(p.name for p in tmp_path.glob("webfetch-*.md")) == [
+        "webfetch-0.md",
+        "webfetch-3.md",
+        "webfetch-4.md",
+    ]
+
+
+def test_index_writes_cut_off_by_a_timeout_are_swept(tmp_path, monkeypatch) -> None:
+    """A hook killed at its timeout cannot remove its own temporary file.
+
+    One install held 18 of them, about 5 MB. A recent one may belong to a
+    hook still writing, and the index and its lock share the name prefix.
+    """
+    import shared.deduplication as dedup
+
+    index = tmp_path / "memory-palace-index.yaml"
+    monkeypatch.setattr(dedup, "_get_index_path", lambda: index)
+    old = ["memory-palace-index-ab12.tmp", "memory-palace-index.yaml.cd34.tmp"]
+    kept = [
+        index.name,
+        f"{index.name}.lock",
+        "other.tmp",
+        "memory-palace-index-new.tmp",
+    ]
+    for name in [*old, *kept]:
+        (tmp_path / name).write_text("x")
+        if name != "memory-palace-index-new.tmp":
+            os.utime(tmp_path / name, (0, 0))
+
+    dedup.sweep_abandoned_writes()
+
+    left = {p.name for p in tmp_path.iterdir() if p.is_file()}
+    assert left == set(kept)
+
+
 def test_a_search_capture_reports_a_backlog_of_search_files(
     tmp_path, monkeypatch
 ) -> None:

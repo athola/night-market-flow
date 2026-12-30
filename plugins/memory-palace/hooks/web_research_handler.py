@@ -17,6 +17,7 @@ When auto-capture is disabled or fails, it prompts the user to store findings.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -37,6 +38,7 @@ from shared.deduplication import (
     get_stored_at,
     is_known,
     needs_update,
+    sweep_abandoned_writes,
     update_index,
 )
 from shared.fetch_checks import (
@@ -70,6 +72,7 @@ if _SRC_DIR not in sys.path:
 # wrote them, so they resolve through the persistent root instead
 # (issue #661). DATA_ROOT equals PLUGIN_ROOT in a source checkout, which
 # is what keeps tests reading their own fixtures.
+from memory_palace.capture_status import APPROVED, needs_review, read_status
 from memory_palace.paths import persistent_root
 
 DATA_ROOT = persistent_root(PLUGIN_ROOT)
@@ -79,7 +82,7 @@ QUEUE_DIR = STAGING_DIR  # was docs/knowledge-corpus/queue before 1.5.0
 # Unguarded, unlike the analytics import below: the title rules are core
 # to what this hook stores, and the promoter shares them so a repaired
 # title matches what capture would produce today (#624).
-from memory_palace.corpus.titles import looks_like_title, title_from_url
+from memory_palace.corpus.titles import labelled_title, looks_like_title, title_from_url
 
 try:
     from memory_palace.corpus.index_analytics import (
@@ -185,6 +188,7 @@ def extract_title_from_content(content: str, url: str) -> str:
             candidate = line
         else:
             continue
+        candidate = labelled_title(candidate) or candidate
         if looks_like_title(candidate):
             return candidate
 
@@ -332,8 +336,11 @@ def prune_queue(directory: Path, keep: int = QUEUE_KEEP) -> int:
     removed: set[str] = set()
     for stale in captures[keep:]:
         try:
+            # A person kept this one, so the cap does not apply to it.
+            if read_status(stale) == APPROVED:
+                continue
             stale.unlink()
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             continue
         removed.add(_stored_at(stale))
     try:
@@ -352,10 +359,14 @@ def _stored_at(capture: Path) -> str:
 
 
 def queue_backlog(directory: Path) -> int:
-    """Count the auto-captures waiting review, the files prune_queue manages."""
-    return len(list(directory.glob("webfetch-*.md"))) + len(
-        list(directory.glob("websearch-*.md"))
-    )
+    """Count the auto-captures nothing has been decided about."""
+    waiting = 0
+    for prefix in ("webfetch-", "websearch-"):
+        for capture in directory.glob(f"{prefix}*.md"):
+            # Another hook may prune the file between the listing and the read.
+            with contextlib.suppress(OSError, UnicodeDecodeError):
+                waiting += needs_review(capture)
+    return waiting
 
 
 def capture_notice(url: str, filename: str, length: int, backlog: int) -> str:
@@ -768,6 +779,7 @@ def _handle_webfetch(
         )
         if stored_path:
             prune_queue(QUEUE_DIR)
+            sweep_abandoned_writes()
             context_parts.extend(
                 _session_capture_notice(url, Path(stored_path).name, len(content))
             )
@@ -863,6 +875,7 @@ def _handle_websearch(
             stored_path = store_websearch_results(query, results)
             if stored_path:
                 prune_queue(QUEUE_DIR)
+                sweep_abandoned_writes()
                 if capture_notice_due(_SESSION["id"]):
                     backlog = queue_backlog(QUEUE_DIR)
                     notice = capture_notice(

@@ -24,6 +24,7 @@ because promoted and archived entries are no longer ``pending``.
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 from collections import Counter
 from dataclasses import dataclass, field
@@ -37,6 +38,7 @@ except ImportError:  # pragma: no cover - yaml is a hard runtime dep
     yaml = None  # type: ignore[assignment]  # optional-import fallback sentinel
 
 from memory_palace._vendored_leyline_atomic_file import file_lock, write_atomic
+from memory_palace.capture_status import CAPTURE_PREFIXES
 from memory_palace.corpus.index_analytics import (
     INERT_ROUTING_TYPE,
     _parse_timestamp,
@@ -45,6 +47,7 @@ from memory_palace.corpus.index_analytics import (
 )
 from memory_palace.corpus.titles import (
     TITLE_MAX_CHARS,
+    labelled_title,
     looks_like_title,
     slug_title_from_url,
 )
@@ -112,12 +115,20 @@ def _count_orphans(entries: dict[str, Any], plugin_root: Path | None) -> int:
     return sum(1 for entry in entries.values() if _is_orphan(entry, plugin_root))
 
 
-_QUEUE_PREFIXES = ("webfetch-", "websearch-")
+_NAME_STAMP = re.compile(r"-(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})(?:_\w+)?\.md$")
 
 
 def _captured_at(entry: dict[str, Any]) -> datetime | None:
-    """Return the entry's ``last_updated`` as an aware datetime, if it parses."""
+    """Return when the entry's file was written, as an aware datetime.
+
+    The file name says so. ``last_updated`` is the fallback, because
+    fetching known content again renews it and keeps the old file.
+    """
+    named = _NAME_STAMP.search(str(entry.get("stored_at", "")))
     try:
+        if named:
+            stamp = datetime.strptime(named.group(1), "%Y-%m-%d_%H-%M-%S")
+            return stamp.replace(tzinfo=timezone.utc)
         stamp = datetime.fromisoformat(str(entry.get("last_updated", "")))
     except ValueError:
         return None
@@ -139,7 +150,7 @@ def _queue_pruned(entries: dict[str, Any], plugin_root: Path) -> bool:
     orphaned: list[datetime] = []
     for entry in entries.values():
         is_capture = Path(str(entry.get("stored_at", ""))).name.startswith(
-            _QUEUE_PREFIXES
+            CAPTURE_PREFIXES
         )
         orphan = _is_orphan(entry, plugin_root)
         if orphan and not is_capture:
@@ -334,7 +345,8 @@ def propose_title_repairs(index: dict[str, Any]) -> list[Proposal]:
     the index still shows "- A loading state" and "Response" as page
     titles (#624).
 
-    The replacement is the URL slug, which is precisely what the hook's
+    A title stored with its ``**Title:**`` label loses the label.
+    Otherwise the replacement is the URL slug, which is what the hook's
     own fallback would have produced had the filter been right at
     capture time. That keeps repaired entries indistinguishable from
     freshly captured ones instead of inventing a third title source.
@@ -356,7 +368,12 @@ def propose_title_repairs(index: dict[str, Any]) -> list[Proposal]:
         sliced = len(title.strip()) == TITLE_MAX_CHARS
         if looks_like_title(title.strip()) and not sliced:
             continue
-        replacement = slug_title_from_url(entry.get("url") or "")
+        held = labelled_title(title)
+        # A closing quote shows the value was stored whole.
+        if held and (not sliced or title.strip().endswith('"')):
+            replacement: str | None = held
+        else:
+            replacement = slug_title_from_url(entry.get("url") or "")
         if replacement is None or not looks_like_title(replacement):
             continue
         if replacement == title.strip():
