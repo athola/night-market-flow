@@ -8,7 +8,6 @@ Feature: Palace Search
 
 from __future__ import annotations
 
-import json
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -87,14 +86,15 @@ class TestMatchesQuery:
 
     @pytest.mark.unit
     def test_exact_search_requires_full_match(self, engine: PalaceSearchEngine) -> None:
-        """Scenario: Exact search requires the query to equal the full serialized data
-        Given data serialized to JSON
-        When I search for the exact JSON string lowercased
-        Then the result is True.
+        """Scenario: Exact search requires the query to equal a whole value
+        Given data with the label "Rust ownership"
+        When I search for all of it, for part of it, and for its key
+        Then only the whole value matches.
         """
-        data = {"x": "y"}
-        query = json.dumps(data).lower()
-        assert engine._matches_query(data, query, "exact") is True
+        data = {"label": "Rust ownership"}
+        assert engine._matches_query(data, "rust ownership", "exact") is True
+        assert engine._matches_query(data, "rust", "exact") is False
+        assert engine._matches_query(data, "label", "exact") is False
 
     @pytest.mark.unit
     def test_fuzzy_search_matches_any_word(self, engine: PalaceSearchEngine) -> None:
@@ -240,3 +240,19 @@ class TestSearchPalaces:
         results = engine.search_palaces("anything", "semantic")
 
         assert results == []
+
+
+@pytest.mark.parametrize(
+    ("query", "found"),
+    [("retry with backoff", True), ("retry", False), ("retry-backoff", True)],
+    ids=["whole label", "part of a label", "concept id"],
+)
+def test_exact_search_compares_whole_values(
+    engine: PalaceSearchEngine, query: str, found: bool
+) -> None:
+    """It compared the query with the entry's JSON text, so nothing matched."""
+    palace = {
+        "id": "p1",
+        "associations": {"retry-backoff": {"label": "Retry with backoff", "n": [1]}},
+    }
+    assert bool(engine._search_in_palace(palace, query, "exact")) is found

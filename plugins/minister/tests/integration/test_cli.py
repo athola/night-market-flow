@@ -9,6 +9,7 @@ Tests the full CLI workflow end-to-end including:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -17,6 +18,7 @@ import pytest
 
 from minister.project_tracker import (
     ProjectTracker,
+    _output_result,
     build_cli_parser,
     run_cli,
 )
@@ -1253,3 +1255,20 @@ def test_cli_status_with_output_json_flag(
     assert "command" in parsed["data"]
     assert parsed["data"]["command"] == "status"
     assert "report" in parsed["data"]
+
+
+def test_status_is_readable_without_output_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The report was printed as one Python dict on a single line."""
+    _output_result(
+        {"command": "status", "report": {"Docs": {"total_tasks": 1}, "Empty": {}}},
+        argparse.Namespace(output_json=False),
+    )
+    assert capsys.readouterr().out.splitlines() == [
+        "Command 'status' completed successfully",
+        "  report:",
+        "    Docs:",
+        "      total_tasks: 1",
+        "    Empty:",
+    ]

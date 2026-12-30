@@ -1379,3 +1379,127 @@ class TestWriteOutput:
 
         assert out_file.read_text() == "# Rules\nrule body"
         assert f"Wrote 2 rules to {out_file}" in capsys.readouterr().out
+
+
+def _analyze_source(tmp_path: Path, source: str) -> HookAnalysis:
+    hook = tmp_path / "pre_tool_guard.py"
+    hook.write_text(source, encoding="utf-8")
+    return analyze_hook(hook)
+
+
+class TestOrdinaryHookPlumbingIsNotIO:
+    """A hook reads its payload from stdin and looks keys up with ``.get``."""
+
+    def test_a_stdin_hook_with_a_main_guard_converts(self, tmp_path: Path) -> None:
+        analysis = _analyze_source(
+            tmp_path,
+            """
+import json
+import re
+import sys
+
+def main():
+    payload = json.loads(sys.stdin.read())
+    command = payload.get("tool_input", {}).get("command", "")
+    if re.search(r"rm -rf", command):
+        sys.stderr.write("blocked")
+
+if __name__ == "__main__":
+    main()
+""",
+        )
+        assert analysis.convertible, analysis.reason
+        assert [p.pattern for p in analysis.patterns] == ["rm -rf"]
+
+    @pytest.mark.parametrize(
+        ("line", "word"),
+        [
+            ("import httpx as web", "network"),
+            ("from urllib.request import urlopen", "network"),
+            ("import urllib.request", "network"),
+            ("import subprocess", "programs"),
+            ("from pathlib import Path; Path('x').read_text()", "file"),
+            ("open('x')", "file"),
+        ],
+    )
+    def test_what_a_rule_cannot_do_is_named(
+        self, tmp_path: Path, line: str, word: str
+    ) -> None:
+        analysis = _analyze_source(
+            tmp_path, f"import re\n{line}\nre.search('danger', command)\n"
+        )
+        assert not analysis.convertible
+        assert word in analysis.reason
+
+    def test_parsing_a_url_is_not_a_network_call(self, tmp_path: Path) -> None:
+        analysis = _analyze_source(
+            tmp_path,
+            "import re\nfrom urllib.parse import urlparse\n"
+            "re.search('danger', command)\n",
+        )
+        assert analysis.convertible, analysis.reason
+
+
+class TestSeveralChecks:
+    """The rule engine requires every condition of a rule to match."""
+
+    def _conditions(self, tmp_path: Path, body: str) -> list[list[str]]:
+        analysis = _analyze_source(tmp_path, f"import re\n{body}")
+        assert analysis.convertible, analysis.reason
+        documents = generate_hookify_rule(analysis).split("\n\n---\n")
+        rules = [
+            _parse_generated_rule(text if text.startswith("---") else f"---\n{text}")[0]
+            for text in documents
+        ]
+        assert len({rule["name"] for rule in rules}) == len(rules)
+        return [
+            [c["pattern"] for c in rule["conditions"]]
+            if "conditions" in rule
+            else [rule["pattern"]]
+            for rule in rules
+        ]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            'if re.search("rm", command):\n    x()\nif "mkfs" in command:\n    x()\n',
+            'if re.search("rm", command) or "mkfs" in command:\n    x()\n',
+            'if re.search("rm", command):\n    x()\nelif "mkfs" in command:\n    x()\n',
+        ],
+        ids=["separate", "or", "elif"],
+    )
+    def test_independent_checks_become_separate_rules(
+        self, tmp_path: Path, body: str
+    ) -> None:
+        """One rule with both needed a command that was both, so it never fired."""
+        assert self._conditions(tmp_path, body) == [["rm"], ["mkfs"]]
+
+    def test_checks_joined_by_and_stay_in_one_rule(self, tmp_path: Path) -> None:
+        body = 'if "push" in command and "--force" in command:\n    x()\n'
+        assert self._conditions(tmp_path, body) == [["push", "--force"]]
+
+    def test_the_tool_name_is_not_a_check_on_the_command(self, tmp_path: Path) -> None:
+        """``tool_name == "Bash"`` became a rule for the command ``Bash``."""
+        body = 'if tool_name == "Bash":\n    if "mkfs" in command:\n        x()\n'
+        assert self._conditions(tmp_path, body) == [["mkfs"]]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            'if not re.search("ok", command):\n    x()\n',
+            'if "a" in command:\n    if "b" in command:\n        x()\n',
+            'if ("a" in command or "b" in command) and "c" in command:\n    x()\n',
+        ],
+        ids=["negated", "nested", "or inside and"],
+    )
+    def test_logic_a_rule_cannot_hold_is_reported(
+        self, tmp_path: Path, body: str
+    ) -> None:
+        analysis = _analyze_source(tmp_path, f"import re\n{body}")
+        assert not analysis.convertible
+        assert "combines its checks" in analysis.reason
+
+    def test_the_sample_hook_becomes_two_rules(self) -> None:
+        sample = Path(__file__).parent.parent / "examples/pre_tool_dangerous_command.py"
+        rules = generate_hookify_rule(analyze_hook(sample))
+        assert rules.count("enabled: true") == 2

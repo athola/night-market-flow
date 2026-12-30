@@ -476,7 +476,7 @@ class TestMain:
 
                 captured = capsys.readouterr()
                 assert "Project initialized successfully" in captured.out
-                assert "Created 2 files" in captured.out
+                assert "Created 2 template files" in captured.out
                 assert "Next steps" in captured.out
 
 

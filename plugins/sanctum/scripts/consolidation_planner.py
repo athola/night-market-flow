@@ -186,13 +186,13 @@ class ConsolidationPlan:
 
 
 def git_untracked_files(repo_path: str = ".") -> list[str]:
-    """Get list of untracked files from git status."""
-    try:
-        git_path = shutil.which("git")
-        if not git_path:
-            return []
+    """List untracked files, or raise RuntimeError when git cannot say."""
+    git_path = shutil.which("git")
+    if not git_path:
+        raise RuntimeError("git is not installed")
 
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
         result = subprocess.run(
             # ls-files, not status: its paths are relative to cwd, which is
             # what callers join to repo_path, and it lists every file inside
@@ -204,9 +204,9 @@ def git_untracked_files(repo_path: str = ".") -> list[str]:
             check=True,
             env=env,
         )
-        return [entry for entry in result.stdout.split("\0") if entry]
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return []
+    except subprocess.CalledProcessError as error:
+        raise RuntimeError(error.stderr.strip()) from error
+    return [entry for entry in result.stdout.split("\0") if entry]
 
 
 def is_standard_location(file_path: str) -> bool:
@@ -593,7 +593,7 @@ def generate_plan(source_file: str, docs_dir: str = "docs") -> ConsolidationPlan
     # the docs dir's parent, `pkg/docs/x.md` named `pkg/pkg/docs/x.md`.
     is_ignored = git_ignored(str(Path.cwd()))
 
-    routes = []
+    routes: list[Route] = []
     skipped = []
 
     for chunk in chunks:
@@ -746,7 +746,13 @@ def _run_plan(args: argparse.Namespace) -> None:
 def main() -> int:
     """Plan document consolidation."""
     args = _build_parser().parse_args()
-    {"scan": _run_scan, "analyze": _run_analyze, "plan": _run_plan}[args.command](args)
+    try:
+        {"scan": _run_scan, "analyze": _run_analyze, "plan": _run_plan}[args.command](
+            args
+        )
+    except RuntimeError as error:
+        print(f"Cannot list untracked files: {error}", file=sys.stderr)
+        return 1
     return 0
 
 

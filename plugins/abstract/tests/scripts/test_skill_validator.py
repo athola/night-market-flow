@@ -526,6 +526,22 @@ class TestSkillValidatorModules:
         assert any("modules/" in e for e in result.errors)
 
     @pytest.mark.unit
+    def test_a_path_into_another_folder_is_not_an_own_module(
+        self, tmp_path: Path
+    ) -> None:
+        """`shared-modules/x.md` ends in "modules/x.md" but is not one."""
+        skill_file = _make_skill(
+            tmp_path,
+            VALID_FRONTMATTER
+            + "\nSee `../../shared-modules/a.md` and `../other/modules/b.md`.\n",
+        )
+        modules = skill_file.parent / "modules"
+        modules.mkdir()
+        (modules / "core.md").write_text("# Core\n" + "Content.\n" * 149)
+        errors = SkillValidator(skill_file).validate().errors
+        assert not [e for e in errors if "Referenced module" in e]
+
+    @pytest.mark.unit
     def test_references_modules_without_dir_adds_error(self, tmp_path: Path) -> None:
         """SKILL.md references modules/ but dir does not exist adds error."""
         skill_file = tmp_path / "SKILL.md"

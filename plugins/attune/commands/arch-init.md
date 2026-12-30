@@ -100,7 +100,12 @@ Skill(attune:architecture-aware-init)
 # 3. After architecture selected, initializes project
 uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
   --name my-project \
-  --arch hexagonal
+  --project-type web-api \
+  --domain-complexity moderate \
+  --team-size 5-15 \
+  --language python \
+  --arch hexagonal \
+  --accept-recommendation
 ```
 
 ## Arguments
@@ -114,7 +119,14 @@ uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_a
   written after the research queries were run
 - `--path <path>` - Project path (default: current directory)
 
-The language is chosen from an interactive menu; there is no flag for it.
+- `--project-type <type>` - Kind of project, such as `web-api` or `cli-tool`
+- `--domain-complexity <level>` - `simple`, `moderate`, `complex` or
+  `highly-complex`
+- `--team-size <size>` - `<5`, `5-15`, `15-50` or `50+`
+- `--language <language>` - `python`, `rust` or `typescript`
+
+The last four describe the project and go together.
+Without them the script asks in a menu, which needs a terminal.
 
 ## Architecture Decision Matrix
 

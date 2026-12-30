@@ -22,6 +22,7 @@ CONTEXT_ANSWERS = ["1", "2", "2", "1", "", "", "", ""]
 def _answers(monkeypatch: pytest.MonkeyPatch, answers: list[str]) -> Iterator[str]:
     feed = iter(answers)
     monkeypatch.setattr("builtins.input", lambda _prompt="": next(feed))
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
     return feed
 
 
@@ -38,7 +39,7 @@ def _run_main(
 
 @pytest.mark.integration
 def test_forced_architecture_scaffolds_its_directories_and_docs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """--arch layered with --accept-recommendation writes structure, ADR, session."""
     _answers(monkeypatch, CONTEXT_ANSWERS)
@@ -61,6 +62,9 @@ def test_forced_architecture_scaffolds_its_directories_and_docs(
     assert session
     assert (tmp_path / ".git").is_dir()
     assert any(p.is_dir() for p in (tmp_path / "src" / "my_app").iterdir())
+    out = capsys.readouterr().out
+    assert "Skill(archetypes:architecture-paradigm-layered)" in out
+    assert " template files" in out
 
 
 @pytest.mark.integration
@@ -170,3 +174,57 @@ def test_a_dotted_project_name_scaffolds_an_importable_package(
 
     assert (tmp_path / "src" / "my_app").is_dir()
     assert not (tmp_path / "src" / "my.app").exists()
+
+
+DESCRIBED = (
+    "--project-type",
+    "cli-tool",
+    "--domain-complexity",
+    "simple",
+    "--team-size",
+    "<5",
+    "--language",
+    "rust",
+)
+
+
+@pytest.mark.integration
+def test_flags_replace_the_menu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The documented non-interactive form asked the menu anyway, and hung."""
+    monkeypatch.setattr("builtins.input", lambda _prompt="": pytest.fail("asked"))
+
+    _run_main(
+        monkeypatch, tmp_path, *DESCRIBED, "--no-research", "--accept-recommendation"
+    )
+
+    session = json.loads((tmp_path / ".attune" / "arch-init-session.json").read_text())
+    assert "cli-tool" in json.dumps(session)
+    assert (tmp_path / "Cargo.toml").exists()
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("flags", "message"),
+    [
+        (DESCRIBED[:6], "still missing: --language"),
+        ((), "no terminal to ask in; pass --project-type"),
+    ],
+)
+def test_an_incomplete_description_is_an_error_without_a_terminal(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    flags: tuple[str, ...],
+    message: str,
+) -> None:
+    """Waiting on a menu nobody can answer looks like a hang."""
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False, raising=False)
+
+    with pytest.raises(SystemExit) as stopped:
+        _run_main(monkeypatch, tmp_path, *flags, "--no-research")
+
+    assert stopped.value.code == 2
+    assert message in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())

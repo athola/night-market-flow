@@ -1,6 +1,5 @@
 ---
 description: Hard limits on file reads before implementation to prevent token waste
-alwaysApply: true
 ---
 
 **Cap discovery reads before implementing!**

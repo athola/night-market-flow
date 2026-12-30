@@ -50,6 +50,10 @@ uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_a
 # Non-interactive with explicit architecture
 uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
   --name my-project \
+  --project-type web-api \
+  --domain-complexity moderate \
+  --team-size 5-15 \
+  --language python \
   --arch hexagonal \
   --accept-recommendation
 ```

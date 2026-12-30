@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -21,7 +22,8 @@ def read_installed_plugins() -> dict[str, list[dict[str, Any]]]:
     The v2 file is tried first and the v1 name is the fallback.
     ``reinstall_all_plugins.py`` imports this reader.
     """
-    plugins_dir = Path.home() / ".claude" / "plugins"
+    config = os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"
+    plugins_dir = Path(config) / "plugins"
     plugins_file = plugins_dir / "installed_plugins_v2.json"
     if not plugins_file.exists():
         plugins_file = plugins_dir / "installed_plugins.json"

@@ -371,26 +371,32 @@ def evaluate_rules_directory(rules_dir: Path) -> dict[str, Any]:  # noqa: PLR091
             all_errors.append(f"Cannot read {md_file}: {exc}")
             continue
         parsed, body, _parse_error = _parse_frontmatter(content)
+        name = md_file.relative_to(rules_dir).as_posix()
+        errors: list[str] = []
+        warnings: list[str] = []
 
         # Frontmatter validation (25 points)
         fm_result = validate_frontmatter(md_file)
         total_frontmatter_score += fm_result["score"]
-        all_errors.extend(fm_result["errors"])
-        all_warnings.extend(fm_result.get("warnings", []))
+        errors.extend(fm_result["errors"])
+        warnings.extend(fm_result.get("warnings", []))
 
         # Glob pattern validation (20 points)
         if parsed and "paths" in parsed and isinstance(parsed["paths"], list):
             glob_result = validate_glob_patterns(parsed["paths"])
             total_glob_score += glob_result["score"]
-            all_errors.extend(glob_result["errors"])
-            all_warnings.extend(glob_result["warnings"])
+            errors.extend(glob_result["errors"])
+            warnings.extend(glob_result["warnings"])
         else:
             total_glob_score += 20  # No patterns = full score
 
         # Content quality (25 points)
         content_result = validate_content_quality(body)
         total_content_score += content_result["score"]
-        all_warnings.extend(content_result["warnings"])
+        warnings.extend(content_result["warnings"])
+
+        all_errors.extend(f"{name}: {message}" for message in errors)
+        all_warnings.extend(f"{name}: {message}" for message in warnings)
 
         # Token efficiency (15 points) - separate scoring dimension
         if content_result["token_count"] <= MAX_TOKEN_COUNT:

@@ -1,6 +1,5 @@
 ---
 description: Require Exit Criteria sections in SKILL.md files
-alwaysApply: true
 ---
 
 **Every new or modified SKILL.md must include an Exit Criteria

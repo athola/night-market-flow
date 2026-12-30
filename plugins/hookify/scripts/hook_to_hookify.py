@@ -24,7 +24,7 @@ from __future__ import annotations
 import argparse
 import ast
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +33,25 @@ from typing import Any
 # Patterns with confidence < min are filtered out.
 DEFAULT_MAX_COMPLEXITY = 10
 DEFAULT_MIN_CONFIDENCE = 0.7
+
+# A hook that imports one of these does something no rule can express.
+# ``urllib.parse`` is absent on purpose: it only takes strings apart.
+NETWORK_MODULES = frozenset(
+    {
+        "aiohttp",
+        "http.client",
+        "httpx",
+        "requests",
+        "socket",
+        "urllib.request",
+        "urllib3",
+    }
+)
+FILE_METHODS = frozenset(
+    {"open", "read", "read_bytes", "read_text", "write", "write_bytes", "write_text"}
+)
+# Reading the payload and printing the verdict is how every hook works.
+STANDARD_STREAMS = frozenset({"stdin", "stdout", "stderr"})
 
 
 @dataclass
@@ -46,6 +65,7 @@ class ExtractedPattern:
     message: str = ""
     confidence: float = 1.0  # How confident we are in extraction
     source_line: int = 0
+    group: int = 0  # Patterns of one group must all match
 
 
 @dataclass
@@ -68,6 +88,71 @@ class HookAnalyzer(ast.NodeVisitor):
         self.complexity = 0
         self.has_file_io = False
         self.has_network = False
+        self.runs_programs = False
+        self.unsupported_logic = False
+        self._groups = 0
+        self._inside_and = False
+
+    def _add(self, pattern: ExtractedPattern) -> None:
+        """Keep a pattern, in its own group unless an ``and`` joins it to others."""
+        if not self._inside_and:
+            self._groups += 1
+        pattern.group = self._groups
+        self.patterns.append(pattern)
+
+    def visit_BoolOp(self, node: ast.BoolOp) -> None:
+        """Group the patterns of an ``and``. An ``or`` inside one has no rule."""
+        if isinstance(node.op, ast.Or):
+            before = len(self.patterns)
+            self.generic_visit(node)
+            if self._inside_and and len(self.patterns) > before:
+                self.unsupported_logic = True
+            return
+        outer, self._inside_and = self._inside_and, True
+        if not outer:
+            self._groups += 1
+        self.generic_visit(node)
+        self._inside_and = outer
+
+    def visit_UnaryOp(self, node: ast.UnaryOp) -> None:
+        """Note a negated check, which would convert to its opposite."""
+        before = len(self.patterns)
+        self.generic_visit(node)
+        if isinstance(node.op, ast.Not) and len(self.patterns) > before:
+            self.unsupported_logic = True
+
+    def visit_If(self, node: ast.If) -> None:
+        """Note a check that only runs when another one matched."""
+        before = len(self.patterns)
+        self.visit(node.test)
+        tested = len(self.patterns)
+        for statement in node.body:
+            self.visit(statement)
+        if before < tested < len(self.patterns):
+            self.unsupported_logic = True
+        for statement in node.orelse:
+            self.visit(statement)
+
+    def visit_Import(self, node: ast.Import) -> None:
+        """Note imported modules a rule has no equivalent for."""
+        for alias in node.names:
+            self._note_module(alias.name)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        """Note ``from urllib import request`` and ``from requests import get``."""
+        if node.module and not node.level:
+            self._note_module(
+                node.module, *(f"{node.module}.{alias.name}" for alias in node.names)
+            )
+
+    def _note_module(self, *names: str) -> None:
+        roots = {name.split(".")[0] for name in names}
+        if NETWORK_MODULES & (roots | set(names)):
+            self.has_network = True
+            self.complexity += 5
+        if "subprocess" in roots:
+            self.runs_programs = True
+            self.complexity += 5
 
     def visit_Call(self, node: ast.Call) -> Any:
         """Visit function calls to detect patterns."""
@@ -77,12 +162,14 @@ class HookAnalyzer(ast.NodeVisitor):
                 self._extract_regex_pattern(node)
             elif node.func.attr in ("startswith", "endswith"):
                 self._extract_string_method(node)
-            elif node.func.attr in ("read", "write", "open"):
+            elif node.func.attr in FILE_METHODS and not (
+                STANDARD_STREAMS & set(self._collect_names(node.func.value))
+            ):
                 self.has_file_io = True
                 self.complexity += 2
-            elif node.func.attr in ("get", "post", "request"):
-                self.has_network = True
-                self.complexity += 5
+        elif isinstance(node.func, ast.Name) and node.func.id == "open":
+            self.has_file_io = True
+            self.complexity += 2
 
         # Check for 'in' operator in comparisons (handled in visit_Compare)
         self.generic_visit(node)
@@ -90,6 +177,10 @@ class HookAnalyzer(ast.NodeVisitor):
 
     def visit_Compare(self, node: ast.Compare) -> Any:
         """Visit comparisons to detect string containment checks."""
+        # The "run as a script" guard and the choice of tool are no check on
+        # what the tool was given.
+        if {"__name__", "tool_name"} & set(self._collect_names(node)):
+            return node
         for op, comparator in zip(node.ops, node.comparators):
             if isinstance(op, ast.In):
                 self._extract_contains_pattern(node, comparator)
@@ -105,7 +196,7 @@ class HookAnalyzer(ast.NodeVisitor):
             if isinstance(pattern_arg, ast.Constant) and isinstance(
                 pattern_arg.value, str
             ):
-                self.patterns.append(
+                self._add(
                     ExtractedPattern(
                         pattern_type="regex",
                         pattern=pattern_arg.value,
@@ -124,7 +215,7 @@ class HookAnalyzer(ast.NodeVisitor):
         ):
             method = node.func.attr
             pattern = node.args[0].value
-            self.patterns.append(
+            self._add(
                 ExtractedPattern(
                     pattern_type="starts_with"
                     if method == "startswith"
@@ -141,7 +232,7 @@ class HookAnalyzer(ast.NodeVisitor):
     ) -> None:
         """Extract 'x in string' containment patterns."""
         if isinstance(node.left, ast.Constant) and isinstance(node.left.value, str):
-            self.patterns.append(
+            self._add(
                 ExtractedPattern(
                     pattern_type="contains",
                     pattern=node.left.value,
@@ -154,7 +245,7 @@ class HookAnalyzer(ast.NodeVisitor):
     def _extract_equals_pattern(self, node: ast.Compare, comparator: ast.expr) -> None:
         """Extract equality comparison patterns."""
         if isinstance(comparator, ast.Constant) and isinstance(comparator.value, str):
-            self.patterns.append(
+            self._add(
                 ExtractedPattern(
                     pattern_type="equals",
                     pattern=comparator.value,
@@ -252,9 +343,15 @@ def analyze_hook(
     if analyzer.has_network:
         analysis.convertible = False
         analysis.reason = "Contains network calls - requires full Python hook"
+    elif analyzer.runs_programs:
+        analysis.convertible = False
+        analysis.reason = "Runs other programs - requires full Python hook"
     elif analyzer.has_file_io:
         analysis.convertible = False
         analysis.reason = "Contains file I/O - requires full Python hook"
+    elif analyzer.unsupported_logic:
+        analysis.convertible = False
+        analysis.reason = "Negates, nests or combines its checks in a way no rule can"
     elif analyzer.complexity > max_complexity:
         analysis.convertible = False
         analysis.reason = "Too complex for declarative rules"
@@ -356,17 +453,34 @@ def _yaml_single_quoted(text: str) -> str:
 
 
 def generate_hookify_rule(analysis: HookAnalysis) -> str:
-    """Generate a hookify rule from analysis results.
+    """Generate the hookify rules that stand in for one hook.
+
+    A rule matches when all of its conditions do, so checks that are
+    independent in the hook each get a rule of their own.
 
     Args:
         analysis: Hook analysis results
 
     Returns:
-        Hookify rule in markdown format
+        The rules in markdown format, one after another
     """
     if not analysis.convertible or not analysis.patterns:
         return ""
 
+    groups: dict[int, list[ExtractedPattern]] = {}
+    for pattern in analysis.patterns:
+        groups.setdefault(pattern.group, []).append(pattern)
+    name = analysis.file_path.stem.replace("_", "-")
+    if len(groups) == 1:
+        return _render_rule(analysis, name)
+    return "\n\n".join(
+        _render_rule(replace(analysis, patterns=patterns), f"{name}-{number}")
+        for number, patterns in enumerate(groups.values(), 1)
+    )
+
+
+def _render_rule(analysis: HookAnalysis, name: str) -> str:
+    """Write one rule that requires every pattern of *analysis*."""
     # Detect the appropriate hookify event by examining what
     # tool the hook targets (bash commands vs file operations)
     event = _detect_tool_event(analysis)
@@ -380,7 +494,7 @@ def generate_hookify_rule(analysis: HookAnalysis) -> str:
     # text rather than loading the result.
     lines = [
         "---",
-        f"name: {analysis.file_path.stem.replace('_', '-')}",
+        f"name: {name}",
         "enabled: true",
         f"event: {event}",
     ]

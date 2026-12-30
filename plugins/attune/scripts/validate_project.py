@@ -319,9 +319,11 @@ class ProjectValidator:
 
         print("\nProject Validation Report")
         print("=" * 60)
-        print(f"Project: {self.project_path.name}")
+        # "." and ".." have no name of their own.
+        project_path = self.project_path.resolve()
+        print(f"Project: {project_path.name}")
         print(f"Language: {self.detector.detect_language()}")
-        print(f"Path: {self.project_path}")
+        print(f"Path: {project_path}")
         print()
 
         for category_key, category_name in categories.items():

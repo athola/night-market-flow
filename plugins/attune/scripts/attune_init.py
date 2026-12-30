@@ -383,7 +383,7 @@ def _print_summary(
     print(f"\n{'=' * 60}")
     print("✓ Project initialized successfully!")
     print(f"{'=' * 60}")
-    print(f"Created {len(created_files)} files")
+    print(f"Created {len(created_files)} template files")
     print("\nNext steps:")
     print(f"  1. cd {project_path}")
     print("  2. make dev-setup     # Install dependencies and hooks")

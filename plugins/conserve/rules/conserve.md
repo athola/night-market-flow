@@ -1,6 +1,5 @@
 ---
 description: Token and context conservation patterns (MECW principles)
-alwaysApply: true
 ---
 
 # Conservation Principles

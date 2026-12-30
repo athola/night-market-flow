@@ -409,8 +409,9 @@ class SkillValidator:
 
     def _check_module_references(self, body: str) -> None:
         """Check that referenced modules exist."""
-        # Find references to modules/
-        module_pattern = r"`?modules/([a-z0-9-]+\.md)`?"
+        # This skill's own modules/, so not `../../shared-modules/x.md` and
+        # not the modules/ folder of another skill.
+        module_pattern = r"(?<![\w/-])modules/([a-z0-9-]+\.md)"
         referenced_modules = set(re.findall(module_pattern, body))
 
         modules_dir = self.skill_dir / "modules"

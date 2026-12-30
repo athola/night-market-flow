@@ -289,8 +289,6 @@ class _LifecycleMixin(_CLIBase):
         else:
             self.print_warning("Status: DISABLED")
 
-        self.print_status("Configuration:")
-
         # Show palace statistics if enabled
         if self.is_enabled():
             self.print_status("Palace Statistics:")
@@ -309,9 +307,20 @@ class _LifecycleMixin(_CLIBase):
             if garden_path.exists():
                 self.print_status(f"Digital Garden Metrics ({garden_path}):")
                 try:
-                    compute_garden_metrics(garden_path)
+                    print(f"  {_brief_metrics(compute_garden_metrics(garden_path))}")
                 except (OSError, ValueError) as e:
                     self.print_warning(f"Could not compute garden metrics: {e}")
+
+
+def _brief_metrics(metrics: dict[str, Any]) -> str:
+    """Return garden metrics as one line."""
+    avg_days = metrics.get("avg_days_since_tend")
+    avg_str = f"{avg_days:.1f}" if avg_days is not None else "n/a"
+    return (
+        f"plots={metrics['plots']} "
+        f"link_density={metrics['link_density']:.2f} "
+        f"avg_days_since_tend={avg_str}"
+    )
 
 
 class _GardenMixin(_CLIBase):
@@ -339,13 +348,7 @@ class _GardenMixin(_CLIBase):
                 iso_to_datetime(now) if now else None,
             )
             if output_format == "brief":
-                avg_days = metrics.get("avg_days_since_tend")
-                avg_str = f"{avg_days:.1f}" if avg_days is not None else "n/a"
-                print(
-                    f"plots={metrics['plots']} "
-                    f"link_density={metrics['link_density']:.2f} "
-                    f"avg_days_since_tend={avg_str}"
-                )
+                print(_brief_metrics(metrics))
             elif output_format == "prometheus":
                 label_val = label or Path(target).stem
                 print(f'garden_plots{{garden="{label_val}"}} {metrics["plots"]}')

@@ -856,3 +856,19 @@ class TestCICDUnknownLanguage:
         # Then
         workflow_results = [r for r in validator.results if "workflow-" in r.name]
         assert len(workflow_results) == 0
+
+
+@pytest.mark.unit
+def test_report_names_a_project_given_by_a_relative_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--path ..`` printed "Project: .."."""
+    inner = tmp_path / "my-app" / "src"
+    inner.mkdir(parents=True)
+    monkeypatch.chdir(inner)
+
+    ProjectValidator(Path("..")).print_report()
+
+    out = capsys.readouterr().out
+    assert "Project: my-app" in out
+    assert f"Path: {inner.parent}" in out

@@ -310,3 +310,25 @@ class TestShowStatus:
         assert "ENABLED" in out
         assert "testing: 2 palaces" in out
         mock_manager.get_master_index.assert_called_once()
+
+    def test_enabled_status_prints_the_garden_metrics(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The metrics were computed under their heading and never printed."""
+        garden = tmp_path / "garden.json"
+        garden.write_text(json.dumps({"garden": {"plots": [{"name": "a"}]}}))
+        monkeypatch.setenv("GARDEN_FILE", str(garden))
+        cli = MemoryPalaceCLI()
+        manager = Mock(spec=MemoryPalaceManager)
+        manager.get_master_index.return_value = {}
+
+        with (
+            patch.object(cli, "is_enabled", return_value=True),
+            patch.object(cli, "_manager", return_value=manager),
+        ):
+            cli.show_status()
+
+        assert "plots=1 link_density=0.00" in capsys.readouterr().out

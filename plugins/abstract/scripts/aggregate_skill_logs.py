@@ -102,6 +102,7 @@ class AggregationResult:
     rated_executions: int = 0
     dispatch_bound_skills: list[str] = field(default_factory=list)
     untimed_skills: list[str] = field(default_factory=list)
+    days_back: int = 30
 
 
 # Session-id prefixes used by tests, dogfood runs, and other synthetic
@@ -481,6 +482,7 @@ def aggregate_logs(days_back: int = 30) -> AggregationResult:
         rated_executions=rated_executions,
         dispatch_bound_skills=dispatch_bound_skills,
         untimed_skills=untimed_skills,
+        days_back=days_back,
     )
 
 
@@ -829,7 +831,7 @@ def generate_learnings_md(result: AggregationResult, existing_pinned: str = "") 
         "# Skill Performance Learnings",
         "",
         f"**Last Updated**: {result.timestamp.strftime('%Y-%m-%d %H:%M:%S UTC')}",
-        "**Analysis Period**: Last 30 days",
+        f"**Analysis Period**: Last {result.days_back} days",
         f"**Skills Analyzed**: {result.skills_analyzed}",
         f"**Total Executions**: {result.total_executions}",
         "",

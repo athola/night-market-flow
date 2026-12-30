@@ -659,6 +659,7 @@ class TestOneInstalledPluginsReader:
         (plugins_dir / "installed_plugins_v2.json").write_text(
             json.dumps({"plugins": {"a@m": [{"version": "1.0.0"}]}})
         )
+        monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
 
         assert update_all_plugins.read_installed_plugins() == {
@@ -677,11 +678,24 @@ class TestOneInstalledPluginsReader:
         (plugins_dir / "installed_plugins.json").write_text(
             json.dumps({"plugins": {"b@m": [{"version": "2.0.0"}]}})
         )
+        monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
         monkeypatch.setattr(Path, "home", lambda: tmp_path)
 
         assert update_all_plugins.read_installed_plugins() == {
             "b@m": [{"version": "2.0.0"}]
         }
+
+    def test_a_relocated_config_directory_is_read(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """CLAUDE_CONFIG_DIR moves the whole directory, plugins included."""
+        (tmp_path / "plugins").mkdir()
+        (tmp_path / "plugins" / "installed_plugins.json").write_text(
+            json.dumps({"plugins": {"c@m": [{"version": "3.0.0"}]}})
+        )
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+
+        assert list(update_all_plugins.read_installed_plugins()) == ["c@m"]
 
     def test_reinstall_uses_the_same_reader(self) -> None:
         import reinstall_all_plugins  # noqa: PLC0415 - script module, path set above

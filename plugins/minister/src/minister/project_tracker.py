@@ -559,6 +559,16 @@ _CLI_COMMANDS: dict[str, Callable[[ProjectTracker, argparse.Namespace], None]] =
 }
 
 
+def _print_fields(fields: dict[str, Any], indent: str = "  ") -> None:
+    """Print one field per line, with the fields of a nested dict below it."""
+    for key, value in fields.items():
+        if isinstance(value, dict):
+            print(f"{indent}{key}:")
+            _print_fields(value, indent + "  ")
+        else:
+            print(f"{indent}{key}: {value}")
+
+
 def _output_result(result: dict[str, Any], args: argparse.Namespace) -> None:
     """Print the result in the specified format."""
     if args.output_json:
@@ -575,9 +585,7 @@ def _output_result(result: dict[str, Any], args: argparse.Namespace) -> None:
     else:
         # Human-readable format
         print(f"Command '{result['command']}' completed successfully")
-        for key, value in result.items():
-            if key != "command":
-                print(f"  {key}: {value}")
+        _print_fields({k: v for k, v in result.items() if k != "command"})
 
 
 def _output_error(message: str, args: argparse.Namespace) -> None:

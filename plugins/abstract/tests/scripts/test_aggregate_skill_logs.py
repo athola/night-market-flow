@@ -1834,3 +1834,18 @@ class TestSuggestionOrder:
         metrics = calculate_skill_metrics("myplugin:my-skill", entries)
 
         assert metrics.improvement_suggestions == wanted
+
+
+@pytest.mark.unit
+def test_report_names_the_period_it_covers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every report said "Last 30 days", whatever period was asked for."""
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    log = tmp_path / "skills" / "logs" / "demo" / "skill" / "log.jsonl"
+    log.parent.mkdir(parents=True)
+    log.write_text("")
+
+    report = generate_learnings_md(aggregate_logs(days_back=7))
+
+    assert "**Analysis Period**: Last 7 days" in report

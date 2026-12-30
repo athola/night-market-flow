@@ -308,10 +308,14 @@ def test_format_plan_markdown_renders_tables(tmp_path):
     assert "Findings" in md
 
 
-def test_git_untracked_files_returns_empty_outside_repo(tmp_path):
+def test_scan_outside_a_repo_fails_with_gits_reason(tmp_path, monkeypatch, capsys):
+    """An empty list read as "nothing to consolidate", which nobody checked."""
     cp = _load_script()
-    out = cp.git_untracked_files(str(tmp_path))
-    assert out == []
+    monkeypatch.setattr(sys, "argv", ["x", "scan", "--repo-path", str(tmp_path)])
+    assert cp.main() == 1
+    captured = capsys.readouterr()
+    assert "not a git repository" in captured.err
+    assert "No consolidation candidates" not in captured.out
 
 
 def test_git_untracked_files_lists_only_untracked(tmp_path):
@@ -348,6 +352,7 @@ def test_scan_for_candidates_picks_up_allcaps_report(tmp_path):
 
 def test_main_scan_human_output(tmp_path, monkeypatch, capsys):
     cp = _load_script()
+    _git("init", "-q", "-b", "main", str(tmp_path))
     monkeypatch.setattr(
         sys,
         "argv",
@@ -366,6 +371,7 @@ def test_main_scan_human_output(tmp_path, monkeypatch, capsys):
 
 def test_main_scan_json_output(tmp_path, monkeypatch, capsys):
     cp = _load_script()
+    _git("init", "-q", "-b", "main", str(tmp_path))
     monkeypatch.setattr(
         sys,
         "argv",

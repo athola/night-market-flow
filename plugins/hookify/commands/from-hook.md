@@ -30,7 +30,9 @@ Report the generated rules and every `Not converted:` line.
 1. Parses Python hook AST
 2. Extracts regex patterns, string checks, startswith/endswith
 3. Generates equivalent hookify rule YAML
-4. Reports unconvertible hooks (network, file I/O, complex logic)
+4. Writes one rule for each independent check, and one rule for checks
+   joined by `and`, because a rule matches when all its conditions do
+5. Reports the hooks it cannot convert, with the reason
 
 ## Example
 
@@ -61,10 +63,10 @@ Every generated rule is `action: warn`. Review it, then change it to
 ## Limitations
 
 Cannot convert hooks with:
-- Network calls (API requests)
-- File I/O operations
-- Complex conditional logic
-- External dependencies
+- An import of a network library or `subprocess`
+- File I/O. Reading the payload from stdin is fine
+- A negated check, a check nested inside another, or an `or` inside an
+  `and`
 
 ## See Also
 

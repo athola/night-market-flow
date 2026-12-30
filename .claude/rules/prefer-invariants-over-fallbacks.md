@@ -1,6 +1,5 @@
 ---
 description: Prefer unrepresentable illegal states over defensive fallbacks in internal code
-alwaysApply: true
 ---
 
 **Make illegal states unrepresentable before you guard

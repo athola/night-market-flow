@@ -6,10 +6,23 @@ import json
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from memory_palace.palace_repository import PalaceRepository
 
 
 SEARCH_TYPES = ("semantic", "exact", "fuzzy")
+
+
+def _values(data: Any) -> Iterator[Any]:
+    """Yield every value in nested dicts and lists, without the keys."""
+    if isinstance(data, dict):
+        data = list(data.values())
+    if isinstance(data, list):
+        for item in data:
+            yield from _values(item)
+    else:
+        yield data
 
 
 class PalaceSearchEngine:
@@ -87,10 +100,7 @@ class PalaceSearchEngine:
             # The id is the name a concept was filed under, and the entry
             # need not repeat it.
             named = {"concept_id": concept_id, **association}
-            if self._matches_query(association, query, search_type) or (
-                search_type != "exact"
-                and self._matches_query(named, query, search_type)
-            ):
+            if self._matches_query(named, query, search_type):
                 matches.append(
                     {
                         "type": "association",
@@ -128,7 +138,7 @@ class PalaceSearchEngine:
         if search_type == "semantic":
             return query in json.dumps(data).lower()
         if search_type == "exact":
-            return query == json.dumps(data).lower()
+            return any(query == str(value).lower() for value in _values(data))
         if search_type == "fuzzy":
             text_content = json.dumps(data).lower()
             return any(word in text_content for word in query.split())

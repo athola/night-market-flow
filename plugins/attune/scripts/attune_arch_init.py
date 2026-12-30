@@ -30,6 +30,22 @@ from project_detector import ProjectDetector
 from template_customizer import TemplateCustomizer
 from template_engine import DEFAULT_PYTHON_VERSION, python_module_name
 
+PROJECT_TYPES = [
+    "web-api",
+    "web-application",
+    "cli-tool",
+    "data-pipeline",
+    "library",
+    "microservice",
+    "desktop-app",
+    "mobile-app",
+    "real-time-system",
+    "streaming-app",
+]
+DOMAIN_COMPLEXITIES = ["simple", "moderate", "complex", "highly-complex"]
+TEAM_SIZES = ["<5", "5-15", "15-50", "50+"]
+LANGUAGES = ["python", "rust", "typescript"]
+
 
 def _select_from_menu(
     title: str,
@@ -109,45 +125,30 @@ def interactive_context_gathering() -> dict[str, str]:
     context = {}
 
     # Project type (allows custom input)
-    project_types = [
-        "web-api",
-        "web-application",
-        "cli-tool",
-        "data-pipeline",
-        "library",
-        "microservice",
-        "desktop-app",
-        "mobile-app",
-        "real-time-system",
-        "streaming-app",
-    ]
     context["project_type"] = _select_from_menu(
         "Project Type",
-        project_types,
+        PROJECT_TYPES,
         "Select project type (1-10) or enter custom: ",
         allow_custom=True,
     )
 
     # Domain complexity
-    complexities = ["simple", "moderate", "complex", "highly-complex"]
     context["domain_complexity"] = _select_from_menu(
         "Domain Complexity",
-        complexities,
+        DOMAIN_COMPLEXITIES,
         "Select complexity (1-4): ",
         format_option=str.title,
     )
 
     # Team size
-    team_sizes = ["<5", "5-15", "15-50", "50+"]
     context["team_size"] = _select_from_menu(
-        "Team Size", team_sizes, "Select team size (1-4): "
+        "Team Size", TEAM_SIZES, "Select team size (1-4): "
     )
 
     # Language
-    languages = ["python", "rust", "typescript"]
     context["language"] = _select_from_menu(
         "Programming Language",
-        languages,
+        LANGUAGES,
         "Select language (1-3): ",
         format_option=str.title,
     )
@@ -189,6 +190,37 @@ def interactive_context_gathering() -> dict[str, str]:
     )
 
     return context
+
+
+def context_from_flags(
+    parser: argparse.ArgumentParser, args: argparse.Namespace
+) -> dict[str, str] | None:
+    """Return the project context the flags describe, or None to ask for it.
+
+    The four flags go together. The menu's optional questions then take the
+    defaults the menu itself offers.
+    """
+    required = {
+        "project_type": args.project_type,
+        "domain_complexity": args.domain_complexity,
+        "team_size": args.team_size,
+        "language": args.language,
+    }
+    missing = [name for name, value in required.items() if not value]
+    if not missing:
+        return {
+            **required,
+            "framework": "",
+            "scalability_needs": "moderate",
+            "security_requirements": "standard",
+            "time_to_market": "normal",
+        }
+    flags = ", ".join("--" + name.replace("_", "-") for name in missing)
+    if len(missing) < len(required):
+        parser.error(f"these flags go together; still missing: {flags}")
+    if not sys.stdin.isatty():
+        parser.error(f"no terminal to ask in; pass {flags}")
+    return None
 
 
 def present_recommendation(recommendation: ArchitectureRecommendation) -> bool:
@@ -409,6 +441,12 @@ def _build_arch_parser() -> argparse.ArgumentParser:
     parser.add_argument("--name", help="Project name")
     parser.add_argument("--arch", "--architecture", help="Force specific architecture")
     parser.add_argument(
+        "--project-type", help=f"Kind of project, e.g. {', '.join(PROJECT_TYPES[:3])}"
+    )
+    parser.add_argument("--domain-complexity", choices=DOMAIN_COMPLEXITIES)
+    parser.add_argument("--team-size", choices=TEAM_SIZES)
+    parser.add_argument("--language", choices=LANGUAGES)
+    parser.add_argument(
         "--no-research", action="store_true", help="Skip online research phase"
     )
     parser.add_argument(
@@ -528,7 +566,7 @@ def _print_arch_summary(
     print(f"Architecture: {recommendation.primary.replace('-', ' ').title()}")
     if recommendation.secondary:
         print(f"Secondary: {recommendation.secondary.replace('-', ' ').title()}")
-    print(f"\n📁 Created {len(created_files)} files")
+    print(f"\n📁 Created {len(created_files)} template files")
     print(f"📁 Created {len(arch_dirs)} architecture-specific directories")
     print("\n📚 Documentation:")
     print("  - ARCHITECTURE.md - Architecture overview")
@@ -537,18 +575,19 @@ def _print_arch_summary(
     print(f"  1. cd {project_path}")
     print("  2. make dev-setup")
     print("  3. Review ARCHITECTURE.md for implementation guidance")
-    paradigm_skill = f"architecture-paradigm-{recommendation.primary}"
+    paradigm_skill = f"archetypes:architecture-paradigm-{recommendation.primary}"
     print(f"  4. Load paradigm skill: Skill({paradigm_skill})")
     print("\n" + "=" * 60 + "\n")
 
 
 def main() -> None:
     """Initialize project with architecture awareness."""
-    args = _build_arch_parser().parse_args()
+    parser = _build_arch_parser()
+    args = parser.parse_args()
     project_path = args.path.resolve()
     project_name = args.name or project_path.name
 
-    context_data = interactive_context_gathering()
+    context_data = context_from_flags(parser, args) or interactive_context_gathering()
     context_data["project_name"] = project_name
     context = parse_project_context(context_data)
     researcher = ArchitectureResearcher(context)

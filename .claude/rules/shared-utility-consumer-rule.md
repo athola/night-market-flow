@@ -1,6 +1,5 @@
 ---
 description: Shared-utility skills require >=2 inbound consumers within 30 days
-alwaysApply: true
 ---
 
 **Utility-named skills must earn their consumers!**

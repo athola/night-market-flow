@@ -309,15 +309,11 @@ Runs validation checks automatically:
 ```bash
 # Validate frontmatter structure
 uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" \
-  skills/${skill_name}/SKILL.md
+  --path skills/${skill_name}/SKILL.md
 
 # Check complexity against the modularization threshold
 uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" \
   --file skills/${skill_name}/SKILL.md
-
-# Check for common issues
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/abstract_validator.py" \
-  skills/${skill_name}/
 ```
 
 Output:

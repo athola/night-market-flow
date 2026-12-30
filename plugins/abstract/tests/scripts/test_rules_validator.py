@@ -628,6 +628,21 @@ class TestEvaluateRulesDirectory:
         assert len(result["errors"]) > 0
 
     @pytest.mark.unit
+    def test_each_finding_names_its_file(self, tmp_path: Path) -> None:
+        """Four identical error lines said nothing about where to look."""
+        rules_dir = tmp_path / "rules"
+        (rules_dir / "python").mkdir(parents=True)
+        (rules_dir / "python" / "style.md").write_text(
+            "---\nalwaysApply: true\nowner: x\n---\nUse four spaces per level.\n"
+        )
+        result = evaluate_rules_directory(rules_dir)
+        assert [e.split(": ")[0] for e in result["errors"]] == ["python/style.md"]
+        assert (
+            "python/style.md: Unknown frontmatter field: 'owner'"
+            in (result["warnings"])
+        )
+
+    @pytest.mark.unit
     def test_unreadable_file_in_evaluation(self, tmp_path: Path) -> None:
         """Scenario: Rule file exists but cannot be read during evaluation
         Given a rules directory with a file that raises OSError on read
