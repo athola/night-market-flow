@@ -13,7 +13,7 @@ directory by running it with `--help`. It executes what it finds:
 point it only at code you trust.
 
 ```bash
-python3 scripts/tool_performance_analyzer.py skills/skills-eval-playbook
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/tool_performance_analyzer.py" skills/skills-eval-playbook
 ```
 
 ### Discovery Optimization Targets
@@ -41,8 +41,8 @@ Review the skill's workflow steps by hand against these points:
 over a per-skill limit (default 2000).
 
 ```bash
-python3 scripts/token_usage_tracker.py skills/
-python3 scripts/token_usage_tracker.py skills/ --optimal-limit 1500
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/token_usage_tracker.py" skills/
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/token_usage_tracker.py" skills/ --optimal-limit 1500
 ```
 
 ### Optimization Strategies

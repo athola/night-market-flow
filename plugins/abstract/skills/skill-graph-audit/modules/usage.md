@@ -8,7 +8,7 @@ description: CLI reference and example workflows for the skill graph audit tool.
 ## CLI Flags
 
 ```text
-python3 plugins/abstract/scripts/skill_graph.py [OPTIONS]
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_graph.py" [OPTIONS]
 
   --plugins-root PATH    Root containing <plugin>/skills/<name>/ tree
                          (default: plugins)
@@ -22,7 +22,7 @@ python3 plugins/abstract/scripts/skill_graph.py [OPTIONS]
 ### Pre-release dangling-ref check
 
 ```bash
-python3 plugins/abstract/scripts/skill_graph.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_graph.py" \
   --plugins-root plugins --format json --output /tmp/graph.json
 
 python3 -c "
@@ -45,7 +45,7 @@ Hubs with >5 inbound references are core API, and orchestrators with
 (hub AND orchestrator) is the federation backbone.
 
 ```bash
-python3 plugins/abstract/scripts/skill_graph.py --top-n 20 \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_graph.py" --top-n 20 \
   | tee /tmp/graph.txt
 ```
 

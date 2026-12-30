@@ -382,7 +382,7 @@ def get_ste_patterns(
 
     A getter is what makes a YAML section reachable. Every section in
     ``en.yaml`` has one, ``sycophantic`` included
-    (:func:`get_sycophantic_patterns`, which ``scripts/slop_score.py``
+    (:func:`get_sycophantic_patterns`, which ``plugins/scribe/scripts/slop_score.py``
     calls), so a category added to the YAML without a getter beside it
     is the failure to watch for.
 

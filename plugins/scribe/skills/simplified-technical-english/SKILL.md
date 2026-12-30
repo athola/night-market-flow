@@ -103,7 +103,7 @@ rules deliberately not adopted and why.
 Three checks need counting or noun detection, so they are code:
 
 ```bash
-cd plugins/scribe && PYTHONPATH=src uv run python -m scribe.ste FILE.md
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m scribe.ste FILE.md
 ```
 
 Each finding prints as `file:line: [rule/confidence] detail`. The
@@ -116,8 +116,8 @@ Four more are regex and are in the language pack, gated off so a
 routine slop sweep never runs them:
 
 ```bash
-cd plugins/scribe && uv run python -c "
-import sys; sys.path.insert(0, 'src')
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  uv run --no-project --with pyyaml python -c "
 from scribe.pattern_loader import get_ste_patterns, load_language_patterns
 for e in get_ste_patterns(load_language_patterns('en'), include_optional=True):
     print(e['category'], e['confidence'], len(e['patterns']), 'patterns')
@@ -197,7 +197,7 @@ findings across the whole repository.
 
 - [ ] The text's register is decided against the scope table above, and
       text outside the Apply column is left alone.
-- [ ] `python -m scribe.ste` runs over the target file and every line
+- [ ] The `scribe.ste` command above runs over the target file and every line
       it prints is read. The command exits 0 either way, so the exit
       state carries no information.
 - [ ] Every `sentence_length` finding is fixed or has a stated reason

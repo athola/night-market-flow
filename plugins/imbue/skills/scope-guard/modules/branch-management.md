@@ -17,8 +17,8 @@ Run the plugin's script, which measures all four metrics from the
 merge-base and finds the base branch (`main`, else `master`) itself:
 
 ```bash
-plugins/imbue/scripts/pre_pr_scope_check.sh            # default base
-plugins/imbue/scripts/pre_pr_scope_check.sh develop    # named base
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/pre_pr_scope_check.sh"            # default base
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/pre_pr_scope_check.sh" develop    # named base
 ```
 
 Exit 0 is green or yellow, 1 is red, 3 means no base branch was found.

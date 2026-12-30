@@ -47,14 +47,14 @@ hand-curated.
 # matching would report plugins/ as clean, and this catches it.
 uv run pytest -o addopts= -q plugins/abstract/tests/scripts/test_skill_graph.py -k Planted
 
-python3 plugins/abstract/scripts/skill_graph.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_graph.py" \
   --plugins-root plugins --top-n 10
 ```
 
 For machine-readable output:
 
 ```bash
-python3 plugins/abstract/scripts/skill_graph.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_graph.py" \
   --plugins-root plugins --format json --output reports/skill-graph.json
 ```
 
@@ -92,7 +92,8 @@ same session.
 
 Two ways to validate the audit output is trustworthy:
 
-1. **Test-suite correctness check**: Run `pytest -o addopts=
+1. **Test-suite correctness check**, in a night-market checkout:
+   run `pytest -o addopts=
    plugins/abstract/tests/scripts/test_skill_graph.py` to confirm
    extraction, graph construction, ranking, isolate detection, and
    dangling-ref classification all pass on the current code. The

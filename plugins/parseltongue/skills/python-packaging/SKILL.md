@@ -50,13 +50,12 @@ PEP 695 syntax installs on 3.9 and fails on first import. Check the
 source against the floor:
 
 ```bash
-uv run --project plugins/parseltongue parseltongue check-compat src --target-version 3.9
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  python3 -m parseltongue.cli check-compat src --target-version 3.9
 ```
 
-`--project` points uv at parseltongue's own environment, so the check
-runs from any directory against any source tree. The path shown is
-the plugin's place in a checkout. In an install that is not a
-checkout, pass the installed plugin directory instead.
+The check needs no other package and runs from any directory against
+any source tree.
 
 The report lists each file's `minimum_version` and the features that
 set it. Any file above the declared floor is a defect: either lower

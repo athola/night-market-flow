@@ -479,7 +479,7 @@ Detect AI-generated content markers.
 - Tier 3: Structural markers (em dash density, bullet ratio,
   sentence uniformity)
 
-`scripts/slop_score.py --audit` also reads the comments of a Python,
+`plugins/scribe/scripts/slop_score.py --audit` also reads the comments of a Python,
 Rust, Kotlin, TypeScript, JavaScript, Java, Go or Swift file named
 directly.
 

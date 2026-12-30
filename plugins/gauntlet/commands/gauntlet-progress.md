@@ -12,7 +12,7 @@ Show developer challenge statistics.
    `.gauntlet/progress/`:
 
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/progress_tracker.py .gauntlet \
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/progress_tracker.py" .gauntlet \
      --developer "$(git config user.email)"
    ```
 

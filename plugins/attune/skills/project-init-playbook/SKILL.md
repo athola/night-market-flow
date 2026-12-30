@@ -66,7 +66,7 @@ Load `modules/template-rendering.md`
 
 Run initialization script:
 ```bash
-python3 plugins/attune/scripts/attune_init.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_init.py" \
   --lang {{LANGUAGE}} \
   --name {{PROJECT_NAME}} \
   --author {{AUTHOR}} \

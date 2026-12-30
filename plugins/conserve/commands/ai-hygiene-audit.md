@@ -75,8 +75,8 @@ AI coding creates different problems than human coding:
 
 Detection uses built-in `detect_duplicates.py` script (no external dependencies):
 ```bash
-python3 plugins/conserve/scripts/detect_duplicates.py . --min-lines 5
-python3 plugins/conserve/scripts/detect_duplicates.py . --format json --threshold 15
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/detect_duplicates.py" . --min-lines 5
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/detect_duplicates.py" . --format json --threshold 15
 ```
 
 ### Test Quality

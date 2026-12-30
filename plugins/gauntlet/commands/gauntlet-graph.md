@@ -27,7 +27,7 @@ Show graph statistics (node count, edge count,
 last build time).
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/graph_query.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/graph_query.py" \
     --action status
 ```
 

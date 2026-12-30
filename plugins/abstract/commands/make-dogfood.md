@@ -96,23 +96,23 @@ Create missing targets based on analysis:
 # SAFE WORKFLOW (Recommended)
 
 # 1. Analyze all plugins to see what's missing
-python3 plugins/abstract/scripts/makefile_dogfooder.py --mode analyze
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode analyze
 
 # 2. Generate for a single plugin (see what would be created)
-python3 plugins/abstract/scripts/makefile_dogfooder.py --plugin sanctum --mode generate
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode generate
 
 # 3. Dry-run to preview changes
-python3 plugins/abstract/scripts/makefile_dogfooder.py --plugin sanctum --mode apply --dry-run
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode apply --dry-run
 
 # 4. Apply for real
-python3 plugins/abstract/scripts/makefile_dogfooder.py --plugin sanctum --mode apply
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode apply
 
 # 5. Generate Makefiles for plugins missing them
-python3 plugins/abstract/scripts/makefile_dogfooder.py --generate-makefiles --mode analyze
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --generate-makefiles --mode analyze
 
 # 6. Bulk workflow with safety
-python3 plugins/abstract/scripts/makefile_dogfooder.py --mode apply --dry-run  # Test all
-python3 plugins/abstract/scripts/makefile_dogfooder.py --mode apply  # Apply all
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode apply --dry-run  # Test all
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode apply  # Apply all
 ```
 
 ## Safety Features

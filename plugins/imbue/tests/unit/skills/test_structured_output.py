@@ -212,7 +212,7 @@ class TestStructuredOutputSkill:
         step = _finding_step(body)
         assert "treated as a hallucination and" in step
         assert "dropped." in step
-        script = "plugins/imbue/scripts/citation_verifier.py"
+        script = "citation_verifier.py"
         assert script in step
         assert (PLUGIN_ROOT / "scripts" / "citation_verifier.py").is_file()
         review_core = (PLUGIN_ROOT / "skills" / "review-core" / "SKILL.md").read_text()

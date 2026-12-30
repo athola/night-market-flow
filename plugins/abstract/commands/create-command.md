@@ -275,7 +275,7 @@ Validates the command structure:
 
 ```bash
 # Verify plugin.json references the command and its frontmatter loads
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py .
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py" .
 ```
 
 Output:

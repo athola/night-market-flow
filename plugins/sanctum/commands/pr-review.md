@@ -232,15 +232,16 @@ instead, and `--dry-run` shows the full report in the conversation.
 Then run:
 
 ```bash
-python3 plugins/abstract/scripts/post_review_insights.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  abstract scripts/post_review_insights.py \
   reviews/pr-<NNN>-review.md --pr <NNN>
 ```
 
 It posts only with `ABSTRACT_GITHUB_POSTING=1` set. Without it, the
 script prints the parsed findings and posts nothing.
 
-If `plugins/abstract/scripts/post_review_insights.py` is absent (a marketplace
-install, not a checkout), skip the script and say so. The file stays.
+If it reports that abstract is not installed, skip the script and say so. The
+file stays.
 
 Each blocker becomes a high-severity `[PR Finding]` discussion, each
 non-blocking row a medium-severity one. The InsightRegistry deduplicates

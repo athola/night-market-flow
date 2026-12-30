@@ -275,8 +275,8 @@ Runs security and compliance checks:
 
 ```bash
 # Validate hooks.json and the registration of the new script
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/hook_validator.py hooks/hooks.json
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py .
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/hook_validator.py" hooks/hooks.json
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py" .
 
 # Review the hook against the security and compliance rubric
 /validate-hook hooks/${hook_name}.py

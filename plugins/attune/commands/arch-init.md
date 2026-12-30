@@ -98,7 +98,7 @@ Skill(attune:architecture-aware-init)
 #    - Create ADR
 
 # 3. After architecture selected, initializes project
-python3 plugins/attune/scripts/attune_arch_init.py \
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
   --name my-project \
   --arch hexagonal
 ```

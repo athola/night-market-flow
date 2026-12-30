@@ -19,10 +19,9 @@ Static-analysis hot-spot review for time and space complexity.
 
 1. **Context**: Identify target files (changed or argument-named).
 2. **Tier 1: AST scan**: run
-   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" performance <files>`
-   to detect Python time/space hotspots
-   (nested loops, list `in` lookups, string concat, regex
-   recompile, list-vs-generator, copy-in-loop).
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" performance
+   <files>` to detect Python time/space hotspots (nested loops, list `in`
+   lookups, string concat, regex recompile, list-vs-generator, copy-in-loop).
 3. **Tier 2: tree-sitter** (if `tree_sitter_language_pack` is
    installed): nested same-iterable loops, list scans in loops,
    and appends in nested loops for JS/TS, Go, Rust, Java, C/C++.
@@ -98,16 +97,17 @@ provides through the dev group. Without them:
 Reviews of non-Python source without the extra produce zero
 findings by design. A non-Python
 file that tree-sitter cannot parse adds a warning to the result.
-Build the graph in gauntlet's own environment, since a system
-`python3` may lack tree-sitter and then builds nothing:
+Name tree-sitter when building the graph, since a system `python3`
+may lack it and then builds nothing:
 
 ```bash
-uv run --project plugins/gauntlet python \
-  plugins/gauntlet/scripts/graph_build.py <root>
+uv run --no-project --with "tree-sitter>=0.23,<1" \
+  --with "tree-sitter-language-pack>=0.3,<2" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  gauntlet scripts/graph_build.py <root>
 ```
 
-If `plugins/gauntlet/scripts/graph_build.py` is absent (a marketplace install,
-not a checkout), skip this step and say so.
+If it reports that gauntlet is not installed, skip this step and say so.
 
 ## Related Skills
 

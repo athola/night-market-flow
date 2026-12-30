@@ -43,8 +43,8 @@ Use the `sanctum:doc-consolidation` skill to orchestrate this workflow:
 If the user provides file paths, skip candidate detection and directly analyze those files:
 
 ```bash
-python plugins/sanctum/scripts/consolidation_planner.py analyze FILE1.md FILE2.md
-python plugins/sanctum/scripts/consolidation_planner.py plan FILE1.md --docs-dir docs/
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/consolidation_planner.py" analyze FILE1.md FILE2.md
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/consolidation_planner.py" plan FILE1.md --docs-dir docs/
 ```
 
 ### When No Files Provided (Default)
@@ -52,7 +52,7 @@ python plugins/sanctum/scripts/consolidation_planner.py plan FILE1.md --docs-dir
 Scan the repository for all consolidation candidates:
 
 ```bash
-python plugins/sanctum/scripts/consolidation_planner.py scan --repo-path .
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/consolidation_planner.py" scan --repo-path .
 ```
 
 Then generate plans for each detected candidate.
@@ -113,8 +113,8 @@ This command invokes the `doc-consolidation` skill. For manual control:
 
 ```bash
 # Direct script usage
-python plugins/sanctum/scripts/consolidation_planner.py scan
-python plugins/sanctum/scripts/consolidation_planner.py plan FILE.md
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/consolidation_planner.py" scan
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/consolidation_planner.py" plan FILE.md
 ```
 
 ## See Also

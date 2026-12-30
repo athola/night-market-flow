@@ -28,7 +28,7 @@ Provision the ML inference environment.
 1. Run provisioning:
 
 ```bash
-cd plugins/oracle && uv run python -c "
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -c "
 from oracle.provision import provision_venv, get_venv_path
 result = provision_venv(get_venv_path())
 print(result.message)

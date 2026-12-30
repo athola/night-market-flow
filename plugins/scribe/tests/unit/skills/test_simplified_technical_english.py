@@ -261,7 +261,7 @@ class TestDocumentedNumbersMatchTheCode:
     def test_hub_documents_the_runnable_entry_point(self) -> None:
         """A check reachable only by hand-written Python is not run twice."""
         text = _read(SKILL)
-        assert "python -m scribe.ste" in text
+        assert "python3 -m scribe.ste" in text
         assert "--no-noun-clusters" in text
 
     @pytest.mark.unit

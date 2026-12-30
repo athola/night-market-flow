@@ -97,7 +97,7 @@ so `/imbue:stewardship-health` counts it toward the plugin's
 improvement velocity and virtue practice:
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/stewardship_tracker.py record \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/stewardship_tracker.py" record \
   --plugin <plugin> --type <doc-update|typo-fix|comment|...> \
   --file <path> --description "<what changed>" [--virtue care]
 ```

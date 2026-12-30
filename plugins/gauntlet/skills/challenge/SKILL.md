@@ -40,7 +40,7 @@ so no setup step is needed.
    a new one
 
 3. **Generate challenge**: run
-   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/challenge_engine.py .gauntlet`
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/challenge_engine.py" .gauntlet`
    with the source that fits: the default for codebase knowledge, a
    `--source bank --category <name>` for practice problems, or
    `--source graph` once a graph has been built. Add
@@ -62,7 +62,7 @@ so no setup step is needed.
    challenge is the one that counts
 
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/answer_evaluator.py \
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/answer_evaluator.py" \
      <challenge.json> "<answer>" --record .gauntlet --confidence sure
    ```
 
@@ -77,7 +77,7 @@ so no setup step is needed.
    the file argument. It takes `--confidence` and `--withhold` as well
 
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/answer_evaluator.py \
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/answer_evaluator.py" \
      .gauntlet/state/pending_challenge.json "<answer>" --gate
    ```
 

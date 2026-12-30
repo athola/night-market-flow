@@ -372,13 +372,14 @@ Run this once the edit is final. Do not write a frontmatter
 `version:` key by hand.
 
 ```bash
-uv run --directory plugins/abstract python \
-  scripts/record_skill_improvement.py "$PWD/$skill_file" \
+uv run --no-project --with pyyaml python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/record_skill_improvement.py" \
+  "$PWD/$skill_file" \
   --summary "${improvement_summary}"
 ```
 
-The script imports PyYAML, which the plugin environment
-carries and the system `python3` may not. It does two things:
+The script imports PyYAML, which the system `python3` may
+not have. It does two things:
 
 - Bumps the minor version in the frontmatter `adaptation`
   block and records the current stability gap as the
@@ -519,10 +520,10 @@ print('✓ Frontmatter valid')
 "
 
 # 2. Check token count
-python3 plugins/abstract/scripts/token_estimator.py "$skill_file"
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" "$skill_file"
 
 # 3. Run skill auditor
-python3 plugins/abstract/scripts/skill_analyzer.py "$skill_file"
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" "$skill_file"
 ```
 
 #### E. Commit Changes

@@ -76,5 +76,6 @@ Performs maintenance actions on garden content.
 
 Uses the garden_metrics.py tool:
 ```bash
-python -m memory_palace.garden_metrics <path> [--format <format>]
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  python3 -m memory_palace.garden_metrics <path> [--format <format>]
 ```

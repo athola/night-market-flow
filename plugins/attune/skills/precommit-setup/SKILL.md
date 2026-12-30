@@ -91,7 +91,7 @@ only the ones you need:
 
 \`\`\`bash
 # Create .pre-commit-config.yaml
-python3 plugins/attune/scripts/attune_init.py \\
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_init.py" \\
   --lang python \\
   --name my-project \\
   --path .

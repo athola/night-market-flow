@@ -30,7 +30,10 @@ MIN_DESCRIPTION_WORDS = 15
 try:
     import yaml
 except ImportError:
-    sys.exit(2)
+    # Exit 2 alone would read as "this skill has errors".
+    sys.exit(
+        "skill_validator.py needs PyYAML: uv run --no-project --with pyyaml python"
+    )
 
 
 class ValidationResult:

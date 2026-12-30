@@ -30,6 +30,11 @@ from pathlib import Path
 
 import yaml
 
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PLUGIN_ROOT / "src"))
+
+from memory_palace.paths import user_data_dir  # noqa: E402 - needs sys.path above
+
 # A frontmatter line whose value is wrapped in double quotes. The greedy
 # body deliberately spans interior quotes, which is exactly the shape the
 # corruption takes.
@@ -101,7 +106,7 @@ def main() -> int:
     parser.add_argument(
         "--corpus",
         type=Path,
-        default=Path(__file__).resolve().parent.parent / "data" / "staging",
+        default=user_data_dir(PLUGIN_ROOT) / "staging",
     )
     parser.add_argument(
         "--apply",

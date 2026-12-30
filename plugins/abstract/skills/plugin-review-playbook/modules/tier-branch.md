@@ -15,7 +15,7 @@ skill/agent frontmatter, hook event types, and path
 references against the official Claude Code spec:
 
 ```bash
-python3 plugins/abstract/scripts/validate_plugin.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py" \
   plugins/<plugin>
 ```
 
@@ -24,21 +24,14 @@ Warnings are non-blocking at branch tier.
 
 ### 2. Registration Audit
 
-**Only available in night-market repo.** Check script exists first:
-
 ```bash
-# Check if the script exists (night-market only)
-if [[ -f "plugins/sanctum/scripts/update_plugin_registrations.py" ]]; then
-  python3 plugins/sanctum/scripts/update_plugin_registrations.py \
-    <plugin-name> --dry-run
-else
-  echo "Registration audit skipped - not running in night-market"
-fi
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  sanctum scripts/update_plugin_registrations.py <plugin-name> --dry-run
 ```
 
-Report any missing or stale registrations. If skipped (the script is
-absent in a marketplace install, not a checkout), note in the result
-table that registration audit is unavailable.
+Report any missing or stale registrations. If it reports that sanctum
+is not installed, note in the result table that the registration audit
+is unavailable.
 
 ### 3. Test Gate
 

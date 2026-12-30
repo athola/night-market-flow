@@ -47,7 +47,7 @@ Avoid this command if:
 
 ```bash
 # 1. Detect project and show status
-python3 plugins/attune/scripts/project_detector.py .
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/project_detector.py" .
 
 # 2. Show missing configurations
 # Example output:

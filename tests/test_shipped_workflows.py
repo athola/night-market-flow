@@ -236,7 +236,7 @@ def test_every_workflow_has_a_row_in_the_capabilities_reference(
 def test_doc_sweep_accepts_python_as_a_review_target() -> None:
     """Scenario: the sweep says what a .py target means.
 
-    `scripts/slop_score.py` reads a Python path as its comments and
+    `plugins/scribe/scripts/slop_score.py` reads a Python path as its comments and
     docstrings, so the workflow can review one. A reviewer told only
     "documents" will either skip the file or review its code, and the
     second is worse: notation in a docstring is code that happens to

@@ -69,6 +69,7 @@ VENDORED: dict[str, list[str]] = {
         "plugins/imbue/scripts/_vendored_leyline_sibling_plugins.py",
         "plugins/pensive/scripts/_vendored_leyline_sibling_plugins.py",
         "plugins/sanctum/scripts/_vendored_leyline_sibling_plugins.py",
+        "plugins/scribe/scripts/_vendored_leyline_sibling_plugins.py",
         "plugins/spec-kit/scripts/_vendored_leyline_sibling_plugins.py",
         "plugins/abstract/src/abstract/_vendored_leyline_sibling_plugins.py",
         "plugins/cartograph/hooks/_vendored_leyline_sibling_plugins.py",

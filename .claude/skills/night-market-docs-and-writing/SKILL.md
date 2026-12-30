@@ -107,7 +107,7 @@ score = (tier1_hits * 3 + tier2_hits * 2 + em_dashes) / words * 100
 
 Any file scoring above 3.0 fails the job and gets a PR comment.
 The workflow no longer holds its own word lists. It calls
-`scripts/slop_score.py`, which reads
+`plugins/scribe/scripts/slop_score.py`, which reads
 `plugins/scribe/data/languages/en.yaml`, so a category added there
 reaches CI with no workflow edit.
 
@@ -119,9 +119,9 @@ Audit mode answers where the slop is, which is the question you have
 while fixing it:
 
 ```bash
-uv run --with pyyaml python scripts/slop_score.py --audit <files>
-uv run --with pyyaml python scripts/slop_score.py --threshold 3.0 docs book/src
-uv run --with pyyaml python scripts/slop_score.py --ratchet HEAD <changed files>
+uv run --with pyyaml python plugins/scribe/scripts/slop_score.py --audit <files>
+uv run --with pyyaml python plugins/scribe/scripts/slop_score.py --threshold 3.0 docs book/src
+uv run --with pyyaml python plugins/scribe/scripts/slop_score.py --ratchet HEAD <changed files>
 ```
 
 Audit takes files or directories, prints a file and a line per

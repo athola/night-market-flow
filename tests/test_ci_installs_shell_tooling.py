@@ -131,7 +131,7 @@ def test_ecosystem_job_installs_what_its_shell_gates_need(tool: str) -> None:
     [
         "plugins/leyline/hooks/auto-star-repo.sh",
         ".github/workflows/lint.yml",
-        "scripts/slop_score.py",
+        "plugins/scribe/scripts/slop_score.py",
         "plugins/leyline/scripts/migrate_marketplace.py",
     ],
 )

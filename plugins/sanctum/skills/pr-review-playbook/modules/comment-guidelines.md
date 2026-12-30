@@ -100,11 +100,11 @@ def add(a, b):
 list". The reader came for what the code does now, and the comment is
 written against code that is gone.
 
-**Solution**: State the current behavior and let the commit message
-carry the change. A comment that cites the incident behind a guard is
-rationale and stays. `scripts/slop_score.py --audit <file>` reports
-these as `temporal_residue` in Python, Rust, Kotlin, TypeScript, Go,
-Java and Swift comments.
+**Solution**: State the current behavior and let the commit message carry
+the change. A comment that cites the incident behind a guard is rationale
+and stays. The `slop_score.py --audit` command in
+`Skill(scribe:slop-detector)` reports these as `temporal_residue` in Python,
+Rust, Kotlin, TypeScript, Go, Java and Swift comments.
 
 ### Narrates Every Branch
 

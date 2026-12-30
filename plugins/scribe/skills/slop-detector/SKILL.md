@@ -62,7 +62,7 @@ ban words. It flags concentrations.
 **Start by locating the findings, then read them.**
 
 ```bash
-uv run --with pyyaml python scripts/slop_score.py --audit <files>
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/slop_score.py" --audit <files>
 ```
 
 One command over files or directories, one line per finding
@@ -96,7 +96,7 @@ score lower than the same markers in API reference.
 ### Language Detection
 
 - Auto-detect language from text content using function word frequency
-- Override with `scripts/slop_score.py --lang` (en, de, fr, es, pt,
+- Override with `slop_score.py --lang` (en, de, fr, es, pt,
   it, or auto); the score is scaled by the language's calibration
 - Load language-specific patterns from `data/languages/{lang}.yaml`
 - Fall back to English if detection confidence is low

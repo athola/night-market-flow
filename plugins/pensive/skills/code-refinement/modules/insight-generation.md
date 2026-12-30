@@ -27,29 +27,25 @@ Improvement.
 3. Post via the insight engine:
 
 ```bash
-# Run from the Night Market Flow repository root.
-python3 -c "
-import sys, json
-sys.path.insert(0, 'plugins/abstract/scripts')
-from insight_types import Finding
-from post_insights_to_discussions import post_findings
-
-findings = [
-    Finding(
-        type='$INSIGHT_TYPE',
-        severity='$SEVERITY',
-        skill='$SKILL_OR_FILE',
-        summary='$SUMMARY',
-        evidence='$EVIDENCE',
-        recommendation='$RECOMMENDATION',
-        source='code-refinement',
-    )
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  abstract scripts/post_insights_to_discussions.py <<'JSON'
+[
+  {
+    "type": "<type>",
+    "severity": "<high|medium>",
+    "skill": "<skill or file>",
+    "summary": "<finding>",
+    "evidence": "<evidence>",
+    "recommendation": "<recommendation>",
+    "source": "code-refinement"
+  }
 ]
-urls = post_findings(findings)
-for url in urls:
-    print(f'Posted: {url}')
-"
+JSON
 ```
+
+   It posts only with `ABSTRACT_GITHUB_POSTING=1` set, and otherwise
+   prints the findings. If it reports that abstract is not installed,
+   skip this step and say so.
 
 4. The posting script handles all dedup automatically
 

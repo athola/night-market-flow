@@ -346,7 +346,7 @@ The command integrates with minister's project tracking:
 
    After creating an issue, optionally add it to minister's project tracker:
    ```bash
-   uv run python plugins/minister/scripts/tracker.py add \
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/tracker.py" add \
      --id "${task_id}" --title "${issue_title}" \
      --initiative "${initiative}" --phase "Planning/Ongoing" \
      --priority Medium --owner "${owner}" --effort 2 \

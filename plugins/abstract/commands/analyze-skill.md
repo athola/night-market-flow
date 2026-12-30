@@ -81,5 +81,5 @@ This command is the first step in the modular-skills workflow:
 ## Implementation
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py --file "${1:-.}"
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file "${1:-.}"
 ```

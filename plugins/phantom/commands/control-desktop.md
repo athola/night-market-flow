@@ -41,5 +41,6 @@ API by default, or any OpenAI-compatible endpoint.
 ## Implementation
 
 ```bash
-cd plugins/phantom && uv run python -m phantom.cli "$ARGS"
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli "$ARGS"
 ```

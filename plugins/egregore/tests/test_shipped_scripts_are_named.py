@@ -45,6 +45,7 @@ def _imported_by_a_sibling(script: Path) -> bool:
     ]
     return any(
         f"import {stem}" in p.read_text(encoding="utf-8")
+        or f"from {stem} import" in p.read_text(encoding="utf-8")
         or f'"{stem}"' in p.read_text(encoding="utf-8")
         for p in siblings
     )

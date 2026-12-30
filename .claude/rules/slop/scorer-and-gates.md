@@ -1,6 +1,6 @@
 ---
 paths:
-  - "scripts/slop_score.py"
+  - "plugins/scribe/scripts/slop_score.py"
   - ".slop-config.yaml"
   - ".github/workflows/slop-check.yml"
   - ".pre-commit-config.yaml"
@@ -49,7 +49,7 @@ sit in prose: an arrow in a mapping table
 code matches it (`scribe/negation.py:39`). Code marked the RST way,
 with two backticks, is stripped before scoring.
 
-`scripts/slop_score.py --threshold 3.0 docs book/src` is the
+`plugins/scribe/scripts/slop_score.py --threshold 3.0 docs book/src` is the
 same script in gate mode, which is what CI runs on those two
 directories. `--ratchet REF` is the third mode: it fails a file only
 when it scores over the threshold and higher than its version at

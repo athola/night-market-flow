@@ -21,14 +21,14 @@ for the current codebase.
 
    For full build:
    ```bash
-   uv run --project ${CLAUDE_PLUGIN_ROOT} python \
-     ${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py <dir>
+   uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+     "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py" <dir>
    ```
 
    For incremental update:
    ```bash
-   uv run --project ${CLAUDE_PLUGIN_ROOT} python \
-     ${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py <dir> --incremental
+   uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+     "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py" <dir> --incremental
    ```
 
    The build runs in the plugin's own environment because

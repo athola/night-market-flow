@@ -184,7 +184,7 @@ class TestReviewAnalystAgent:
         assert "drop or label `UNVERIFIED` any finding the verifier fails" in _flat(
             body
         )
-        assert "citation_verifier.py --findings .review/findings.json" in _flat(body)
+        assert 'citation_verifier.py" --findings .review/findings.json' in _flat(body)
 
     @pytest.mark.bdd
     @pytest.mark.unit

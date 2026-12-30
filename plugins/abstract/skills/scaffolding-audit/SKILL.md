@@ -30,8 +30,8 @@ Run from the repository root. The script reads only, prints JSON, and
 always exits 0.
 
 ```bash
-python3 plugins/abstract/scripts/scaffolding_audit.py --summary plugins/
-python3 plugins/abstract/scripts/scaffolding_audit.py plugins/imbue/skills/proof-of-work
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scaffolding_audit.py" --summary plugins/
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scaffolding_audit.py" plugins/imbue/skills/proof-of-work
 ```
 
 Each row carries `description_words` (paid by every session),

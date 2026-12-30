@@ -47,7 +47,7 @@ OS=$(uname -s)
 **macOS (launchd):**
 
 ```bash
-bash plugins/egregore/scripts/install_launchd.sh
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/install_launchd.sh"
 ```
 
 This script creates a plist at
@@ -57,7 +57,7 @@ that runs the watchdog script every 300 seconds (5 minutes).
 **Linux (systemd):**
 
 ```bash
-bash plugins/egregore/scripts/install_systemd.sh
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/install_systemd.sh"
 ```
 
 This script creates a systemd timer and service unit at

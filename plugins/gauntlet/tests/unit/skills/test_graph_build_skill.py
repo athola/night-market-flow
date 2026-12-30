@@ -16,4 +16,4 @@ def test_build_commands_run_in_the_plugin_environment() -> None:
     # parsed 1123 files into nothing on this repository.
     text = _SKILL.read_text(encoding="utf-8")
     assert not re.search(r"python3\s+\S*graph_build\.py", text)
-    assert text.count("uv run --project ${CLAUDE_PLUGIN_ROOT} python") >= 2
+    assert text.count('uv run --project "${CLAUDE_PLUGIN_ROOT}" python') >= 2

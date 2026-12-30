@@ -144,7 +144,8 @@ estimated_tokens: 350
 - [ ] Character-level check passes: no em-dashes, no `+` as prose
       conjunction, no smart quotes, no `->` as prose connector
 - [ ] Body carries at most one `, so` consequence tail
-      (`scripts/slop_score.py --audit` lists each as `so_connective`)
+      (the `slop_score.py --audit` command in
+      `Skill(scribe:slop-detector)` lists each as `so_connective`)
 - [ ] No line in `commit_msg.txt` credits an AI or a tool
 - [ ] If nothing is staged, skill halts immediately and reports
       "nothing staged" without producing a commit message

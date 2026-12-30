@@ -3,6 +3,8 @@
 Following BDD principles with Given/When/Then structure.
 """
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -431,3 +433,33 @@ class TestProjectDetectorBehavior:
 
         # Then
         assert missing == []
+
+
+def test_the_script_reports_the_language_and_what_is_missing(tmp_path):
+    """/attune:upgrade-project runs the script and reads what it prints."""
+    (tmp_path / "pyproject.toml").touch()
+    script = Path(__file__).resolve().parents[1] / "scripts" / "project_detector.py"
+
+    done = subprocess.run(
+        [sys.executable, str(script), str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    lines = done.stdout.splitlines()
+    assert lines[0] == f"Project: {tmp_path.name} (python)"
+    assert "present: pyproject.toml" in lines
+    assert "missing: Makefile" in lines
+
+
+@pytest.mark.parametrize(
+    ("language", "name"),
+    [("typescript", "tsconfig.json"), ("rust", ".github/workflows/ci.yml")],
+)
+def test_a_file_that_exists_is_not_reported_missing(tmp_path, language, name):
+    """Every file the language needs is looked up on disk."""
+    (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / name).touch()
+
+    assert name not in ProjectDetector(tmp_path).get_missing_configurations(language)

@@ -628,6 +628,10 @@ class PluginValidator:
 
 def main() -> int:
     """Run the plugin validator CLI."""
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(f"Usage: {sys.argv[0]} <plugin-directory>")
+        return 0
+
     if len(sys.argv) < MIN_ARGS:
         print(f"Usage: {sys.argv[0]} <plugin-directory>", file=sys.stderr)
         return 1

@@ -12,7 +12,7 @@ details follow in the next section.
 ## API Inventory
 
 The ecosystem includes 136 CLI commands, 203 modular
-skills, 58 specialized agents, and 13 Python packages
+skills, 57 specialized agents, and 13 Python packages
 with public APIs. We also maintain 59 executable hooks.
 
 | Plugin | Version | Commands | Skills | Agents | Python Package | CLI Entry |
@@ -23,7 +23,7 @@ with public APIs. We also maintain 59 executable hooks.
 | cartograph | 2.0.0 | 1 | 7 | 1 | No | - |
 | conjure | 2.0.0 | 0 | 12 | 0 | No | quota-tracker, usage-logger, delegator |
 | conserve | 2.0.0 | 6 | 12 | 5 | No | - |
-| egregore | 2.0.0 | 5 | 4 | 2 | No | - |
+| egregore | 2.0.0 | 5 | 4 | 1 | No | - |
 | gauntlet | 2.0.0 | 6 | 7 | 1 | Yes | - |
 | herald | 2.0.0 | 0 | 0 | 0 | No | - |
 | hookify | 2.0.0 | 6 | 2 | 0 | No | - |

@@ -26,8 +26,8 @@ maps the arguments.
 ## Steps
 
 1. Mine, storing the digest:
-   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/self_improve.py mine --store --out <scratch>/digest.json`.
-   With `--dream N`, run `dream --sessions N` as well.
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/self_improve.py" mine --store --out
+   <scratch>/digest.json`. With `--dream N`, run `dream --sessions N` as well.
 2. Grade earlier changes with `self_improve.py ledger assess`. Every
    `recurred` entry becomes the first proposal.
 3. Reflect. Run the `abstract:self-improve-reflect` workflow with

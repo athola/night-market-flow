@@ -162,7 +162,7 @@ return {
 Verify hook pattern matches the event. Check hook logs for errors
 
 **Syntax errors**
-Run `python3 plugins/abstract/scripts/hook_validator.py hooks/hooks.json`
+Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/hook_validator.py" hooks/hooks.json`
 (or a Python hook file) before deployment. It parses the file and reports
 structure and SDK-signature problems.
 

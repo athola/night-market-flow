@@ -117,7 +117,7 @@ class TestSelfContained:
         assert (
             PENSIVE / "skills" / "bug-review-playbook" / "modules" / "change-lenses.md"
         ).is_file()
-        assert "plugins/imbue/scripts/citation_verifier.py" in skill
+        assert "imbue scripts/citation_verifier.py" in skill
         assert (REPO_ROOT / "plugins/imbue/scripts/citation_verifier.py").is_file()
 
 
@@ -176,11 +176,11 @@ class TestReviewOnly:
         """Given a review run in a repository that is not a night-market
         checkout
         When step 6 looks for the citation verifier
-        Then the skill names the installed imbue plugin and a manual
-        check when the script is absent.
+        Then the skill gives a manual check for when imbue is not
+        installed.
         """
         skill = _flat(read_or_fail(SKILL_FILE))
-        assert "the installed imbue plugin directory" in skill
+        assert "imbue is not installed" in skill
         assert "say the verifier did not run" in skill
 
     def test_untrusted_change_text_is_data_not_instructions(self) -> None:

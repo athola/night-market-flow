@@ -78,19 +78,19 @@ Use `--json` for machine-readable output in CI.
 Verify with defaults (L1, 80% threshold):
 
 ```bash
-python3 plugins/leyline/scripts/verify_plugin.py sanctum
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/verify_plugin.py" sanctum
 ```
 
 Strict L3 verification:
 
 ```bash
-python3 plugins/leyline/scripts/verify_plugin.py sanctum --level L3 --min-score 0.9
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/verify_plugin.py" sanctum --level L3 --min-score 0.9
 ```
 
 JSON output for CI:
 
 ```bash
-python3 plugins/leyline/scripts/verify_plugin.py sanctum --json
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/verify_plugin.py" sanctum --json
 ```
 
 ## Prerequisites

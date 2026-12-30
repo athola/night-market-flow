@@ -50,7 +50,8 @@ Clean up AI-generated content and improve documentation quality.
 1. **Scan** for slop markers (audit mode by default, or pass
    `--prevention` for strict mode on freshly generated docs). One
    command locates every finding with a file and a line:
-   `uv run --with pyyaml python scripts/slop_score.py --audit <files>`
+   `uv run --no-project --with pyyaml python
+   "${CLAUDE_PLUGIN_ROOT}/scripts/slop_score.py" --audit <files>`
 2. **Categorize** by severity (includes Tier 5 / 2026 patterns:
    em-dash and spaced `--`, plus-sign, semicolon splice, spatial
    copula, negative parallelism and the trailing ", not just Y" form,

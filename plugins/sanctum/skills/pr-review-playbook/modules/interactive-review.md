@@ -104,12 +104,12 @@ session. Start at 2 in a category with no history, and go one harder
 or easier than usual where the accuracy is high or low:
 
 ```bash
-python3 plugins/gauntlet/scripts/progress_tracker.py .gauntlet \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  gauntlet scripts/progress_tracker.py .gauntlet \
   --developer "$(git config user.email)" --format json
 ```
 
-If `plugins/gauntlet/scripts/progress_tracker.py` is absent (a marketplace
-install, not a checkout), skip this step and say so.
+If it reports that gauntlet is not installed, skip this step and say so.
 
 In `by_category`, `null` means nobody has asked. Report that category
 as untested, never as weak. `sure_but_wrong` lists what the reviewer
@@ -123,7 +123,8 @@ rather than batching at the end. A session that crashes halfway
 should keep what it learned.
 
 ```bash
-python3 plugins/gauntlet/scripts/progress_tracker.py .gauntlet \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  gauntlet scripts/progress_tracker.py .gauntlet \
   --developer "$(git config user.email)" \
   --record '{
     "challenge_id": "pr-1234-h3",
@@ -136,8 +137,7 @@ python3 plugins/gauntlet/scripts/progress_tracker.py .gauntlet \
   }'
 ```
 
-If `plugins/gauntlet/scripts/progress_tracker.py` is absent (a marketplace
-install, not a checkout), skip this step and say so.
+If it reports that gauntlet is not installed, skip this step and say so.
 
 Field notes:
 

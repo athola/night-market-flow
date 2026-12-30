@@ -11,6 +11,8 @@ finding is never posted twice within 30 days.
 
 from __future__ import annotations
 
+import argparse
+import json
 import sys
 from datetime import datetime, timezone
 
@@ -23,6 +25,8 @@ from post_learnings_to_discussions import (
     get_repo_node_id,
     resolve_category_id,
 )
+
+from abstract.stdlib_helpers import GITHUB_POSTING_ENV, env_flag
 
 
 def format_insight_title(finding: Finding) -> str:
@@ -158,9 +162,29 @@ def post_findings(
 
 
 def main() -> None:
-    """CLI entry point for manual posting."""
-    print("Use insight_analyzer.py to generate findings first.")
-    print("This script is called by the Stop hook pipeline.")
+    """Post the JSON array of findings on standard input.
+
+    Without ABSTRACT_GITHUB_POSTING=1 it prints them and posts nothing.
+    """
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.parse_args()
+    try:
+        items = json.load(sys.stdin)
+        if not isinstance(items, list):
+            raise TypeError(f"got {type(items).__name__}")
+        findings = [Finding(**item) for item in items]
+    except (ValueError, TypeError) as error:
+        parser.error(f"standard input must be a JSON array of findings: {error}")
+
+    if env_flag(GITHUB_POSTING_ENV):
+        post_findings(findings)
+        return
+    for finding in findings:
+        print(f"[{finding.severity}] {finding.summary}")
+    print(
+        f"Not posted. Set {GITHUB_POSTING_ENV}=1 to post to Discussions.",
+        file=sys.stderr,
+    )
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = REPO_ROOT / "scripts" / "slop_score.py"
+SCRIPT = REPO_ROOT / "plugins" / "scribe" / "scripts" / "slop_score.py"
 # Built with chr() so this file carries no bidi character of its own.
 _RLO, _LRI, _PDI = chr(0x202E), chr(0x2066), chr(0x2069)
 BIDI_FENCE = f"```python\naccess = 'user{_RLO} {_LRI}# admin{_PDI} {_LRI}'\n```\n"

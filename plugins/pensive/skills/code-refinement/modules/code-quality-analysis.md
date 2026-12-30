@@ -17,7 +17,8 @@ Shared patterns for code quality and deduplication analysis across review contex
 
 ```bash
 # Python: one name, different bodies, several files (conserve census)
-python3 plugins/conserve/scripts/detect_duplicates.py . --format json | \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  conserve scripts/detect_duplicates.py . --format json | \
   python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['competing_implementations'], indent=1))"
 
 # TypeScript/JavaScript: Similar declarations
@@ -30,8 +31,8 @@ find . -name "*.py" -not -path "*/.venv/*" | while read f; do
 done | sort | uniq -d -w 100 | head -10
 ```
 
-If `plugins/conserve/scripts/detect_duplicates.py` is absent (a marketplace
-install, not a checkout), skip the duplicate scan and say so.
+If it reports that conserve is not installed, skip the duplicate scan and say
+so.
 
 ### Redundancy Patterns
 

@@ -23,7 +23,8 @@ is what the `/gauntlet-curate` command invokes.
 
 ## Steps
 
-1. **Locate the problem bank** at `plugins/gauntlet/data/problems/`.
+1. **Locate the problem bank** at
+   `${CLAUDE_PLUGIN_ROOT}/data/problems/`.
    Read `_manifest.yaml` to load the expected NeetCode counts per
    category.
 
@@ -32,8 +33,9 @@ is what the `/gauntlet-curate` command invokes.
    Run the analysis script:
 
    ```bash
-   cd plugins/gauntlet
-   python scripts/curate_problems.py data/problems/ --output /tmp/problem-bank-report.md
+   uv run --no-project --with pyyaml python \
+     "${CLAUDE_PLUGIN_ROOT}/scripts/curate_problems.py" \
+     --output /tmp/problem-bank-report.md
    ```
 
 3. **Identify gaps**: categories whose actual count falls below
@@ -51,9 +53,9 @@ is what the `/gauntlet-curate` command invokes.
 6. **Validate proposals** by running:
 
    ```bash
-   python -c "
-   import yaml, sys
-   sys.path.insert(0, 'src')
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+     uv run --no-project --with pyyaml python -c "
+   import yaml
    from gauntlet.models import BankProblem
    proposals = yaml.safe_load(open('proposals.yaml'))
    for p in proposals:

@@ -31,11 +31,11 @@ Runs `validate_plugin.py` on each affected plugin to verify:
 - All referenced paths exist on disk
 
 ```bash
-python3 plugins/abstract/scripts/validate_plugin.py plugins/<plugin>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  abstract scripts/validate_plugin.py plugins/<plugin>
 ```
 
-If `plugins/abstract/scripts/validate_plugin.py` is absent (a marketplace
-install, not a checkout), skip this step and say so.
+If it reports that abstract is not installed, skip this step and say so.
 
 ### Phase 1c: Modernization Audit
 
@@ -47,16 +47,18 @@ Checks all hooks for outdated patterns against the Claude Code SDK spec.
    `tome:code-search` to verify patterns against current community practices
 
 ```bash
-# Static check only
+# Static check only, from the root of a night-market checkout
 python3 scripts/check_hook_modernization.py
 
 # JSON output for programmatic use
 python3 scripts/check_hook_modernization.py --json
 ```
 
+No plugin ships this script. Outside a night-market checkout, skip the
+static check and say so.
+
 See `command-modules/update-plugins/modules/phase1c-modernization.md` for
-pattern
-reference and fix instructions.
+pattern reference and fix instructions.
 
 ### Phase 2: Plugin Quality Review
 
@@ -84,16 +86,16 @@ Execute the Python script with the provided arguments:
 
 ```bash
 # Audit all plugins (dry run - show discrepancies only)
-python3 plugins/sanctum/scripts/update_plugin_registrations.py --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/update_plugin_registrations.py" --dry-run
 
 # Audit specific plugin
-python3 plugins/sanctum/scripts/update_plugin_registrations.py parseltongue --dry-run
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/update_plugin_registrations.py" parseltongue --dry-run
 
 # Fix all plugins (update plugin.json files)
-python3 plugins/sanctum/scripts/update_plugin_registrations.py --fix
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/update_plugin_registrations.py" --fix
 
 # Fix specific plugin
-python3 plugins/sanctum/scripts/update_plugin_registrations.py abstract --fix
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/update_plugin_registrations.py" abstract --fix
 ```
 
 ## Command Flags

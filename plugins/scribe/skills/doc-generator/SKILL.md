@@ -201,7 +201,7 @@ the parent's lead. Never delete to hit a tier.
 ### Step 4: Run Slop Detector
 
 ```bash
-uv run --with pyyaml python scripts/slop_score.py --audit <files>
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/slop_score.py" --audit <files>
 ```
 
 ```

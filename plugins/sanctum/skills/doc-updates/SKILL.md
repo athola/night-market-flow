@@ -155,10 +155,12 @@ This detects:
   ensures that", "not uncommon", and a negation-density reading per file
 
 One command locates every finding with a file and a line, the opt-in
-and low-confidence categories included:
+and low-confidence categories included. If it reports that scribe is not
+installed, check the list above by hand and say the scorer did not run:
 
 ```bash
-uv run --with pyyaml python scripts/slop_score.py --audit <edited-files>
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  scribe scripts/slop_score.py --audit <edited-files>
 ```
 
 Edited `.py` files belong in that list. The scorer reads a Python path

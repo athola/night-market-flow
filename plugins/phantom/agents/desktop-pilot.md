@@ -31,7 +31,8 @@ endpoint.
 Check environment before proceeding:
 
 ```bash
-cd plugins/phantom && uv run python -m phantom.cli --check
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli --check
 ```
 
 Required tools: `xdotool`, `scrot` (or `imagemagick`), `xclip`

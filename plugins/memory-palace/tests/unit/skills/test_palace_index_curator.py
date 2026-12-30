@@ -8,6 +8,9 @@ Feature: a corrupted capture is repaired rather than re-diagnosed
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -44,3 +47,20 @@ def test_skill_states_the_symptom_that_sends_you_there() -> None:
     content = SKILL.read_text().lower()
     assert "frontmatter" in content
     assert any(word in content for word in ("unparsable", "cannot be parsed"))
+
+
+def test_the_repair_reads_the_folder_captures_are_written_to(tmp_path: Path) -> None:
+    """An install keeps captures outside the plugin, whose folder is per version."""
+    broken = tmp_path / "data" / "staging" / "x.md"
+    broken.parent.mkdir(parents=True)
+    broken.write_text('---\ntitle: "a "quoted" title"\n---\nbody\n', "utf-8")
+
+    done = subprocess.run(
+        [sys.executable, str(REPAIR_SCRIPT)],
+        env={**os.environ, "CLAUDE_PLUGIN_DATA": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert "x.md" in done.stdout, done.stdout + done.stderr

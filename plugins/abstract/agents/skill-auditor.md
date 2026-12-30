@@ -93,14 +93,12 @@ The auditor delegates to these scripts when available:
 
 ## Error Handling
 
-Scripts must be run from within the `plugins/abstract`
-directory or with correct PYTHONPATH so that
-`src/abstract` is importable. If a script fails:
+Each script finds its own package and runs from any
+directory. If a script fails:
 
 1. Check the exit code and stderr output first.
-2. If you see `ModuleNotFoundError`, run the script
-   from `plugins/abstract/` or set
-   `PYTHONPATH=plugins/abstract/src`.
+2. If you see `ModuleNotFoundError` for `yaml`, use the
+   `uv run --no-project --with pyyaml` form above.
 3. If you see `SyntaxError`, verify Python >= 3.9.
 4. If a script fails, skip it and continue with the
    remaining scripts. Report partial results without
@@ -112,14 +110,14 @@ directory or with correct PYTHONPATH so that
 Every finding must cite a real `file:line` and a verbatim `Anchor`
 copied from that line. Before reporting, write findings to
 `.review/findings.json` and run
-`python plugins/imbue/scripts/citation_verifier.py --findings
-.review/findings.json --repo-root .`; drop or label `UNVERIFIED` any
-finding the verifier fails. See the `imbue:review-core` and
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py"
+imbue scripts/citation_verifier.py --findings .review/findings.json
+--repo-root .`; drop or label `UNVERIFIED` any finding the verifier fails. See
+the `imbue:review-core` and
 `imbue:structured-output` skills.
 
-If `plugins/imbue/scripts/citation_verifier.py` is absent (a marketplace
-install, not a checkout), check each anchor by hand with `rg -n` and say the
-verifier did not run.
+If it reports that imbue is not installed, check each anchor by hand with `rg
+-n` and say the verifier did not run.
 
 Each finding in all output formats must include:
 

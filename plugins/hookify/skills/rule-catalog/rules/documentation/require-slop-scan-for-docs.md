@@ -12,17 +12,13 @@ conditions:
 **Run AI slop detection on documentation changes!**
 
 Before you call documentation work complete, locate every finding in
-each modified markdown file with one command:
-
-```bash
-uv run --with pyyaml python scripts/slop_score.py --audit <files>
-```
+each modified markdown file. `Skill(scribe:slop-detector)` gives the
+command, `slop_score.py --audit <files>`, with the path it runs from.
 
 It reports every category with a file and a line, the opt-in and
 low-confidence ones included, and the per-document negation-density
 reading. Rewrite guidance for each category is in
-`.claude/rules/slop-scan-for-docs.md`. `Skill(scribe:slop-detector)`
-carries the full method.
+the same skill.
 
 **The checklist the audit covers:**
 

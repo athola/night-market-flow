@@ -485,7 +485,7 @@ class TestDocstringsMatchTheGetterRoster:
 
     ``get_ste_patterns`` cited ``sycophantic`` as the example of a
     section with no getter. ``get_sycophantic_patterns`` has existed at
-    line 221 since, with two call sites in ``scripts/slop_score.py``.
+    line 221 since, with two call sites in ``plugins/scribe/scripts/slop_score.py``.
     """
 
     MODULE = Path(__file__).parent.parent / "src" / "scribe" / "pattern_loader.py"

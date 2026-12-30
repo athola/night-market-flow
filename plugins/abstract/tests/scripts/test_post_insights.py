@@ -1,7 +1,12 @@
 """Tests for post_insights_to_discussions posting flow."""
 
+import json
+import os
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
 
@@ -281,3 +286,46 @@ def test_a_session_stopping_during_another_post_does_not_post_again(tmp_path):
         post_findings([finding], registry=InsightRegistry(state_path=path))
 
     assert len(calls) == 1
+
+
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts/post_insights_to_discussions.py"
+FINDING = {
+    "type": "PR Finding",
+    "severity": "high",
+    "skill": "",
+    "summary": "it's $(unquoted)",
+    "evidence": "e",
+    "recommendation": "r",
+    "source": "pr-review",
+}
+
+
+def _run_script(stdin: str, tmp_path: Path) -> subprocess.CompletedProcess[str]:
+    env = {k: v for k, v in os.environ.items() if k != "ABSTRACT_GITHUB_POSTING"}
+    return subprocess.run(
+        [sys.executable, "-S", str(SCRIPT)],
+        input=stdin,
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_the_script_reads_findings_and_posts_nothing_unasked(tmp_path: Path) -> None:
+    done = _run_script(json.dumps([FINDING]), tmp_path)
+
+    assert done.returncode == 0, done.stderr
+    assert done.stdout == "[high] it's $(unquoted)\n"
+    assert "ABSTRACT_GITHUB_POSTING=1" in done.stderr
+
+
+@pytest.mark.parametrize("stdin", ["", "{}", '[{"type": "x"}]', '["x"]'])
+def test_the_script_rejects_input_that_is_not_findings(
+    stdin: str, tmp_path: Path
+) -> None:
+    done = _run_script(stdin, tmp_path)
+
+    assert done.returncode == 2
+    assert "JSON array of findings" in done.stderr

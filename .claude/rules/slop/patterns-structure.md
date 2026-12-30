@@ -1,7 +1,7 @@
 ---
 paths:
   - "plugins/scribe/**"
-  - "scripts/slop_score.py"
+  - "plugins/scribe/scripts/slop_score.py"
   - ".slop-config.yaml"
   - "plugins/hookify/**"
   - "plugins/imbue/hooks/**"

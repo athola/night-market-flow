@@ -335,4 +335,4 @@ class TestModularSkillsDocumentationQuality:
         # Assert - Quick Start has actual commands
         assert "## Quick Start" in modular_skills_content
         # Contains actual executable commands
-        assert "python scripts/" in modular_skills_content
+        assert 'python "${CLAUDE_PLUGIN_ROOT}/scripts/' in modular_skills_content

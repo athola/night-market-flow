@@ -102,9 +102,7 @@ class TestReviewWorkflowIntegration:
             "**Review Report**: Summary, Findings, Recommendations, Evidence." in output
         )
         assert "**Anchor is mandatory and grounds the finding.**" in output
-        assert (
-            "`plugins/imbue/scripts/citation_verifier.py` over the findings" in output
-        )
+        assert "`citation_verifier.py` over the findings" in output
         _m, core = _skill("review-core")
         assert (
             "Use the grounded-finding schema from `Skill(imbue:structured-output)`"

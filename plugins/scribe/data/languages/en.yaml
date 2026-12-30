@@ -321,7 +321,7 @@ tier5:
     #
     # So it ships like negative_definition: off by default, low
     # confidence, surfaced for a human and never scored toward the merge
-    # gate in scripts/slop_score.py. Enable it for a documentation audit
+    # gate in plugins/scribe/scripts/slop_score.py. Enable it for a documentation audit
     # where defining things by contrast is the suspected habit.
     #
     # Scoped to the verb-phrase scaffold, where the connective joins two

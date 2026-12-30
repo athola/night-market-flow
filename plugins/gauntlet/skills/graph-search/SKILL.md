@@ -18,7 +18,7 @@ Search `.gauntlet/graph.db` for code entities by name.
 
 2. **Run the query script**:
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/graph_query.py \
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/graph_query.py" \
        --action search --query "<term>" --limit 20
    ```
 

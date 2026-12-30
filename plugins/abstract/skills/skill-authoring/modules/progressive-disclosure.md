@@ -437,7 +437,7 @@ authentication 300 lines, validation 250, error handling 200, examples
 wc -l SKILL.md modules/*.md
 
 # Validate structure
-python scripts/skill_validator.py --path SKILL.md
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path SKILL.md
 ```
 
 ## Summary

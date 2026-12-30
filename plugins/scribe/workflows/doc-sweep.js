@@ -88,7 +88,7 @@ const LAYERS = [
     key: 'sentence',
     agentType: 'scribe:prose-reviewer',
     brief:
-      'Find sentence-level slop: contrastive negation, participial tail-loading, hedging seesaws, significance clusters, em-dash density, and British spellings. Offer the rewrite, not just the flag. A .py document is its comments and docstrings. `scripts/slop_score.py --audit <file>` reads it that way and reports the real line numbers. Leave notation alone. An arrow in a mapping table, a plus in a formula, and a character quoted because the code matches it are code, not prose.',
+      'Find sentence-level slop: contrastive negation, participial tail-loading, hedging seesaws, significance clusters, em-dash density, and British spellings. Offer the rewrite, not just the flag. A .py document is its comments and docstrings. `plugins/scribe/scripts/slop_score.py --audit <file>` reads it that way and reports the real line numbers. Leave notation alone. An arrow in a mapping table, a plus in a formula, and a character quoted because the code matches it are code, not prose.',
   },
   {
     key: 'evidence',

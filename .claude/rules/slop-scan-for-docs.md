@@ -81,7 +81,7 @@ After Layers 0 and 1 pass, you MUST run
 **One command locates every finding below:**
 
 ```bash
-uv run --with pyyaml python scripts/slop_score.py --audit <files>
+uv run --with pyyaml python plugins/scribe/scripts/slop_score.py --audit <files>
 ```
 
 `--audit` reports every category with a file and a line and exits 0.

@@ -72,7 +72,7 @@ Skill(attune:project-init-playbook)
 #    - License type
 
 # 3. Run initialization script
-python3 plugins/attune/scripts/attune_init.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_init.py" \
   --lang python \
   --name "my-awesome-project" \
   --author "Your Name" \

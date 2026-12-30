@@ -71,7 +71,7 @@ The agent produces:
 Every finding must cite a real `file:line` and a verbatim `Anchor`
 copied from that line. Before reporting, write findings to
 `.review/findings.json` and run
-`python plugins/imbue/scripts/citation_verifier.py --findings
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/citation_verifier.py" --findings
 .review/findings.json --repo-root .`; drop or label `UNVERIFIED` any
 finding the verifier fails. See the `imbue:review-core` and
 `imbue:structured-output` skills.

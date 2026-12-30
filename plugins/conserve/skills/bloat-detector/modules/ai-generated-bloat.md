@@ -24,10 +24,10 @@ AI coding has created qualitatively different bloat than traditional development
 
 ```bash
 # Detect similar code blocks (built-in, no external deps)
-python3 plugins/conserve/scripts/detect_duplicates.py . --min-lines 5
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/detect_duplicates.py" . --min-lines 5
 
 # JSON output for CI integration
-python3 plugins/conserve/scripts/detect_duplicates.py . --format json --threshold 15
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/detect_duplicates.py" . --format json --threshold 15
 
 # Heuristic: functions with near-identical signatures
 grep -rn "^def " --include="*.py" . | cut -d: -f2 | sort | uniq -c | sort -rn | head -10

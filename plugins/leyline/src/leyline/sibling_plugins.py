@@ -1,10 +1,17 @@
-"""Locate a sibling night-market plugin from any file inside a plugin.
+r"""Locate a sibling night-market plugin from any file inside a plugin.
 
 Two layouts hold the plugins side by side. The repository checkout keeps
 them in ``plugins/<name>/``. Claude Code installs them as
 ``cache/<marketplace>/<name>/<version>/``. A fixed ``parents[2] / name``
 only matches the first, so code that reached another plugin that way
 found nothing in a real install and switched its feature off.
+
+Run as a script, it starts another plugin's script by name:
+
+    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+      imbue scripts/citation_verifier.py --findings findings.json
+
+It exits with that script's status, or 3 when there is nothing to run.
 
 Standard library only and Python 3.9 compatible: hooks and scripts run
 under the operator's bare ``python3``, and plugins that cannot import
@@ -13,7 +20,9 @@ leyline receive this module as a vendored copy (``scripts/sync_vendored.py``).
 
 from __future__ import annotations
 
+import argparse
 import re
+import subprocess  # nosec B404 - argument lists only
 import sys
 from pathlib import Path
 
@@ -98,3 +107,32 @@ def add_sibling_src_to_path(anchor_file: str | Path, plugin_name: str) -> Path:
     src = sibling / "src"
     sys.path.insert(0, str(src))
     return src
+
+
+NOTHING_TO_RUN = 3
+
+
+def main(argv: list[str]) -> int:
+    """Run ``<plugin> <script> [args...]`` and return the script's exit status."""
+    parser = argparse.ArgumentParser(description="Run a sibling plugin's script.")
+    parser.add_argument("plugin")
+    parser.add_argument("script", help="path inside the plugin, scripts/x.py")
+    parser.add_argument("args", nargs=argparse.REMAINDER)
+    given = parser.parse_args(argv)
+    name, relative = given.plugin, given.script
+    plugin = sibling_plugin_dir(__file__, name)
+    if plugin is None:
+        print(f"{name} is not installed", file=sys.stderr)
+        return NOTHING_TO_RUN
+    script = (plugin / relative).resolve()
+    if plugin.resolve() not in script.parents or not script.is_file():
+        print(f"{name} has no {relative}", file=sys.stderr)
+        return NOTHING_TO_RUN
+    done = subprocess.run(  # nosec B603 - argv list, no shell
+        [sys.executable, str(script), *given.args], check=False
+    )
+    return done.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

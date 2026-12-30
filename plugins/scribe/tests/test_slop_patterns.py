@@ -18,7 +18,7 @@ import pytest
 # fixtures, so they fail if the YAML tier5 section is removed
 # (de-tautologized per Discussion #542).
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
 import time
 
@@ -88,7 +88,7 @@ class TestTier1VocabularyPatterns:
     """Feature: Detect highest-confidence AI slop words.
 
     The subject is the shipped tier1 word list, reached through the gate
-    scorer in ``scripts/slop_score.py``.
+    scorer in ``plugins/scribe/scripts/slop_score.py``.
     """
 
     @pytest.mark.unit
@@ -709,7 +709,7 @@ class TestTier5ThreeFragmentBurst:
 class TestEmDashReachesTheScorer:
     """Feature: Em dashes are scored by the gate and reported by the audit.
 
-    The em dash is not a tier5 YAML category: `scripts/slop_score.py`
+    The em dash is not a tier5 YAML category: `plugins/scribe/scripts/slop_score.py`
     adds it as a rule of its own, so the scorer is the subject here.
     """
 

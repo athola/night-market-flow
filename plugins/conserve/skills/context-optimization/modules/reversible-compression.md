@@ -47,7 +47,7 @@ is the file it read, which can be read again after a reset. Fetch an
 archived original later with:
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/context_retrieve.py ccr-<hash> \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/context_retrieve.py" ccr-<hash> \
   [--grep PATTERN] [--head N] [--tail N] [--lines A:B]
 ```
 
@@ -104,7 +104,7 @@ and output, in base-input units, and ranks tool results by what
 re-reading them cost:
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session_cost.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_cost.py" \
   ~/.claude/projects/<project-slug>/<session-id>.jsonl [--top N] [--json]
 ```
 
@@ -133,9 +133,9 @@ this module with them. Two things differ, both checked with a
   `session_cost.py` reads two shapes of it:
 
   ```bash
-  cusage --json | python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session_cost.py -
+  cusage --json | python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_cost.py" -
   cursor-agent -p --output-format json "..." >> runs.jsonl
-  python3 ${CLAUDE_PLUGIN_ROOT}/scripts/session_cost.py runs.jsonl
+  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/session_cost.py" runs.jsonl
   ```
 
   `cusage` reads Cursor's dashboard usage API with your login. A

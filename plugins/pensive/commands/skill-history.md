@@ -40,6 +40,8 @@ measurements and reports stability.
 ## Examples
 
 ```bash
+cd "${CLAUDE_PLUGIN_ROOT}"
+
 # Recent failures, with the session they came from
 python3 -m scripts.skill_history --failures-only --last 24h --context
 

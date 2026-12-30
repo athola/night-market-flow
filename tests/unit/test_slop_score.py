@@ -25,9 +25,9 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = REPO_ROOT / "scripts" / "slop_score.py"
+SCRIPT = REPO_ROOT / "plugins" / "scribe" / "scripts" / "slop_score.py"
 
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(SCRIPT.parent))
 sys.path.insert(0, str(REPO_ROOT / "plugins" / "scribe" / "src"))
 
 import slop_score  # noqa: E402 - scripts/ must join sys.path above before this resolves

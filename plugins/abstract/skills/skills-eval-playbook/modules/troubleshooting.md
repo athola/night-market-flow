@@ -53,7 +53,7 @@ find ~/.claude/skills -name "SKILL.md" | wc -l
 grep -A 5 "^description:" ~/.claude/skills/*/SKILL.md
 
 # Estimate tokens per skill (run from plugins/abstract)
-python3 scripts/token_usage_tracker.py ~/.claude/skills
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/token_usage_tracker.py" ~/.claude/skills
 ```
 
 4. **Consolidate Related Skills**:
@@ -83,13 +83,13 @@ python3 scripts/token_usage_tracker.py ~/.claude/skills
 Run them with `python3` from `plugins/abstract`:
 ```bash
 ls scripts/*.py
-python3 scripts/skills_auditor.py --help
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" --help
 ```
 
 **Issue**: Python dependencies missing. `uv run` uses the plugin's own
 environment:
 ```bash
-uv run python scripts/skills_auditor.py skills/
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
 ```
 
 ### Skill Discovery Issues
@@ -99,7 +99,7 @@ uv run python scripts/skills_auditor.py skills/
 # Solution: point the auditor at the directory that holds the skills
 # (Claude Code's user skills directory shown)
 ls ~/.claude/skills/
-python3 scripts/skills_auditor.py ~/.claude/skills
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" ~/.claude/skills
 ```
 
 **Issue**: Skills not loading properly
@@ -113,8 +113,8 @@ python3 scripts/skills_auditor.py ~/.claude/skills
 **Issue**: Slow evaluation performance
 ```bash
 # Solution: analyze one skill file instead of a whole tree
-python3 scripts/token_estimator.py --file skills/skills-eval-playbook/SKILL.md
-python3 scripts/skill_analyzer.py --file skills/skills-eval-playbook/SKILL.md
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file skills/skills-eval-playbook/SKILL.md
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file skills/skills-eval-playbook/SKILL.md
 ```
 
 **Issue**: High memory usage during analysis
@@ -128,8 +128,8 @@ python3 scripts/skill_analyzer.py --file skills/skills-eval-playbook/SKILL.md
 **Issue**: Consistent compliance failures
 ```bash
 # Solution: list the findings, then plan fixes for one skill
-python3 scripts/compliance_checker.py skills/
-python3 scripts/improvement_suggester.py skills/skills-eval-playbook
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
 ```
 
 **Issue**: Quality scores not improving
@@ -145,7 +145,7 @@ python3 scripts/improvement_suggester.py skills/skills-eval-playbook
 `skill_analyzer.py` and `token_estimator.py` accept `--verbose` (or
 `-v`, repeatable). The other scripts have no debug flag.
 ```bash
-python3 scripts/skill_analyzer.py --file skills/skills-eval-playbook/SKILL.md -v
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file skills/skills-eval-playbook/SKILL.md -v
 ```
 
 ### Performance Analysis
@@ -153,7 +153,7 @@ python3 scripts/skill_analyzer.py --file skills/skills-eval-playbook/SKILL.md -v
 `tool_performance_analyzer.py` runs each executable it finds with
 `--help`. Point it only at code you trust.
 ```bash
-python3 scripts/tool_performance_analyzer.py skills/skills-eval-playbook
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/tool_performance_analyzer.py" skills/skills-eval-playbook
 ```
 
 ## Error Recovery Strategies
@@ -184,8 +184,8 @@ python3 scripts/tool_performance_analyzer.py skills/skills-eval-playbook
 ### Help Output
 Every script prints its flags with `--help`:
 ```bash
-python3 scripts/skills_auditor.py --help
-python3 scripts/compliance_checker.py --help
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" --help
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" --help
 ```
 
 ### Support Channels

@@ -5,22 +5,28 @@
 Commands run from `plugins/abstract`.
 
 ### Phase 1: Discovery and Assessment
-1. **Inventory and scan**: Run `python3 scripts/skills_auditor.py skills/`
-   to list and score every skill under the directory
+1. **Inventory and scan**: Run `uv run --no-project --with pyyaml python
+   "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/` to list and
+   score every skill under the directory
 2. **Identify patterns**: Look for common issues and improvement opportunities
 3. **Set baselines**: Establish quality metrics and improvement targets
 
 ### Phase 2: Detailed Analysis
 1. **Deep analysis**: Run
-   `python3 scripts/skill_analyzer.py --file <skill>/SKILL.md --verbose`
+   `uv run --no-project --with pyyaml python
+   "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file <skill>/SKILL.md
+   --verbose`
 2. **Token evaluation**: Run
-   `python3 scripts/token_estimator.py --file <skill>/SKILL.md`
-3. **Compliance checking**: Run `python3 scripts/compliance_checker.py skills/`
+   `uv run --no-project --with pyyaml python
+   "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file <skill>/SKILL.md`
+3. **Compliance checking**: Run `uv run --no-project --with pyyaml python
+   "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/`
 4. **Gap analysis**: Compare against best practices and standards
 
 ### Phase 3: Improvement Planning
 1. **Generate recommendations**: Run
-   `python3 scripts/improvement_suggester.py <skill>/SKILL.md`
+   `uv run --no-project --with pyyaml python
+   "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" <skill>/SKILL.md`
 2. **Prioritize improvements**: Focus on critical and high-priority items first
 3. **Create action plans**: Break improvements into manageable tasks
 4. **Schedule implementation**: Plan improvement work in logical phases

@@ -24,24 +24,26 @@ AI-assisted coding produces qualitatively different duplication:
 ### 1. Exact Block Duplication
 
 ```bash
-# Use conserve's detect_duplicates.py if available
-python3 plugins/conserve/scripts/detect_duplicates.py . --min-lines 5 2>/dev/null || \
-  echo "FALLBACK: Manual duplication scan"
+# conserve's exact-block scan
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  conserve scripts/detect_duplicates.py . --min-lines 5
+```
 
-# Fallback: hash-based detection (no external deps)
+If it reports that conserve is not installed, say so and compare blocks by
+hash, which needs nothing installed:
+
+```bash
 find . -name "*.py" -not -path "*/.venv/*" -not -path "*/node_modules/*" | while read f; do
   awk 'NR%5==1{hash=""; start=NR} {hash=hash $0} NR%5==0{print hash, FILENAME, start}' "$f"
 done | sort | uniq -d -w 100
 ```
 
-If `plugins/conserve/scripts/detect_duplicates.py` is absent (a marketplace
-install, not a checkout), skip the duplicate scan and say so.
-
 ### 2. Similar Function Signatures
 
 ```bash
 # Python: one name, different bodies, several files (conserve census)
-python3 plugins/conserve/scripts/detect_duplicates.py . --format json | \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  conserve scripts/detect_duplicates.py . --format json | \
   python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['competing_implementations'], indent=1))"
 
 # TypeScript/JavaScript: Similar function declarations
@@ -53,8 +55,8 @@ grep -rn "^pub fn \|^fn " --include="*.rs" . | \
   sed 's/(.*//' | sort -t: -k2 | uniq -f1 -d
 ```
 
-If `plugins/conserve/scripts/detect_duplicates.py` is absent (a marketplace
-install, not a checkout), skip the duplicate scan and say so.
+If it reports that conserve is not installed, skip the duplicate scan and say
+so.
 
 ### 3. Structural Similarity
 

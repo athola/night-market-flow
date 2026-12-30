@@ -155,18 +155,24 @@ seven models, arXiv 2604.13006) and can prime the form it names
 (arXiv 2601.08070).
 
 After generation:
-1. Audit the draft with `Skill(scribe:slop-detector)` (in this
-   repository, `scripts/slop_score.py --audit`), and match it against
-   the profile's `banned-phrases.md` when it has one
+1. Audit the draft with `Skill(scribe:slop-detector)`, whose
+   `slop_score.py --audit` command lists each finding, and match it
+   against the profile's `banned-phrases.md` when it has one
 2. Copy the draft, then rewrite each flagged span and leave the rest
    as drafted, except a span the profile's `preserve.md` names, which
    stays. An em dash's sentence is rewritten, not given parentheses or
    a double hyphen in its place
-3. Run `python -m scribe.preservation` on the copy and the revised
-   draft (from the scribe plugin, with `PYTHONPATH=src`). A number,
-   code span, link or source it reports missing goes back in
-4. Run `python -m scribe.voice_drift` on the same pair. It reports
-   contractions, first-person pronouns, function words and sentence
+3. Compare the copy with the revised draft:
+
+   ```bash
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m scribe.preservation <copy> <revised>
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m scribe.voice_drift <copy> <revised>
+   ```
+
+   For `scribe.preservation`, a number, code span, link or source it reports
+   missing goes back in
+4. Read what `scribe.voice_drift` printed. It reports contractions,
+   first-person pronouns, function words and sentence
    length that moved, and always exits 0. A flag means a person
    compares the two versions. Do not rewrite again on it, because a
    second pass pulls the same way. Its cutoffs are uncalibrated

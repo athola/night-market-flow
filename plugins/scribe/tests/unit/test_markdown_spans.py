@@ -26,8 +26,8 @@ from scribe import markdown_spans, negation, spelling, ste  # noqa: E402 - path 
 
 
 def _load_slop_score():
-    """Import scripts/slop_score.py, which is a script rather than a package."""
-    module_path = _REPO_ROOT / "scripts" / "slop_score.py"
+    """Import plugins/scribe/scripts/slop_score.py, which is a script rather than a package."""
+    module_path = _REPO_ROOT / "plugins" / "scribe" / "scripts" / "slop_score.py"
     spec = importlib.util.spec_from_file_location("slop_score", module_path)
     module = importlib.util.module_from_spec(spec)
     sys.modules["slop_score"] = module
@@ -127,7 +127,7 @@ class TestTheFourSitesShareOnePattern:
             _REPO_ROOT / "plugins" / "scribe" / "src" / "scribe" / "spelling.py",
             _REPO_ROOT / "plugins" / "scribe" / "src" / "scribe" / "negation.py",
             _REPO_ROOT / "plugins" / "scribe" / "src" / "scribe" / "ste.py",
-            _REPO_ROOT / "scripts" / "slop_score.py",
+            _REPO_ROOT / "plugins" / "scribe" / "scripts" / "slop_score.py",
         ],
         ids=lambda p: p.name,
     )
@@ -250,7 +250,7 @@ class TestFenceAndUrlPatternsAreShared:
             _REPO_ROOT / "plugins" / "scribe" / "src" / "scribe" / "spelling.py",
             _REPO_ROOT / "plugins" / "scribe" / "src" / "scribe" / "negation.py",
             _REPO_ROOT / "plugins" / "scribe" / "src" / "scribe" / "ste.py",
-            _REPO_ROOT / "scripts" / "slop_score.py",
+            _REPO_ROOT / "plugins" / "scribe" / "scripts" / "slop_score.py",
         ],
         ids=lambda p: p.name,
     )

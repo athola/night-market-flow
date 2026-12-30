@@ -133,7 +133,9 @@ rm -f "$REGISTERED_SKILLS" "$DOCUMENTED_SKILLS" "$REGISTERED_COMMANDS" "$DOCUMEN
 
 ### Step 4.75: Sync Capabilities Documentation (`capabilities-synced`)
 
-After `plugins-synced` (Step 4.5), run capabilities sync:
+After `plugins-synced` (Step 4.5), run capabilities sync. The script
+belongs to the night-market checkout and no plugin ships it, so in any
+other repository skip this step and say so:
 
 ```bash
 # Quick check for capabilities drift
@@ -181,6 +183,8 @@ Compares skills/commands/agents registered in
 present in `plugin.json` but missing from the doc, and vice versa.
 
 ### CLI Usage
+
+In a night-market checkout:
 
 ```bash
 # Run the sync check (read-only)

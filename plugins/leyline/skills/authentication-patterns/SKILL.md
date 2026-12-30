@@ -136,7 +136,7 @@ For workflows requiring interactive authentication with token caching and sessio
 
 ```bash
 # Source the interactive auth script
-source plugins/leyline/scripts/interactive_auth.sh
+source "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh"
 
 # Ensure authentication before proceeding
 ensure_auth github || exit 1

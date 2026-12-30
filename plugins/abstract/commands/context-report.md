@@ -149,7 +149,7 @@ Complements other commands:
 
 ```bash
 # Directory report mode
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/context_optimizer.py report "${1:-.}"
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/context_optimizer.py" report "${1:-.}"
 # Token estimation mode (--estimate flag)
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py --file "${1:-.}"
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file "${1:-.}"
 ```

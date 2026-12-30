@@ -204,14 +204,14 @@ matches the diff. Then check these:
    `Skill(imbue:review-core)` Step 5:
 
    ```bash
-   python plugins/imbue/scripts/citation_verifier.py \
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+     imbue scripts/citation_verifier.py \
      --findings "${TMPDIR:-/tmp}/red-team-review/findings.json" \
      --repo-root HEAD_DIR
    ```
 
    `HEAD_DIR` is the head worktree from step 1, or `.` for the working
-   tree. On an install that is not a checkout, use the same script in
-   the installed imbue plugin directory. If it is absent, check each anchor
+   tree. If it reports that imbue is not installed, check each anchor
    with `rg -n` and say the verifier did not run.
 
 5. Drop each finding the verifier rejects, or label it `UNVERIFIED`.

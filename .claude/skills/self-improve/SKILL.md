@@ -30,7 +30,7 @@ Run it as `/self-improve`, with the same arguments as
 |--------|-----------|-------------------|
 | Hook | The plugin that owns the behavior, `plugins/<p>/hooks/` | `Skill(abstract:hook-authoring)`; Python 3.9 syntax (`tests/test_python39_compat_workflow.py`) |
 | Rule | `.claude/rules/` | `bounded-autonomy.md`: an invariant cites the incident behind it, which the digest's evidence line supplies |
-| Skill delta | The skill's own file | `skill-exit-criteria.md`; `scripts/slop_score.py --audit` on the changed markdown |
+| Skill delta | The skill's own file | `skill-exit-criteria.md`; `plugins/scribe/scripts/slop_score.py --audit` on the changed markdown |
 | Workflow | `plugins/<p>/workflows/` | `tests/test_shipped_workflows.py`, including a dead-agent case |
 | Lesson or tradeoff | `docs/lessons-learned.md`, `docs/tradeoffs.md` | `plugins/leyline/scripts/journal_append.py`, draft shown first |
 | Design decision with lasting reach | `docs/adr/` | Numbered after the highest existing ADR |

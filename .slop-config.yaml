@@ -1,7 +1,7 @@
 # Slop-detector configuration for this repository.
 #
 # Schema: Skill(scribe:slop-detector) module config-file.md.
-# scripts/slop_score.py, which backs the CI gate, the PR ratchet and the
+# plugins/scribe/scripts/slop_score.py, which backs the CI gate, the PR ratchet and the
 # pre-commit ratchet, reads `allowlist` and `exclude_patterns`. Setting
 # another documented field here has no effect and raises no error, so
 # check the scorer before relying on one.

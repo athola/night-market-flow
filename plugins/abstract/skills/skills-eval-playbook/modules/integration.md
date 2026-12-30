@@ -11,9 +11,9 @@
 
 ```bash
 # Combined workflow, run from plugins/abstract
-python3 scripts/skill_analyzer.py --file skills/skills-eval-playbook/SKILL.md
-python3 scripts/compliance_checker.py skills/
-python3 scripts/improvement_suggester.py skills/skills-eval-playbook
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file skills/skills-eval-playbook/SKILL.md
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
 ```
 
 ### subagent-testing
@@ -34,8 +34,8 @@ python3 scripts/improvement_suggester.py skills/skills-eval-playbook
 uv run abstract-skills check skills/
 
 # Post-development analysis
-python3 scripts/skills_auditor.py skills/
-python3 scripts/improvement_suggester.py skills/skills-eval-playbook
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
 ```
 
 `scripts/compliance_checker.py` reports the same findings but exits 0
@@ -43,13 +43,13 @@ whatever it finds. It cannot gate a commit.
 
 ### Continuous Integration
 ```yaml
-# GitHub Actions steps
+# GitHub Actions steps, for a job in a night-market checkout
 - name: Compliance check
   working-directory: plugins/abstract
   run: uv run abstract-skills check skills/
 - name: Quality assessment
   working-directory: plugins/abstract
-  run: python3 scripts/skills_auditor.py skills/ --format json
+  run: uv run python scripts/skills_auditor.py skills/ --format json
 ```
 
 ### Monitoring and Alerting

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 
@@ -132,6 +133,26 @@ class ProjectDetector:
         }
 
         required_files = language_configs.get(language, [])
-        existing = self.check_existing_files()
+        return [f for f in required_files if not (self.project_path / f).exists()]
 
-        return [f for f in required_files if not existing.get(f, False)]
+
+def main() -> None:
+    """Print a project's language and which configuration files it has."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("project", nargs="?", type=Path, default=Path())
+    project = parser.parse_args().project.resolve()
+    if not project.is_dir():
+        parser.error(f"not a directory: {project}")
+
+    detector = ProjectDetector(project)
+    language = detector.detect_language()
+    print(f"Project: {project.name} ({language or 'language not detected'})")
+    for name, exists in detector.check_existing_files().items():
+        if exists:
+            print(f"present: {name}")
+    for name in detector.get_missing_configurations(language) if language else []:
+        print(f"missing: {name}")
+
+
+if __name__ == "__main__":
+    main()

@@ -65,15 +65,16 @@ Display (X11 / Xvfb / WSLg)
 ### Check environment
 
 ```bash
-cd plugins/phantom
-uv run python -m phantom.cli --check
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli --check
 ```
 
 ### Run a task
 
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
-uv run python -m phantom.cli "Open Firefox and search for cats"
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli "Open Firefox and search for cats"
 ```
 
 On another model, name the provider, endpoint and model. The key
@@ -82,7 +83,8 @@ comes from `PHANTOM_API_KEY`, and a local server may need none.
 the endpoint when `--base-url` is left out:
 
 ```bash
-uv run python -m phantom.cli --provider openai-compatible \
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli --provider openai-compatible \
   --base-url http://localhost:11434/v1 --model qwen3-vl \
   "Open Firefox and search for cats"
 ```
@@ -235,7 +237,7 @@ export DISPLAY=:1
 
 ## Exit Criteria
 
-- [ ] `uv run python -m phantom.cli --check` exits 0 before any
+- [ ] The `phantom.cli --check` command exits 0 before any
   task is launched; if it fails, required OS tools (xdotool,
   scrot, xclip) are installed or Xvfb is started before
   proceeding

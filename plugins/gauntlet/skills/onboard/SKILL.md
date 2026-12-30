@@ -34,7 +34,7 @@ Walk a new developer through the codebase in structured stages.
    `holding_entries` list, meaning two passes at least 12 hours apart
 
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/progress_tracker.py .gauntlet \
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/progress_tracker.py" .gauntlet \
      --developer "$(git config user.email)" --format json
    ```
 

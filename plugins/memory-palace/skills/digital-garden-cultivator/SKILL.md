@@ -38,7 +38,8 @@ A digital garden approach to knowledge management that:
 
 ### Calculate Garden Metrics
 ```bash
-python -m memory_palace.garden_metrics path/to/garden.json --format brief
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
+  python3 -m memory_palace.garden_metrics path/to/garden.json --format brief
 ```
 
 ### Output Formats
@@ -132,8 +133,8 @@ Check hook output and fix reported issues before committing again
 
 ## Exit Criteria
 
-- [ ] `python -m memory_palace.garden_metrics` runs without error on the target
-      `garden.json` and outputs link density, bidirectional coverage,
+- [ ] The `memory_palace.garden_metrics` command runs without error on
+      the target `garden.json` and outputs link density, bidirectional coverage,
       freshness, and maturity ratio
 - [ ] Stale notes (inactive for more than 7 days) are identified and
       surfaced for the user's review

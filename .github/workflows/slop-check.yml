@@ -8,7 +8,7 @@ on:
       # The scorer, its config and its pattern source are the gate. A
       # commit touching only these used to skip the workflow entirely, so
       # a scorer regression could land without the corpus being re-scored.
-      - 'scripts/slop_score.py'
+      - 'plugins/scribe/scripts/slop_score.py'
       - '.slop-config.yaml'
       - 'plugins/scribe/data/languages/*.yaml'
       - 'plugins/scribe/src/scribe/**'
@@ -41,7 +41,7 @@ jobs:
       # source the slop-detector skill loads at runtime, so the gate was
       # enforcing a snapshot of it: every Tier 5 category added since was
       # invisible here, and a regex category cannot be written as a word
-      # alternation at all. scripts/slop_score.py reads the YAML, so a
+      # alternation at all. plugins/scribe/scripts/slop_score.py reads the YAML, so a
       # category added there reaches CI with no edit to this file.
       # Positive control. A pattern table that loads but parses to
       # nothing scores every document 0.0, and the scan below would then
@@ -49,7 +49,7 @@ jobs:
       # slop on a file written to fail it before the clean scan counts.
       - name: Prove the scorer still flags planted slop
         run: |
-          if uv run --with pyyaml python scripts/slop_score.py \
+          if uv run --with pyyaml python plugins/scribe/scripts/slop_score.py \
               --threshold 3.0 --no-exclude tests/fixtures/slop/planted.md; then
             echo "planted slop scored clean: the scorer is blind" >&2
             exit 1
@@ -59,7 +59,7 @@ jobs:
         id: scan
         run: |
           set -o pipefail
-          uv run --with pyyaml python scripts/slop_score.py \
+          uv run --with pyyaml python plugins/scribe/scripts/slop_score.py \
             --threshold 3.0 docs book/src | tee scan.txt
 
       # plugins/ is gated by count rather than per file, a ceiling that
@@ -72,7 +72,7 @@ jobs:
         if: always() && steps.scan.outcome != 'skipped'
         run: |
           set -o pipefail
-          uv run --with pyyaml python scripts/slop_score.py \
+          uv run --with pyyaml python plugins/scribe/scripts/slop_score.py \
             --threshold 3.0 --top 0 --max-over 0 plugins | tee -a scan.txt
 
       # The gate above scores two directories whole. Markdown anywhere
@@ -95,7 +95,7 @@ jobs:
             printf 'no markdown changed\n' | tee -a scan.txt
             exit 0
           fi
-          uv run --with pyyaml python scripts/slop_score.py \
+          uv run --with pyyaml python plugins/scribe/scripts/slop_score.py \
             --threshold 3.0 --ratchet "${merge_base}" ${changed} | tee -a scan.txt
 
       - name: Publish scan summary

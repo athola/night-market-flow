@@ -80,7 +80,8 @@ human reasoning.
 
 Run the helper from leyline:
 
-    python3 ${LEYLINE}/scripts/journal_append.py <tradeoffs|lessons> \
+    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/journal_append.py"
+    <tradeoffs|lessons> \
       --project-root <repo-root> \
       --title "<short title>" \
       [--phase <phase>] [--status <status>] \
@@ -130,7 +131,7 @@ Each workflow adds one block at its natural endpoint:
 
 ## Compliance Test
 
-    python3 ${LEYLINE}/scripts/journal_append.py tradeoffs \
+    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/journal_append.py" tradeoffs \
       --title "Compliance check" --field context="verify" --dry-run
 
 Must print a rendered entry containing `## TR-001:` and write nothing.

@@ -46,11 +46,8 @@ The CLI inventories async functions per file, with their parameters
 and `await` count:
 
 ```bash
-uv run --project plugins/parseltongue parseltongue analyze-async <path>
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m parseltongue.cli analyze-async <path>
 ```
-
-`plugins/parseltongue` is the plugin's place in a checkout. In an
-install that is not a checkout, pass the installed plugin directory.
 
 The checks are in `parseltongue.analysis.async_analysis`. Each takes
 source text and returns a dict:
@@ -66,7 +63,7 @@ source text and returns a dict:
 | `suggest_improvements` | the findings above as before/after rewrites |
 
 ```bash
-uv run --project plugins/parseltongue python -c "
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -c "
 import asyncio, json, sys
 from parseltongue.analysis.async_analysis import suggest_improvements
 print(json.dumps(asyncio.run(suggest_improvements(open(sys.argv[1]).read())), indent=2))

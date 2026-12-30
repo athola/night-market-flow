@@ -52,7 +52,7 @@ test-coverage: ## Run tests with coverage measurement
 # ---------- Linting ----------
 lint: ## Ratchet plugin docs against the repo slop scorer (fails on regression)
 	@echo "Scoring plugin documentation for slop..."
-	@cd ../.. && $(UV_RUN) --with pyyaml python scripts/slop_score.py --threshold 3.0 --ratchet HEAD plugins/scribe/skills plugins/scribe/commands plugins/scribe/README.md
+	@cd ../.. && $(UV_RUN) --with pyyaml python plugins/scribe/scripts/slop_score.py --threshold 3.0 --ratchet HEAD plugins/scribe/skills plugins/scribe/commands plugins/scribe/README.md
 
 # ---------- Quality ----------
 typecheck type-check: ## Type-check src/scribe with mypy
@@ -121,7 +121,7 @@ demo-doc-polish: ## Run the slop audit /doc-polish starts from, on this README (
 	@echo "Command: /doc-polish"
 	@echo "Auditing plugins/scribe/README.md with the repo slop scorer..."
 	@echo ""
-	@cd ../.. && $(UV_RUN) --with pyyaml python scripts/slop_score.py --audit plugins/scribe/README.md
+	@cd ../.. && $(UV_RUN) --with pyyaml python plugins/scribe/scripts/slop_score.py --audit plugins/scribe/README.md
 	@echo ""
 	@echo "Use /scribe:doc-polish to rewrite what the audit found."
 

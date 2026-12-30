@@ -306,7 +306,7 @@ def test_slop_gate_still_flags_a_planted_document() -> None:
     """The slop scorer must fail on a file written to fail it.
 
     A present but malformed pattern table scores every document 0.0 and
-    reports "clean"; ``scripts/slop_score.py`` records that the
+    reports "clean"; ``plugins/scribe/scripts/slop_score.py`` records that the
     sycophantic section once reached no gate at all. tome answers the
     same shape with a positive control (ADR-0020): a retrieval channel
     proves it can find a known target before its empty result counts.
@@ -316,7 +316,7 @@ def test_slop_gate_still_flags_a_planted_document() -> None:
     result = subprocess.run(
         [
             sys.executable,
-            str(SCRIPTS / "slop_score.py"),
+            str(REPO_ROOT / "plugins" / "scribe" / "scripts" / "slop_score.py"),
             "--threshold",
             "3.0",
             "--no-exclude",

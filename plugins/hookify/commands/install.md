@@ -21,7 +21,7 @@ Install hookify rules from the rule catalog.
 
 ```bash
 # Use the Python installer (recommended)
-python3 plugins/hookify/scripts/install_rule.py git:block-force-push
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" git:block-force-push
 
 # Or invoke the skill for Claude-assisted installation
 Skill(hookify:rule-catalog)
@@ -34,25 +34,25 @@ The installer uses `__file__` to locate rules, so it works regardless of where t
 ### Install Single Rule
 
 ```bash
-python3 plugins/hookify/scripts/install_rule.py git:block-force-push
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" git:block-force-push
 ```
 
 ### Install All Rules in Category
 
 ```bash
-python3 plugins/hookify/scripts/install_rule.py --category git
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" --category git
 ```
 
 ### Install All Rules
 
 ```bash
-python3 plugins/hookify/scripts/install_rule.py --all
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" --all
 ```
 
 ### List Available Rules
 
 ```bash
-python3 plugins/hookify/scripts/install_rule.py --list
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" --list
 ```
 
 ## Available Rules
@@ -90,13 +90,13 @@ python3 plugins/hookify/scripts/install_rule.py --list
 
 ```bash
 # Install with default status
-python3 plugins/hookify/scripts/install_rule.py git:block-force-push
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" git:block-force-push
 
 # Force overwrite existing
-python3 plugins/hookify/scripts/install_rule.py git:block-force-push --force
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" git:block-force-push --force
 
 # Install to custom directory
-python3 plugins/hookify/scripts/install_rule.py git:block-force-push --target /path/to/.claude
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" git:block-force-push --target /path/to/.claude
 ```
 
 ## Uninstall
@@ -109,7 +109,7 @@ rm -f .claude/hookify.<rule-name>.local.md .hookify/hookify.<rule-name>.local.md
 
 Rules are stored in the skill catalog:
 ```
-plugins/hookify/skills/rule-catalog/rules/
+${CLAUDE_PLUGIN_ROOT}/skills/rule-catalog/rules/
 ├── git/
 ├── python/
 ├── security/

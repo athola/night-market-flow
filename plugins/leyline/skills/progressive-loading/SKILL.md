@@ -80,12 +80,14 @@ this for leyline's folded skills.
 | Listing cost | `plugins/abstract/scripts/validate_budget.py` and `tests/test_listing_word_budget.py` | a description over 160 characters, or listing words above the ratchet |
 
 Run the validator on one skill with
-`python3 plugins/abstract/scripts/skill_validator.py --path <skill-dir>/SKILL.md`.
-The `plugins/` and `scripts/` paths in this table exist only in a
-checkout of the marketplace repository. In an install that is not a
-checkout, skip the scripted checks and say so, then check the
-contract by hand: list `modules/`, and confirm each file appears in
-the frontmatter list and in the body with its load condition.
+`uv run --no-project --with pyyaml python
+"${CLAUDE_PLUGIN_ROOT}/src/leyline/sibling_plugins.py" abstract
+scripts/skill_validator.py --path <skill-dir>/SKILL.md`. The other `plugins/`
+and `scripts/` paths in this table exist only in a night-market checkout.
+Elsewhere, or if the validator reports that abstract is not installed, say
+which checks were skipped and check the contract by hand: list `modules/`, and
+confirm each file appears in the frontmatter list and in the body with its
+load condition.
 
 The listing row is the cost that matters most. Every session pays for
 each description before any work starts, and modules never appear in
@@ -115,12 +117,13 @@ tiktoken when it is installed and a size heuristic when it is not.
 
 - [ ] Every file under `modules/` appears in the frontmatter `modules:`
   list and is named in the hub body with its load condition
-- [ ] `python3 plugins/abstract/scripts/skill_validator.py --path
-  <skill-dir>/SKILL.md` reports no module errors, or, where this is
-  not a checkout, the reply says the scripted checks were skipped
+- [ ] `uv run --no-project --with pyyaml python
+  "${CLAUDE_PLUGIN_ROOT}/src/leyline/sibling_plugins.py" abstract
+  scripts/skill_validator.py --path <skill-dir>/SKILL.md` reports no module
+  errors, or the reply says that abstract is not installed
 - [ ] `/sanctum:update-plugins` reports no orphaned or missing modules
   for the skill
 - [ ] `estimated_tokens` is a positive integer for the hub alone, not
   the hub plus its modules
 - [ ] `python3 scripts/check_skill_graph_drift.py` passes after any
-  change to `dependencies:` or `modules:`
+  change to `dependencies:` or `modules:`, in a night-market checkout

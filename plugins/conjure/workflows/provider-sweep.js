@@ -81,7 +81,7 @@ const VERDICT = {
 const probed = await parallel(
   providers.map((provider) => () =>
     agent(
-      `Determine whether conjure can delegate to '${provider}' on this machine right now.\n\nRun \`python3 plugins/conjure/scripts/delegation_setup.py --doctor\` from the repository root and read the row for this provider. Read Skill(conjure:provider-setup) for what the columns mean.\n\nClassify the cause precisely. Three of these CLIs exit 0 over a rejected credential, so exit status is not the signal: read the output text. Report the evidence you actually saw, not what the table implies. Change nothing and install nothing.`,
+      `Determine whether conjure can delegate to '${provider}' on this machine right now.\n\nInvoke Skill(conjure:provider-setup), run the \`--doctor\` command it gives, and read the row for this provider. The skill says what the columns mean.\n\nClassify the cause precisely. Three of these CLIs exit 0 over a rejected credential, so exit status is not the signal: read the output text. Report the evidence you actually saw, not what the table implies. Change nothing and install nothing.`,
       { label: `probe:${provider}`, phase: 'Probe', schema: VERDICT },
     ),
   ),

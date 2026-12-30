@@ -209,11 +209,13 @@ the run believed (arXiv 2607.24300). Write it into the outcome record in
 
 #### 2.2: Open an Evaluation Window for Each Changed Skill
 
-The stability gap is computed from real executions, so no step here
-adjusts it. For each `SKILL.md` this run changed, record the change:
+The stability gap is computed from real executions, so no step here adjusts
+it. For each `SKILL.md` this run changed, record the change. If it reports
+that abstract is not installed, skip this step and say so:
 
 ```bash
-uv run --directory plugins/abstract python scripts/record_skill_improvement.py \
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  abstract scripts/record_skill_improvement.py \
   "$PWD/plugins/<plugin>/skills/<skill>/SKILL.md" \
   --summary "<what the change did>"
 ```

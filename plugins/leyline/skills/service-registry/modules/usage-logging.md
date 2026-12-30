@@ -51,8 +51,11 @@ from leyline.usage_logger import UsageEvent, UsageLogger
 
 logger = UsageLogger(service="my-service")
 ```
-**Verification:** `python -m leyline.usage_logger --help` prints the
-query options.
+**Verification:** this prints the query options:
+
+```bash
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m leyline.usage_logger --help
+```
 
 ### Log Operations
 ```python

@@ -147,6 +147,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   requirement rules out.
 - **pensive**: the Kani guidance shows how to find a vacuous success.
 
+- **scribe**: `slop_score.py` moved from the repository's `scripts/` to
+  `plugins/scribe/scripts/`. No plugin shipped it, so the command that
+  `slop-detector` gives failed in every install.
+- **abstract**: `post_insights_to_discussions.py` reads findings as JSON on
+  standard input. By hand it posts only with `ABSTRACT_GITHUB_POSTING=1`,
+  as the hook does.
+- **abstract**: `skill_validator.py` says when PyYAML is missing. It exited
+  with the status that means a skill has errors.
+
 ### Fixed
 
 - Ten agents that pin the small model were run against scripted checks for
@@ -165,9 +174,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   call. Its protocol asked for this and its steps left it out. The new
   `budget.py record-rate-limit --minutes N` records a limit, where the
   instructions named fields the budget file does not have.
-- **conjure**: the commands in the delegation skills run from any folder.
-  They named `scripts/` in the user's project, and
-  `delegation_executor.py` needed an installed package to start.
+- **Every plugin**: the commands in skills, commands and agents run from
+  any folder. About 260 named `scripts/` or `plugins/<name>/`, which exist
+  only in a checkout of this repository.
+- **Every plugin**: a step that uses another plugin's script finds it in an
+  install. Citation checks, duplicate scans, progress history and insight
+  posting were skipped there. A plugin that is absent is named.
+- **memory-palace**: `repair_capture_frontmatter.py` reads the folder where
+  captures are stored. In an install it looked inside the plugin.
+- **attune**: `project_detector.py` prints what it finds. It printed
+  nothing, and reported an existing `tsconfig.json` or `ci.yml` as missing.
+- **conjure**: `delegation_executor.py` starts without an installed package.
 - **sanctum**: the `commit-messages` skill and `/commit-msg` say that a
   message carries no line crediting an AI or a tool.
 - **sanctum**: `commit-agent` no longer ends its messages with a line that
@@ -178,7 +195,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the CPU time. An existing index converts on its next capture.
 - **memory-palace**: a title or URL holding a line separator, a noncharacter
   or half an emoji no longer makes the capture index unreadable, and the
-  index is read as UTF-8 under any locale. The maintenance commands refuse
+  index is read as UTF-8 under any locale. A long URL in a non-Latin script
+  stays within YAML's limit for a key. The maintenance commands refuse
   to write over an index they cannot read.
 - **parseltongue**, **scry**: the `python-linter` line-length example shows a
   fix, and `media-recorder` says how to type a double quote.

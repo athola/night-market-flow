@@ -150,5 +150,5 @@ Returns validation report with:
 ## Implementation
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py <plugin-path>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py" <plugin-path>
 ```

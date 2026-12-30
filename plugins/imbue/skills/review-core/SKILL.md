@@ -96,7 +96,7 @@ ship.
 - Run the verifier:
 
   ```bash
-  python plugins/imbue/scripts/citation_verifier.py \
+  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/citation_verifier.py" \
     --findings .review/findings.json --repo-root .
   ```
 

@@ -25,12 +25,19 @@ from typing import Any
 
 import yaml
 
-from memory_palace.corpus.marginal_value import (
+# The skill runs this by path, with no install to import the package from.
+_SRC_DIR = str(Path(__file__).resolve().parent.parent / "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
+from memory_palace.corpus.marginal_value import (  # noqa: E402 - needs sys.path above
     IntegrationDecision,
     IntegrationPlan,
     MarginalValueFilter,
 )
-from memory_palace.paths import user_data_dir as _user_data_dir
+from memory_palace.paths import (  # noqa: E402 - needs sys.path above
+    user_data_dir as _user_data_dir,
+)
 
 # Make hooks/shared importable for slugify reuse
 _HOOKS_DIR = str(Path(__file__).resolve().parent.parent / "hooks")

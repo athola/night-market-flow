@@ -24,13 +24,15 @@ For all changed `.md` files, invoke `Skill(scribe:slop-detector)`:
 
 ## Code Comment Review
 
-Audit the comments in changed source files, named directly:
+Audit the comments in changed source files, named directly. If it
+reports that scribe is not installed, skip the audit and say so:
 
 ```bash
 DEFAULT=$(git symbolic-ref --short refs/remotes/origin/HEAD)
 git diff --name-only --diff-filter=AM "$DEFAULT"...HEAD -- \
   '*.py' '*.rs' '*.kt' '*.ts' '*.tsx' '*.js' '*.go' '*.java' '*.swift' \
-  | xargs -r uv run --with pyyaml python scripts/slop_score.py --audit
+  | xargs -r uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+    scribe scripts/slop_score.py --audit
 ```
 
 A `temporal_residue` hit in a doc comment is a comment written against

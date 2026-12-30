@@ -37,19 +37,14 @@ usually an em dash the author already talked themselves out of, and the
 sentence reads better split. Keep the semicolon only in a list whose
 items carry internal commas.
 
-**Locate every finding, including the categories this rule does not
-carry:**
+**Locate every finding, including the categories this rule does not carry:**
+invoke `Skill(scribe:slop-detector)` and run the `slop_score.py --audit
+<files>` command it gives. That reports negative-tense reliance,
+over-explained fixes, spatial copula, participial tails and the rest, each
+with a file and a line. This rule holds only the cheap half, because hooks
+run on the system Python without pyyaml and cannot load the pattern data.
 
-```bash
-uv run --with pyyaml python scripts/slop_score.py --audit <files>
-```
-
-That reports negative-tense reliance, over-explained fixes, spatial
-copula, participial tails and the rest, each with a file and a line.
-This rule holds only the cheap half, because hooks run on the system
-Python without pyyaml and cannot load the pattern data.
-
-Rewrite guidance for every category: `.claude/rules/slop-scan-for-docs.md`.
+The same skill carries the rewrite guidance for every category.
 
 **Why this rule exists:**
 

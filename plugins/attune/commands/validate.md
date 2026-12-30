@@ -148,7 +148,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate project structure
         run: |
-          python3 plugins/attune/scripts/validate_project.py --strict
+          python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_project.py" --strict
 ```
 
 ## Related Commands

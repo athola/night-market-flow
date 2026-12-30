@@ -124,17 +124,18 @@ full list with upgraded findings in place, and `analyze()` assigns
 it back to `result.issues`, so nothing is duplicated. An unreadable
 graph file appends a warning and leaves the findings unchanged.
 
-Build the graph once per tree, in gauntlet's own environment. A system
-`python3` may lack tree-sitter, and the build then exits with "no nodes
+Build the graph once per tree, and name tree-sitter when doing so. A
+system `python3` may lack it, and the build then exits with "no nodes
 created":
 
 ```bash
-uv run --project plugins/gauntlet python \
-  plugins/gauntlet/scripts/graph_build.py <root>
+uv run --no-project --with "tree-sitter>=0.23,<1" \
+  --with "tree-sitter-language-pack>=0.3,<2" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  gauntlet scripts/graph_build.py <root>
 ```
 
-If `plugins/gauntlet/scripts/graph_build.py` is absent (a marketplace install,
-not a checkout), skip this step and say so.
+If it reports that gauntlet is not installed, skip this step and say so.
 
 ## Failure modes and fallbacks
 
@@ -158,7 +159,8 @@ The sentinel-None contract is exercised in
 Tier 2 detection, parse warnings, and Tier 3 upgrades run against
 the real parser and a real `GraphStore` in
 `plugins/pensive/tests/skills/test_performance_review_tiers.py`.
-The dev dependency group installs gauntlet so those tests run.
+The dev dependency group installs gauntlet so those tests run. In a
+night-market checkout:
 
 ```bash
 cd plugins/pensive

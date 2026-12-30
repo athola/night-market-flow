@@ -144,7 +144,7 @@ SLOP_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "slop-check.yml"
 @pytest.mark.parametrize(
     "scorer_input",
     (
-        "scripts/slop_score.py",
+        "plugins/scribe/scripts/slop_score.py",
         ".slop-config.yaml",
         "plugins/scribe/data/languages/en.yaml",
         "plugins/scribe/src/scribe/negation.py",

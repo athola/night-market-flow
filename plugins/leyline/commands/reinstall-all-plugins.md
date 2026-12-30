@@ -32,22 +32,22 @@ The following plugins are **automatically excluded** from reinstallation to prev
 Run the reinstall script:
 
 ```bash
-Bash("python3 ${CLAUDE_PLUGIN_ROOT}/scripts/reinstall_all_plugins.py")
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reinstall_all_plugins.py"
 ```
 
 For list-only mode:
 ```bash
-Bash("python3 ${CLAUDE_PLUGIN_ROOT}/scripts/reinstall_all_plugins.py --list-only")
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reinstall_all_plugins.py" --list-only
 ```
 
 For script generation:
 ```bash
-Bash("python3 ${CLAUDE_PLUGIN_ROOT}/scripts/reinstall_all_plugins.py --generate-script")
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reinstall_all_plugins.py" --generate-script
 ```
 
 For dry-run:
 ```bash
-Bash("python3 ${CLAUDE_PLUGIN_ROOT}/scripts/reinstall_all_plugins.py --dry-run")
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/reinstall_all_plugins.py" --dry-run
 ```
 
 ## Output

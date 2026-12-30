@@ -22,7 +22,7 @@ environments and falls back to environment variables.
 ## Quick Start
 
 ```bash
-source plugins/leyline/scripts/interactive_auth.sh
+source "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh"
 
 ensure_auth github || exit 1
 gh pr view 123
@@ -148,6 +148,13 @@ The module auto-detects non-interactive environments
 (`$CI`, `$GITHUB_ACTIONS`, or non-terminal stdin) and
 falls back to environment variables.
 
+`${CLAUDE_PLUGIN_ROOT}` is set inside a Claude Code session only. For a
+script or a CI job, copy the module into the repository first:
+
+```bash
+cp "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh" scripts/
+```
+
 ```yaml
 # .github/workflows/pr-review.yml
 jobs:
@@ -160,7 +167,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AUTH_INTERACTIVE: false
         run: |
-          source plugins/leyline/scripts/interactive_auth.sh
+          source scripts/interactive_auth.sh
           ensure_auth github || exit 1
           /pr-review ${{ github.event.pull_request.number }}
 ```

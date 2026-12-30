@@ -31,7 +31,7 @@ The skill is on disk but the harness does not list it.
 ls plugins/<plugin>/skills/<skill>/SKILL.md
 
 # Validate the frontmatter parses
-python plugins/abstract/scripts/skill_validator.py \
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" \
   plugins/<plugin>/skills/<skill>/SKILL.md
 
 # Claude Code: check the harness sees the plugin
@@ -269,7 +269,7 @@ specifies the rule: SKILL.md under 500 lines, modules 200-400 lines,
 references one level deep. Run the analyzer:
 
 ```bash
-python plugins/abstract/scripts/skill_analyzer.py \
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" \
   plugins/<plugin>/skills/<skill>/SKILL.md
 ```
 
@@ -290,15 +290,15 @@ Most of the symptoms above can be caught before merge:
 
 ```bash
 # Run the full skill audit
-python plugins/abstract/scripts/skills_auditor.py \
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
   plugins/<plugin>/skills/<skill>
 
 # Check compliance
-python plugins/abstract/scripts/compliance_checker.py \
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" \
   plugins/<plugin>/skills/<skill>
 
 # Estimate tokens
-python plugins/abstract/scripts/skill_analyzer.py \
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" \
   plugins/<plugin>/skills/<skill>/SKILL.md
 ```
 

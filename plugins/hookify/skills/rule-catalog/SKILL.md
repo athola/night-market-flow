@@ -45,9 +45,9 @@ Pre-built rules for common scenarios. Install directly or use as templates.
 Skill(hookify:rule-catalog) then install git:block-force-push
 
 # Or use the Python installer for bulk operations
-python3 plugins/hookify/scripts/install_rule.py git:block-force-push
-python3 plugins/hookify/scripts/install_rule.py --category git
-python3 plugins/hookify/scripts/install_rule.py --all
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" git:block-force-push
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" --category git
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" --all
 ```
 **Verification:** Run `python --version` to verify Python environment.
 
@@ -108,19 +108,19 @@ For bulk operations or automation:
 
 ```bash
 # Install single rule
-python3 plugins/hookify/scripts/install_rule.py git:block-force-push
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" git:block-force-push
 
 # Install all rules in category
-python3 plugins/hookify/scripts/install_rule.py --category python
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" --category python
 
 # Install all rules
-python3 plugins/hookify/scripts/install_rule.py --all
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" --all
 
 # List available rules
-python3 plugins/hookify/scripts/install_rule.py --list
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" --list
 
 # Install to custom directory
-python3 plugins/hookify/scripts/install_rule.py git:block-force-push --target /path/to/.claude
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_rule.py" git:block-force-push --target /path/to/.claude
 ```
 **Verification:** Run the command with `--help` flag to verify availability.
 

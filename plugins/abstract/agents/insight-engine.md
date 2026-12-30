@@ -43,10 +43,7 @@ Read these files for baseline understanding:
 ### Step 2: Run Built-in Lightweight Lenses
 
 ```bash
-# Run from the Night Market Flow repository root.
-python3 -c "
-import sys
-sys.path.insert(0, 'plugins/abstract/scripts')
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/scripts" python3 -c "
 from aggregate_skill_logs import aggregate_logs
 from insight_analyzer import build_context, run_analysis
 result = aggregate_logs(days_back=30)
@@ -102,24 +99,15 @@ Each finding lands on a public Discussion. When scribe is installed, run
 reports.
 
 ```bash
-# Run from the Night Market Flow repository root.
-python3 -c "
-import sys, json
-sys.path.insert(0, 'plugins/abstract/scripts')
-from insight_types import Finding
-from post_insights_to_discussions import post_findings
-
-# Read findings from stdin (JSON array)
-findings_data = json.load(sys.stdin)
-findings = [Finding(**f) for f in findings_data]
-urls = post_findings(findings)
-for url in urls:
-    print(url)
-"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/post_insights_to_discussions.py" \
+  < findings.json
 ```
 
-Write your findings as a JSON array and pipe them through
-the posting script. The script handles all dedup layers.
+Write your findings to `findings.json` first, as a JSON array of
+objects with `type`, `severity`, `skill`, `summary`, `evidence`,
+`recommendation` and `source`. The script handles all dedup layers.
+It posts only with `ABSTRACT_GITHUB_POSTING=1` set. Without it, the
+script prints the findings and posts nothing: say so in your report.
 
 ### Output
 

@@ -20,30 +20,26 @@ findings with severity "high" or "medium".
 2. For each high/medium finding, create a Finding object:
 
 ```bash
-# Run from the Night Market Flow repository root.
-python3 -c "
-import sys, json
-sys.path.insert(0, 'plugins/abstract/scripts')
-from insight_types import Finding
-from post_insights_to_discussions import post_findings
-
-findings = [
-    Finding(
-        type='PR Finding',
-        severity='$SEVERITY',
-        skill='',
-        summary='PR #$PR_NUMBER: $FINDING_SUMMARY',
-        evidence='$EVIDENCE',
-        recommendation='$RECOMMENDATION',
-        source='pr-review',
-        related_files=$CHANGED_FILES,
-    )
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  abstract scripts/post_insights_to_discussions.py <<'JSON'
+[
+  {
+    "type": "PR Finding",
+    "severity": "<high|medium>",
+    "skill": "",
+    "summary": "PR #<number>: <finding>",
+    "evidence": "<evidence>",
+    "recommendation": "<recommendation>",
+    "source": "pr-review",
+    "related_files": ["<path>"]
+  }
 ]
-urls = post_findings(findings)
-for url in urls:
-    print(f'Posted: {url}')
-"
+JSON
 ```
+
+   It posts only with `ABSTRACT_GITHUB_POSTING=1` set, and otherwise
+   prints the findings. If it reports that abstract is not installed,
+   skip this step and say so.
 
 3. The posting script handles all dedup automatically
 4. Report posted URLs in the review summary

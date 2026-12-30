@@ -3,7 +3,7 @@
 `.slop-config.yaml` handling the model performs is specified by
 `skills/slop-detector/modules/config-file.md`. The two fields the CI
 scorer reads (`allowlist`, `exclude_patterns`) are exercised against
-`scripts/slop_score.py` in `tests/unit/test_slop_score.py`. These tests
+`plugins/scribe/scripts/slop_score.py` in `tests/unit/test_slop_score.py`. These tests
 pin the rest of the documented schema, defaults, and loading rules.
 """
 

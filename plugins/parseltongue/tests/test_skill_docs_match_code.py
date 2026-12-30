@@ -34,7 +34,7 @@ def test_every_async_analyzer_the_skill_names_is_exported() -> None:
 @pytest.mark.unit
 def test_async_skill_cites_the_cli_command_that_exists() -> None:
     text = (SKILLS / "python-async" / "SKILL.md").read_text(encoding="utf-8")
-    assert "parseltongue analyze-async" in text
+    assert "parseltongue.cli analyze-async" in text
 
 
 @pytest.mark.unit

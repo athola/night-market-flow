@@ -19,7 +19,7 @@ Build or rebuild the `.gauntlet/knowledge.json` knowledge base.
 
 2. **Run AST extraction**: invoke the extractor script
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/extractor.py <target-dir>
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/extractor.py" <target-dir>
    ```
 
 3. **AI enrichment**: for each extracted entry, enhance the `detail`

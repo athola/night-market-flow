@@ -67,7 +67,7 @@ We design skills around single responsibility and loose coupling. Each module fo
 ### Skill Analysis
 Analyze modularity using `scripts/skill_analyzer.py`. You can set a custom threshold for line counts to identify files that need splitting.
 ```bash
-python scripts/skill_analyzer.py --file path/to/SKILL.md --threshold 100
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file path/to/SKILL.md --threshold 100
 ```
 From Python, use `analyze_skill` from `abstract.skill_tools`.
 
@@ -75,13 +75,13 @@ From Python, use `analyze_skill` from `abstract.skill_tools`.
 Estimate token consumption to verify your skill stays within budget. Run
 this from the abstract plugin root:
 ```bash
-python scripts/token_estimator.py --file path/to/SKILL.md
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file path/to/SKILL.md
 ```
 
 ### Module Validation
 Check for structure and pattern compliance before deployment.
 ```bash
-python scripts/abstract_validator.py --scan
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/abstract_validator.py" --scan
 ```
 
 ## Workflow and Tasks
@@ -126,7 +126,10 @@ Detailed guides for implementation and maintenance:
   or module carries a Table of Contents.
 - [ ] No `skills/shared/modules/` directory exists. All modules are under
   `skills/<skill-name>/modules/`.
-- [ ] `python scripts/abstract_validator.py --scan` exits 0 with no structural warnings on the
-  affected skill directory.
-- [ ] `python scripts/token_estimator.py --file <hub SKILL.md>` reports total
-  estimated tokens within the hub's declared `estimated_tokens` budget.
+- [ ] `uv run --no-project --with pyyaml python
+  "${CLAUDE_PLUGIN_ROOT}/scripts/abstract_validator.py" --scan` exits 0 with
+  no structural warnings on the affected skill directory.
+- [ ] `uv run --no-project --with pyyaml python
+  "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file <hub SKILL.md>`
+  reports total estimated tokens within the hub's declared `estimated_tokens`
+  budget.

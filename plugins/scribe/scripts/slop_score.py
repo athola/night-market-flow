@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score prose for AI slop, sourcing every pattern from the YAML.
 
-`plugins/scribe/data/languages/en.yaml` is the single pattern source
+`data/languages/en.yaml` in this plugin is the single pattern source
 that `Skill(scribe:slop-detector)` loads at runtime, and this gate reads
 the same file, so `slop-check.yml` carries no pattern list of its own.
 A category added to the YAML reaches CI with no workflow edit, which is
@@ -36,8 +36,7 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(_REPO_ROOT / "plugins" / "scribe" / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from scribe.connectives import check_so_density
 from scribe.markdown_spans import (  # noqa: E402 - path must be set before import
@@ -113,6 +112,32 @@ class Score:
     score: float
     words: int
     findings: list = field(default_factory=list)
+
+
+_LOCATION_VARS = frozenset({"GIT_DIR", "GIT_WORK_TREE"})
+
+
+def _project_root() -> Path:
+    """The root of the project being scored, where its config file is.
+
+    `git commit` exports GIT_DIR to its hooks, and with it set git reports
+    the current folder as the top level.
+    """
+    env = {k: v for k, v in os.environ.items() if k not in _LOCATION_VARS}
+    try:
+        shown = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return Path.cwd()
+    return Path(shown.stdout.strip())
+
+
+_REPO_ROOT = _project_root()
 
 
 def _read_config(config_path: Path | None = None) -> dict:
@@ -762,9 +787,6 @@ def _audit(paths: list, allow: frozenset, lang: str) -> int:
         "describe. Their hits are the definition of the pattern."
     )
     return 0
-
-
-_LOCATION_VARS = frozenset({"GIT_DIR", "GIT_WORK_TREE"})
 
 
 def _base_text(path: Path, ref: str) -> str | None:

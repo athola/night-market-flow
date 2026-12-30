@@ -21,9 +21,9 @@ format rules. The other ten had never been run against a check.
    agent's answer is a number, a status or an address, the agent runs a
    command that prints it. It does not work it out from prose.
 3. **A command written in an agent file is run by a test.** Three of the ten
-   agents named code that could not run, or data they could not see. Tests
-   in `tome`, `memory-palace` and `conjure` enforce this. Other plugins have
-   no such test yet.
+   agents named code that could not run, or data they could not see. A
+   root test, `tests/test_documented_commands_run.py`, starts each script
+   and module a plugin's docs name, from an unrelated folder.
 
 ## What the screen found
 

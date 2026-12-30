@@ -10,15 +10,31 @@ that violates the no-AI-attribution vow.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import sys
 import time
+from collections.abc import Iterator
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+
+
+@contextlib.contextmanager
+def _cpu_seconds() -> Iterator[list[float]]:
+    """Time the scan alone, without coverage tracing or other work on the machine."""
+    spent: list[float] = []
+    tracer = sys.gettrace()
+    sys.settrace(None)
+    began = time.process_time()
+    try:
+        yield spent
+    finally:
+        spent.append(time.process_time() - began)
+        sys.settrace(tracer)
 
 
 @pytest.fixture
@@ -525,9 +541,9 @@ class TestCommandSubstitutionInAMessageFlag:
     def test_many_unclosed_substitutions_stay_linear(self, hook_module, capsys):
         """An attacker cannot buy a timeout, which the harness reads as allow."""
         command = 'git commit -m "' + "$(echo x " * 6000 + '"'
-        began = time.perf_counter()
-        _blocked(hook_module, capsys, command)
-        assert time.perf_counter() - began < 0.5
+        with _cpu_seconds() as spent:
+            _blocked(hook_module, capsys, command)
+        assert spent[0] < 0.5
 
 
 class TestEveryMessageFlagIsAnAnchor:
@@ -613,9 +629,9 @@ class TestLongMessagesFinishInsideTheHookTimeout:
         self, hook_module, capsys, command
     ):
         """The tool name sits on a line of its own, so nothing matches."""
-        began = time.perf_counter()
-        assert not _blocked(hook_module, capsys, command)
-        assert time.perf_counter() - began < 0.5
+        with _cpu_seconds() as spent:
+            assert not _blocked(hook_module, capsys, command)
+        assert spent[0] < 0.5
 
 
 # The credit line alone, with no URL. Concatenated, so this file holds none.
@@ -974,9 +990,9 @@ class TestForgePostAttribution:
         """
         command = body + " ; gh pr comment 5 --body '" + CREDIT + "'"
         payload = {"tool_name": "Bash", "tool_input": {"command": command}}
-        started = time.perf_counter()
-        self._decision(hook_module, capsys, payload)
-        assert time.perf_counter() - started < 0.7
+        with _cpu_seconds() as spent:
+            self._decision(hook_module, capsys, payload)
+        assert spent[0] < 0.7
 
     @pytest.mark.unit
     def test_mcp_comment_tool_with_footer_is_denied(self, hook_module, capsys):

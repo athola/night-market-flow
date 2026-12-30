@@ -91,16 +91,16 @@ Skill(test-updates) --tdd-only --target new_feature.py
 # Find source files with no test file, and names no test mentions.
 # Tests are found anywhere in the project, so scanning src/ still
 # sees tests/.
-python plugins/sanctum/scripts/test_analyzer.py --scan src/ --output-json
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/test_analyzer.py" --scan src/ --output-json
 
 # Write a scaffold to the project's tests/ (refuses to replace an
 # existing file without --force). Styles: pytest_bdd, docstring_bdd,
 # gherkin (a .feature file).
-python plugins/sanctum/scripts/test_generator.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/test_generator.py" \
     --source src/my_module.py --style pytest_bdd
 
 # Check a test file: static findings plus a pytest run.
-python plugins/sanctum/scripts/quality_checker.py \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/quality_checker.py" \
     --validate tests/test_my_module.py --output-json
 ```
 

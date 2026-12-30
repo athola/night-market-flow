@@ -203,14 +203,14 @@ the full contract schema.
 Every finding must cite a real `file:line` and a verbatim
 `Anchor` copied from that line. Before reporting, write
 findings to `.review/findings.json` and run
-`python plugins/imbue/scripts/citation_verifier.py
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py"
+imbue scripts/citation_verifier.py
 --findings .review/findings.json --repo-root .`. Drop or
 label `UNVERIFIED` any finding the verifier fails. See the
 `imbue:review-core` and `imbue:structured-output` skills.
 
-If `plugins/imbue/scripts/citation_verifier.py` is absent (a marketplace
-install, not a checkout), check each anchor by hand with `rg -n` and say the
-verifier did not run.
+If it reports that imbue is not installed, check each anchor by hand with `rg
+-n` and say the verifier did not run.
 
 ## Output
 
