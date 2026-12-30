@@ -10,6 +10,7 @@ from __future__ import annotations
 from dogfooder.parser import (
     DocumentationCommandExtractor,
     MakefileAnalyzer,
+    command_scripts,
     load_target_catalog,
 )
 from dogfooder.reporter import MakefileDogfooder, ProcessingConfig
@@ -21,6 +22,7 @@ from dogfooder.validator import (
 )
 
 __all__ = [
+    "command_scripts",
     "load_target_catalog",
     "DocumentationCommandExtractor",
     "MakefileAnalyzer",

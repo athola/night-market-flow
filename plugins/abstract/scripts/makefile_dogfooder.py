@@ -64,6 +64,11 @@ def _process_single_plugin(
         plugin_name,
         finding,
     )
+    if not generated:
+        print(f"{plugin_name}: nothing can be generated; write these by hand:")
+        for target in finding["missing_targets"]:
+            print(f"  {target}")
+        return 0
 
     if config.mode == "generate":
         print("\n" + "=" * 60)
@@ -127,6 +132,10 @@ def _process_all_plugins(
                 plugin_name,
                 finding,
             )
+
+            if not generated:
+                print("  nothing can be generated; see the report below")
+                continue
 
             if config.mode == "generate":
                 print(generated)
@@ -203,6 +212,8 @@ def main() -> int:
         ),
     )
     args = parser.parse_args()
+    # Resolved before the working directory changes to it.
+    args.root = args.root.resolve()
 
     # Preflight checks if requested or in apply mode
     if args.preflight_check or args.mode == "apply":

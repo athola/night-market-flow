@@ -68,3 +68,18 @@ target_equivalents:
   test:
     - "tests"
     - "test-all"
+
+# Scripts several commands share for follow-up work. Running one does not
+# demonstrate the command that mentions it.
+helper_scripts:
+  - "deferred_capture.py"
+
+# Commands whose script has no safe live demo, as "plugin:command": reason.
+# tests/test_script_backed_commands_have_live_demos.py fails when an entry
+# no longer names a command that runs a script.
+no_live_demo:
+  "abstract:promote-discussions": "it reads and writes GitHub Discussions"
+  "egregore:install-watchdog": "it installs a systemd or launchd timer"
+  "leyline:update-all-plugins": "it updates the installed plugins and has no preview"
+  "leyline:verify-plugin": "it queries GitHub and needs a signed-in gh"
+  "sanctum:pr-review": "it posts a review and has no preview"

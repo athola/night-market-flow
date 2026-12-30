@@ -6,7 +6,7 @@ Tests the key functionality of the refactored module:
 - .PHONY block parsing and target extraction
 - Plugin analysis, coverage scoring, and report generation
 - Documentation command extraction
-- Makefile synthesis and generation
+- Applying derived targets
 """
 
 import sys
@@ -18,16 +18,21 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 from dogfooder import (
     DocumentationCommandExtractor,
     MakefileDogfooder,
-    MakefileTargetGenerator,
     load_target_catalog,
 )
 
 
 def _ship_commands(plugin_dir: Path, *names: str) -> None:
-    """Create commands/<name>.md, so the plugin owns what its README names."""
-    (plugin_dir / "commands").mkdir(parents=True, exist_ok=True)
+    """Create commands that each run a script with a test file."""
+    for folder in ("commands", "scripts", "tests"):
+        (plugin_dir / folder).mkdir(parents=True, exist_ok=True)
     for name in names:
-        (plugin_dir / "commands" / f"{name}.md").write_text(f"# {name}\n")
+        stem = name.replace("-", "_")
+        (plugin_dir / "commands" / f"{name}.md").write_text(
+            f"python3 ${{CLAUDE_PLUGIN_ROOT}}/scripts/{stem}.py\n"
+        )
+        (plugin_dir / "scripts" / f"{stem}.py").write_text("")
+        (plugin_dir / "tests" / f"test_{stem}.py").write_text("")
 
 
 class TestTargetCatalogLoading:
@@ -235,11 +240,9 @@ class TestPluginTypeDetection:
 class TestCommandOwnership:
     """Only commands the plugin ships require demo and test targets."""
 
-    def _plugin(self, tmp_path: Path, readme: str, owned: tuple = ()) -> Path:
+    def _plugin(self, tmp_path: Path, readme: str) -> Path:
         plugin_dir = tmp_path / "plugins" / "owner"
-        (plugin_dir / "commands").mkdir(parents=True)
-        for name in owned:
-            (plugin_dir / "commands" / f"{name}.md").write_text("# cmd\n")
+        plugin_dir.mkdir(parents=True)
         (plugin_dir / "README.md").write_text(readme)
         (plugin_dir / "Makefile").write_text(".PHONY: help\nhelp:\n\t@echo help\n")
         return plugin_dir
@@ -269,26 +272,12 @@ class TestCommandOwnership:
         WHEN the plugin is analyzed
         THEN the required targets are demo-setup and test-setup
         """
-        self._plugin(tmp_path, "Start with `/owner:setup`.\n", owned=("setup",))
+        plugin = self._plugin(tmp_path, "Start with `/owner:setup`.\n")
+        _ship_commands(plugin, "setup")
 
         finding = MakefileDogfooder(root_dir=tmp_path).analyze_plugin("owner")
 
         assert finding["missing_targets"] == ["demo-setup", "test-setup"]
-
-    def test_another_namespace_is_not_owned_even_with_a_same_named_file(
-        self, tmp_path: Path
-    ) -> None:
-        """A command qualified with another plugin's name stays foreign.
-
-        GIVEN commands/setup.md and a README mentioning `/other:setup`
-        WHEN the plugin is analyzed
-        THEN nothing is required for it
-        """
-        self._plugin(tmp_path, "See `/other:setup`.\n", owned=("setup",))
-
-        finding = MakefileDogfooder(root_dir=tmp_path).analyze_plugin("owner")
-
-        assert finding["missing_targets"] == []
 
 
 class TestScoringLogic:
@@ -306,8 +295,8 @@ class TestScoringLogic:
         (plugin_dir / "Makefile").write_text(
             ".PHONY: help demo-cmd-one test-cmd-one\n"
             "help:\n\t@echo help\n"
-            "demo-cmd-one:\n\t@echo one\n"
-            "test-cmd-one:\n\t@echo test-one\n"
+            "demo-cmd-one:\n\tpython3 scripts/cmd_one.py\n"
+            "test-cmd-one:\n\tpytest tests/test_cmd_one.py\n"
         )
 
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
@@ -315,8 +304,8 @@ class TestScoringLogic:
 
         # 3 commands documented, 2 targets present for cmd-one, 4 missing for cmd-two/three
         assert finding["commands_documented"] == 3
-        assert finding["targets_missing"] > 0
-        assert 0 < finding["coverage_percent"] < 100
+        assert finding["targets_missing"] == 4
+        assert finding["coverage_percent"] == 33
 
     def test_markdown_only_auto_credit(self, tmp_path: Path) -> None:
         """Test coverage for plugin with all targets implemented."""
@@ -466,84 +455,6 @@ claude --help
         assert len(commands) == 0
 
 
-class TestMakefileSynthesis:
-    """Tests for Makefile synthesis and generation."""
-
-    def test_generates_demo_targets(self, tmp_path: Path) -> None:
-        """Test generation of demo targets for commands."""
-        generator = MakefileTargetGenerator(tmp_path)
-
-        commands = [
-            {"type": "slash-command", "command": "update-docs", "args": ""},
-            {"type": "slash-command", "command": "pr-review", "args": "--dry-run"},
-        ]
-
-        generated = generator.generate_demo_targets("test-plugin", commands)
-
-        # Should generate demo-update-docs and demo-pr-review targets
-        assert "demo-update-docs:" in generated
-        assert "demo-pr-review:" in generated
-        # "test-plugin" has no entry in PLUGIN_TOOLS, so both targets
-        # fall to the echo-only branch and must not claim LIVE. The
-        # label used to be emitted unconditionally.
-        assert "## Print how to run update-docs (informational, runs nothing)" in (
-            generated
-        )
-        assert "LIVE" not in generated
-
-    def test_generates_test_targets(self, tmp_path: Path) -> None:
-        """Test generation of test-* targets for slash commands."""
-        generator = MakefileTargetGenerator(tmp_path)
-
-        commands = [{"type": "slash-command", "command": "validate", "args": ""}]
-
-        generated = generator.generate_demo_targets("test", commands)
-
-        # Should generate test-validate target
-        assert "test-validate:" in generated
-        assert "## No automated test for /validate (exits 1)" in generated
-
-    def test_generated_test_targets_do_not_claim_validation(
-        self, tmp_path: Path
-    ) -> None:
-        """The stub echoed "Validating" and exited 0 for an untested command."""
-        generator = MakefileTargetGenerator(tmp_path)
-        commands = [{"type": "slash-command", "command": "validate", "args": ""}]
-
-        generated = generator.generate_demo_targets("test", commands)
-
-        assert "Validating:" not in generated
-        assert "Check:" not in generated
-        assert "\t@exit 1\n" in generated
-
-    def test_generates_aggregate_target(self, tmp_path: Path) -> None:
-        """Test generation of aggregate demo-{plugin}-commands target."""
-        generator = MakefileTargetGenerator(tmp_path)
-
-        commands = [
-            {"type": "slash-command", "command": "cmd1", "args": ""},
-            {"type": "slash-command", "command": "cmd2", "args": ""},
-        ]
-
-        generated = generator.generate_demo_targets("myplugin", commands)
-
-        # Should generate aggregate target
-        assert "demo-myplugin-commands:" in generated
-        assert "demo-cmd1" in generated
-        assert "demo-cmd2" in generated
-
-    def test_uses_live_commands_when_available(self, tmp_path: Path) -> None:
-        """Test that plugin-specific live commands are used."""
-        generator = MakefileTargetGenerator(tmp_path)
-
-        # conserve plugin has live bloat-scan command
-        live_cmd = generator._get_live_command("conserve", "bloat-scan")
-
-        assert live_cmd is not None
-        assert "bloat_detector.py" in live_cmd
-        assert "--report" in live_cmd
-
-
 class TestMakefileDogfooderRefactored:
     """Tests for refactored MakefileDogfooder functionality."""
 
@@ -566,7 +477,7 @@ class TestMakefileDogfooderRefactored:
 help: @echo help
 
 demo-update-docs: ## Demo update-docs
-\t@echo demo
+\t$(UV_RUN) python scripts/update_docs.py
 """
         )
 
@@ -690,7 +601,9 @@ help: @echo help
 
         # Verify Makefile was updated
         makefile_content = (plugin_dir / "Makefile").read_text()
-        assert "demo-update-docs:" in makefile_content
+        assert "test-update-docs:" in makefile_content
+        assert "pytest tests/test_update_docs.py" in makefile_content
+        assert "demo-update-docs:" not in makefile_content
 
     @pytest.mark.integration
     def test_qa_catches_missing_targets(self, tmp_path: Path) -> None:

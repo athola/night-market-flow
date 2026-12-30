@@ -11,6 +11,7 @@ from typing import Any
 from dogfooder.parser import (
     DocumentationCommandExtractor,
     MakefileAnalyzer,
+    command_scripts,
     load_target_catalog,
 )
 from dogfooder.validator import MakefileTargetGenerator, generate_makefile
@@ -54,6 +55,7 @@ class MakefileDogfooder:
         self.recommended_targets = catalog["recommended_targets"]
         self.convenience_targets = catalog["convenience_targets"]
         self.skip_dirs = catalog["skip_dirs"]
+        self.no_live_demo: dict[str, str] = catalog["no_live_demo"]
 
         self.extractor = DocumentationCommandExtractor(self.root_dir)
         self.generator = MakefileTargetGenerator(self.root_dir)
@@ -109,11 +111,19 @@ class MakefileDogfooder:
         # Analyze existing Makefile
         analyzer = MakefileAnalyzer(makefile_path)
 
-        # Find what's missing
+        # Only a command that runs a script can have a live target
+        scripts = self._scripts_by_command(plugin_dir)
         required_targets: set[str] = set()
-        for cmd in self._owned_slash_commands(plugin_dir, commands):
-            required_targets.add(f"demo-{cmd['command']}")
-            required_targets.add(f"test-{cmd['command']}")
+        exempt: dict[str, str] = {}
+        for command, used in scripts.items():
+            if not used:
+                continue
+            required_targets.add(f"test-{command}")
+            reason = self.no_live_demo.get(f"{plugin_name}:{command}")
+            if reason:
+                exempt[f"demo-{command}"] = reason
+            else:
+                required_targets.add(f"demo-{command}")
 
         missing_targets = analyzer.get_missing_targets(required_targets)
 
@@ -125,6 +135,11 @@ class MakefileDogfooder:
             "targets_exist": len(analyzer.targets),
             "targets_missing": len(missing_targets),
             "missing_targets": sorted(missing_targets),
+            "text_only_targets": analyzer.text_only_targets(),
+            "false_live_targets": analyzer.false_live_targets(),
+            "exempt_demos": exempt,
+            "prompt_only_commands": [c for c, used in scripts.items() if not used],
+            "command_scripts": {c: used for c, used in scripts.items() if used},
             "coverage_percent": self._calc_coverage(
                 len(required_targets),
                 len(required_targets) - len(missing_targets),
@@ -138,24 +153,17 @@ class MakefileDogfooder:
         return finding
 
     @staticmethod
-    def _owned_slash_commands(
-        plugin_dir: Path, commands: list[dict[str, Any]]
-    ) -> list[dict[str, Any]]:
-        """Keep the slash commands this plugin ships.
+    def _scripts_by_command(plugin_dir: Path) -> dict[str, list[str]]:
+        """Map each command this plugin ships to the scripts it runs.
 
-        A README also names Claude Code builtins (`/clear`), other
-        plugins' commands, and paths that look like commands (`/tmp`).
-        None of those can be demoed from this plugin's Makefile, so a
-        command counts only when `commands/<name>.md` exists and any
-        namespace it carries is this plugin's.
+        ``commands/`` is the list, because a README leaves commands out
+        and names Claude Code builtins, other plugins' commands, and
+        paths that look like commands (`/tmp`).
         """
-        return [
-            cmd
-            for cmd in commands
-            if cmd.get("type") == "slash-command"
-            and cmd.get("namespace") in (None, plugin_dir.name)
-            and (plugin_dir / "commands" / f"{cmd['command']}.md").exists()
-        ]
+        return {
+            path.stem: command_scripts(plugin_dir, path.stem)
+            for path in sorted((plugin_dir / "commands").glob("*.md"))
+        }
 
     def _calc_coverage(self, required: int, exist: int) -> int:
         """Calculate coverage percentage."""
@@ -168,23 +176,36 @@ class MakefileDogfooder:
         plugin_name: str,
         finding: dict[str, Any],
     ) -> str:
-        """Generate make targets for missing coverage."""
-        readme_path = self.root_dir / finding["readme"]
-        commands = self.extractor.extract_from_file(readme_path)
-        owned = self._owned_slash_commands(readme_path.parent, commands)
-        cli = [c for c in commands if c.get("type") == "cli-invocation"]
+        """Generate the missing targets that can be derived.
 
-        # Generate demo targets for the commands this plugin ships
-        generated = self.generator.generate_demo_targets(
-            plugin_name,
-            owned + cli,
-        )
+        Records their names in ``finding["generated_targets"]``, which is
+        what ``fix_makefile_pronounce`` declares phony.
+        """
+        plugin_dir = self.plugin_base / plugin_name
+        names, targets = [], []
+        for command, scripts in finding["command_scripts"].items():
+            if f"test-{command}" not in finding["missing_targets"]:
+                continue
+            target = self.generator.generate_test_target(plugin_dir, command, scripts)
+            if target:
+                names.append(f"test-{command}")
+                targets.append(target)
 
-        # Count how many targets we generated
-        target_count = generated.count("## ")  # Each target has one ## comment
-        self.report["targets_generated"] += target_count
+        finding["generated_targets"] = names
+        self.report["targets_generated"] += len(names)
+        return "\n".join(targets)
 
-        return generated
+    @staticmethod
+    def _drop_text_only_rules(content: str, names: set[str]) -> str:
+        """Remove the rules a live target of the same name replaces."""
+        for name in names:
+            content = re.sub(
+                rf"^{re.escape(name)}\s*:(?![:=]).*\n(?:\t.*\n)*\n?",
+                "",
+                content,
+                flags=re.MULTILINE,
+            )
+        return content
 
     def _filter_duplicate_targets(
         self,
@@ -300,7 +321,7 @@ class MakefileDogfooder:
                     content, final_content, catch_all_pattern
                 )
             return self._insert_content_before_percent_colon(content, final_content)
-        return content.rstrip() + "\n\n" + final_content + "\n"
+        return content.rstrip() + "\n\n" + final_content
 
     def apply_targets_to_makefile(
         self,
@@ -327,8 +348,12 @@ class MakefileDogfooder:
             print(f"Warning: Makefile not found for {plugin_name}: {makefile_path}")
             return False
 
-        # Read existing Makefile
-        content = makefile_path.read_text()
+        # A generated target may stand in for one that only prints text
+        content = self._drop_text_only_rules(
+            makefile_path.read_text(),
+            set(finding.get("text_only_targets", []))
+            & set(finding.get("generated_targets", [])),
+        )
 
         # Parse existing targets to check for duplicates
         existing_targets: set[str] = set()
@@ -376,8 +401,10 @@ class MakefileDogfooder:
 
         for line in content.splitlines():
             if line.strip().startswith(".PHONY:"):
-                in_phony = True
                 phony_lines = [line]
+                if not line.endswith("\\"):
+                    break
+                in_phony = True
             elif in_phony:
                 if line.endswith("\\"):
                     phony_lines.append(line)
@@ -456,7 +483,7 @@ class MakefileDogfooder:
             return False
 
         content = makefile_path.read_text()
-        missing = finding["missing_targets"]
+        missing = finding["generated_targets"]
 
         if not missing:
             return True
@@ -500,14 +527,17 @@ class MakefileDogfooder:
             generate_missing: If True, generate Makefiles for plugins without them
 
         """
-        plugin_dirs = [d for d in self.plugin_base.iterdir() if d.is_dir()]
-        self.report["plugins_analyzed"] = len(plugin_dirs)
+        plugin_names = sorted(
+            d.name
+            for d in self.plugin_base.iterdir()
+            if d.is_dir()
+            and not d.name.startswith(".")
+            and d.name != "shared"
+            and d.name not in self.skip_dirs
+        )
+        self.report["plugins_analyzed"] = len(plugin_names)
 
-        for plugin_dir in plugin_dirs:
-            plugin_name = plugin_dir.name
-            if plugin_name.startswith(".") or plugin_name == "shared":
-                continue
-
+        for plugin_name in plugin_names:
             finding = self.analyze_plugin(
                 plugin_name, generate_missing=generate_missing
             )
@@ -519,6 +549,13 @@ class MakefileDogfooder:
                 print(f"  Coverage: {finding['coverage_percent']}%")
 
         return self.report
+
+    @staticmethod
+    def _describe_gap(finding: dict[str, Any], target: str) -> str:
+        """Name a missing target with the scripts it should run."""
+        command = target.split("-", 1)[1]
+        scripts = finding.get("command_scripts", {}).get(command)
+        return f"{target} (runs {', '.join(scripts)})" if scripts else target
 
     def generate_report(self, output_format: str = "text") -> str:
         """Generate analysis report."""
@@ -546,24 +583,44 @@ class MakefileDogfooder:
             lines.append(f"  Targets missing: {finding['targets_missing']}")
 
             if finding["missing_targets"]:
-                lines.append(
-                    "  Missing: {}".format(
-                        ", ".join(finding["missing_targets"][:MAX_MISSING_DISPLAY])
-                    )
-                )
+                shown = [
+                    self._describe_gap(finding, target)
+                    for target in finding["missing_targets"][:MAX_MISSING_DISPLAY]
+                ]
+                lines.append("  Missing: {}".format(", ".join(shown)))
                 if len(finding["missing_targets"]) > MAX_MISSING_DISPLAY:
                     lines.append(
                         "    ... and {} more".format(
                             len(finding["missing_targets"]) - MAX_MISSING_DISPLAY
                         )
                     )
+            if finding.get("text_only_targets"):
+                lines.append(
+                    "  Print text only: {}".format(
+                        ", ".join(finding["text_only_targets"])
+                    )
+                )
+            if finding.get("false_live_targets"):
+                lines.append(
+                    "  Say LIVE but run no tool: {}".format(
+                        ", ".join(finding["false_live_targets"])
+                    )
+                )
+            for target, reason in finding.get("exempt_demos", {}).items():
+                lines.append(f"  Not demonstrated: {target} ({reason})")
+            if finding.get("prompt_only_commands"):
+                lines.append(
+                    "  Prompt only, nothing to run: {}".format(
+                        ", ".join(finding["prompt_only_commands"])
+                    )
+                )
 
         lines.append("\n" + "=" * 60)
-        lines.append("Recommendations:")
+        lines.append("Next steps:")
         lines.append("=" * 60)
-        lines.append("1. Generate missing demo targets for each plugin")
-        lines.append("2. Add test-* targets for slash commands")
-        lines.append("3. Run generated targets as part of CI/CD pipeline")
-        lines.append("4. Keep Makefiles in sync with documentation updates")
+        lines.append("1. --mode apply writes test-* targets for scripts with tests")
+        lines.append("2. Write each missing demo-* by hand so it runs the script named")
+        lines.append("3. Replace or delete targets that print text only")
+        lines.append("4. Make each LIVE target run a tool, or drop the label")
 
         return "\n".join(lines)

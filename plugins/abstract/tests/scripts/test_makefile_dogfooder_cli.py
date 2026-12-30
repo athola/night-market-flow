@@ -35,7 +35,12 @@ def _make_plugin_tree(tmp_path: Path, name: str = "testplugin") -> Path:
     plugin_dir.mkdir(parents=True)
     (plugin_dir / "README.md").write_text("Use `/my-cmd` here.\n")
     (plugin_dir / "commands").mkdir(exist_ok=True)
-    (plugin_dir / "commands" / "my-cmd.md").write_text("# my-cmd\n")
+    (plugin_dir / "commands" / "my-cmd.md").write_text(
+        "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/my_cmd.py\n"
+    )
+    for path in ("scripts/my_cmd.py", "tests/test_my_cmd.py"):
+        (plugin_dir / path).parent.mkdir()
+        (plugin_dir / path).write_text("")
     (plugin_dir / "Makefile").write_text(".PHONY: help\nhelp:\n\t@echo help\n")
     return tmp_path
 
@@ -449,3 +454,14 @@ class TestMainCLI:
         ):
             rc = main()
         assert rc == 1
+
+
+@pytest.mark.unit
+def test_a_relative_root_is_read_from_where_the_user_stands(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """main() entered the root, then looked for ``../plugins`` from inside it."""
+    _make_plugin_tree(tmp_path)
+    monkeypatch.chdir(tmp_path / "plugins")
+    monkeypatch.setattr(sys, "argv", ["makefile_dogfooder.py", "--root", ".."])
+    assert main() == 0

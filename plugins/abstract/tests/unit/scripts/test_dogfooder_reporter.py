@@ -172,7 +172,11 @@ class TestMakefileDogfooderFromReporter:
         plugin_dir.mkdir(parents=True)
         (plugin_dir / "README.md").write_text("Use `/my-cmd` to do things.\n")
         (plugin_dir / "commands").mkdir(exist_ok=True)
-        (plugin_dir / "commands" / "my-cmd.md").write_text("# my-cmd\n")
+        (plugin_dir / "commands" / "my-cmd.md").write_text(
+            "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/my_cmd.py\n"
+        )
+        (plugin_dir / "scripts").mkdir()
+        (plugin_dir / "scripts" / "my_cmd.py").write_text("")
 
         # Makefile has demo-my-cmd but NOT test-my-cmd, plus many unrelated targets
         makefile_lines = [
@@ -180,7 +184,7 @@ class TestMakefileDogfooderFromReporter:
             "help:",
             "\t@echo help",
             "demo-my-cmd:",
-            "\t@echo demo",
+            "\tpython3 scripts/my_cmd.py",
         ]
         for t in ["test", "lint", "clean", "build", "a", "b", "c", "d", "e"]:
             makefile_lines.append(f"{t}:")
@@ -438,7 +442,7 @@ class TestInsertionStrategies:
 
         result = dogfooder._determine_insertion_strategy(content, new_content)
 
-        assert result.endswith("demo-cmd: ## Demo\n\t@echo demo\n\n")
+        assert result.endswith("help\n\ndemo-cmd: ## Demo\n\t@echo demo\n")
 
 
 class TestApplyTargetsToMakefile:
@@ -563,7 +567,7 @@ class TestFixMakefilePronouce:
         Then False is returned
         """
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
-        finding = {"makefile": "plugins/ghost/Makefile", "missing_targets": ["test"]}
+        finding = {"makefile": "plugins/ghost/Makefile", "generated_targets": ["test"]}
 
         result = dogfooder.fix_makefile_pronounce("ghost", finding)
 
@@ -581,7 +585,7 @@ class TestFixMakefilePronouce:
         makefile.write_text(".PHONY: help\n\nhelp:\n\t@echo help\n")
 
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
-        finding = {"makefile": "plugins/ok/Makefile", "missing_targets": []}
+        finding = {"makefile": "plugins/ok/Makefile", "generated_targets": []}
 
         assert dogfooder.fix_makefile_pronounce("ok", finding) is True
 
@@ -599,7 +603,7 @@ class TestFixMakefilePronouce:
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
         finding = {
             "makefile": "plugins/nophony/Makefile",
-            "missing_targets": ["test"],
+            "generated_targets": ["test"],
         }
 
         assert dogfooder.fix_makefile_pronounce("nophony", finding) is False
@@ -618,7 +622,7 @@ class TestFixMakefilePronouce:
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
         finding = {
             "makefile": "plugins/addme/Makefile",
-            "missing_targets": ["test"],
+            "generated_targets": ["test"],
         }
 
         result = dogfooder.fix_makefile_pronounce("addme", finding, dry_run=False)
@@ -643,7 +647,7 @@ class TestFixMakefilePronouce:
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
         finding = {
             "makefile": "plugins/dryfix/Makefile",
-            "missing_targets": ["lint"],
+            "generated_targets": ["lint"],
         }
 
         result = dogfooder.fix_makefile_pronounce("dryfix", finding, dry_run=True)
@@ -665,7 +669,7 @@ class TestFixMakefilePronouce:
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
         finding = {
             "makefile": "plugins/already/Makefile",
-            "missing_targets": ["test"],
+            "generated_targets": ["test"],
         }
 
         assert dogfooder.fix_makefile_pronounce("already", finding) is True

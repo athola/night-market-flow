@@ -164,7 +164,7 @@ class TestMakefileAnalyzerFromParser:
         Then only 'demo-foo' is returned as missing
         """
         mf = tmp_path / "Makefile"
-        mf.write_text(".PHONY: help\nhelp:\n\t@echo help\n")
+        mf.write_text(".PHONY: help\nhelp:\n\t@awk 1 Makefile\n")
 
         analyzer = MakefileAnalyzer(mf)
         missing = analyzer.get_missing_targets({"help", "demo-foo"})
