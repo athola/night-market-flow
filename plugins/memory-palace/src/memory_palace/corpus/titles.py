@@ -62,7 +62,7 @@ _GENERIC_HEADINGS = frozenset(
 # "**Label:** value" or "**Label**: value", the shape of a field in a
 # summary. The label must close before the value, so the emphasized title
 # "**Harbor: a report**" is not one.
-_FIELD = re.compile(r"^\*\*([^*]+?)(?::\*\*|\*\*:)\s*(\S.*)$")
+_FIELD = re.compile(r"^\*\*([^*\s][^*]*?)(?::\*\*|\*\*:)\s*(\S.*)$")
 
 # A line that is one tag and nothing else, such as the wrapper the fetch
 # tool puts around a page.

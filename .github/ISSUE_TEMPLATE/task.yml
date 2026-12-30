@@ -1,7 +1,7 @@
 # An issue form, so GitHub reads it only as .yml. GitHub cannot turn an
 # answer into a label: whoever triages the issue adds the matching one.
 name: Task
-description: A bug, a feature or other work on Night Market
+description: A bug, a feature or other work on Night Market Flow
 body:
   - type: dropdown
     id: type

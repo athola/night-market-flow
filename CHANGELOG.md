@@ -226,6 +226,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **memory-palace**: the fetch tool's wrapper tag and fields such as
   `**total_count:** 1` were stored as page titles. `**Title:** X` is stored
   as X, and `index retitle` repairs old entries.
+- **memory-palace**: a captured page's title or URL could hold terminal
+  control characters and redraw the `index` listings. They are escaped.
+- **memory-palace**: `session-palace-builder` opened with build commands
+  that do not exist and have nothing to do with it. They are gone.
+- **sanctum**: the notification hook left one state file in the temp
+  folder for every terminal. A new terminal removes those a week old.
 - **memory-palace**: temporary index files left by a hook killed while
   writing are removed after an hour.
 - **hookify**: `/hookify:from-hook` turned an allowlist check into a rule

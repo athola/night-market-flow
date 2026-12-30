@@ -33,6 +33,8 @@ _LONG = '**Title:** "Developers Are Victims Too: A Comprehensive Analysis of The
         ("**Title page layout**", None),
         ("**Subtitle:** Part two", None),
         ("Title: a history of naming", None),
+        ("** :** x", None),
+        ("** **: x", None),
     ],
 )
 def test_only_a_title_field_is_unwrapped(line: str, title: str | None) -> None:

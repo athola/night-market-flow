@@ -333,6 +333,28 @@ class TestCommands:
         assert path.name in capsys.readouterr().out
         assert read_status(path) == "triaged"
 
+    @pytest.mark.parametrize("command", ["review", "report", "promote"])
+    def test_page_text_cannot_redraw_the_listing(
+        self, tmp_path: Path, cli, capsys, command: str
+    ) -> None:
+        """A page chooses its title, and a person approves from this list.
+
+        A carriage return or an escape sequence in a title could overwrite
+        the file name above it with another one.
+        """
+        _capture(tmp_path, "a")
+        evil = "Fine\r\x1b[1A\x1b[2Kother.md\u202e\nfake row"
+        entry = _entry("a", title=evil, url=f"https://arxiv.org/{evil}")
+        _index(tmp_path, {f"https://arxiv.org/{evil}": entry})
+        if command == "review":
+            cli.index_review([], None)
+        else:
+            getattr(cli, f"index_{command}")()
+        out = capsys.readouterr().out
+        assert "other.md" in out
+        assert not set(out) & {"\r", "\x1b", "\u202e"}
+        assert "\nfake row" not in out
+
     def test_a_person_approves_a_named_file(self, tmp_path: Path, cli) -> None:
         """The file records that a person decided."""
         path = _capture(tmp_path, "a", status="triaged")

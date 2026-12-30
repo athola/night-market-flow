@@ -9,6 +9,7 @@ detection, all with mocked subprocess calls (no real notifications).
 from __future__ import annotations
 
 import json
+import os
 import platform
 import runpy
 import subprocess
@@ -363,6 +364,30 @@ class TestNotificationStateLoadSaveRoundtrip:
         assert "\\" not in filename
         assert ":" not in filename
         assert filename.startswith(".claude-notify-")
+
+    @pytest.mark.integration
+    def test_a_new_terminal_sweeps_the_state_of_old_ones(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """One file per terminal was never removed: 737 in two days.
+
+        A week without a write means that terminal is gone. Other files in
+        the shared temp directory are not this hook's to remove.
+        """
+        monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+        week_old = time.time() - 8 * 24 * 3600
+        for name in (".claude-notify-gone.json", "other.json"):
+            (tmp_path / name).write_text("{}")
+            os.utime(tmp_path / name, (week_old, week_old))
+        (tmp_path / ".claude-notify-open.json").write_text("{}")
+
+        NotificationState(session_id="new").save()
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == [
+            ".claude-notify-new.json",
+            ".claude-notify-open.json",
+            "other.json",
+        ]
 
     @pytest.mark.integration
     def test_state_file_path_truncates_long_ids(self) -> None:

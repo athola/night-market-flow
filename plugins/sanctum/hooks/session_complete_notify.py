@@ -11,6 +11,7 @@ Deduplication strategy (prevents multiple notifications from same event):
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import html
 import json
@@ -28,6 +29,8 @@ from pathlib import Path
 # Configuration (can be overridden via environment variables)
 DEBOUNCE_SECONDS = int(os.environ.get("CLAUDE_NOTIFY_DEBOUNCE", "5"))
 CONTENT_DEDUP_SECONDS = int(os.environ.get("CLAUDE_NOTIFY_CONTENT_DEDUP", "30"))
+# A terminal that has not notified for this long is closed.
+STATE_TTL_SECONDS = 7 * 24 * 3600
 BACKGROUND_MODE_ARG_COUNT = 4  # script, --background, session_id, cwd
 
 
@@ -82,9 +85,21 @@ class NotificationState:
             print(f"[DEBUG] Hook input parse failed: {e}", file=sys.stderr)
         return cls(session_id=session_id)
 
+    @staticmethod
+    def _sweep_old_states(directory: Path) -> None:
+        """Remove the state files of terminals closed long ago."""
+        cutoff = time.time() - STATE_TTL_SECONDS
+        for old in directory.glob(".claude-notify-*.json"):
+            # Another user's file, or one a parallel hook removed first.
+            with contextlib.suppress(OSError):
+                if old.lstat().st_mtime < cutoff:
+                    old.unlink()
+
     def save(self) -> None:
-        """Persist state to file."""
+        """Persist state to file, sweeping old ones for a new terminal."""
         state_file = self.state_file_path(self.session_id)
+        if not state_file.exists():
+            self._sweep_old_states(state_file.parent)
         try:
             # O_NOFOLLOW: the path is predictable in a shared temp dir, and a
             # planted symlink would have its target truncated.
