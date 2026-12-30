@@ -81,7 +81,7 @@ storing a secret.
 ### Using the shared delegation executor
 
 ```bash
-uv run python scripts/delegation_executor.py glm "Review this design" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" glm "Review this design" \
   --files docs/
 ```
 

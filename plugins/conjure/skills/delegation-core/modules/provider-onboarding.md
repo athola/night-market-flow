@@ -39,7 +39,7 @@ what comes back. Run it from `plugins/conjure`, substituting the
 provider whose row you are resolving:
 
 ```bash
-uv run python scripts/delegation_executor.py codex "Reply with exactly: pong"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" codex "Reply with exactly: pong"
 ```
 
 `codex` is the honest example: its `auth.json` records a

@@ -252,9 +252,9 @@ provider's quota cannot silently reset the flags that make its CLI work.
 ### From the command line
 
 ```bash
-uv run python scripts/delegation_executor.py gemini "Analyze this module" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" gemini "Analyze this module" \
   --files src/
-uv run python scripts/delegation_executor.py gemini --verify
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" gemini --verify
 ```
 
 Run these from `plugins/conjure`.

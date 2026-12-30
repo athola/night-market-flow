@@ -42,9 +42,9 @@ prints a table: binary, version, installed, authenticated, and the
 fix for each unhealthy row.
 
 ```bash
-python3 scripts/delegation_setup.py --status
-python3 scripts/delegation_setup.py --doctor
-python3 scripts/delegation_setup.py --available
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_setup.py" --status
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_setup.py" --doctor
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_setup.py" --available
 ```
 
 `--available` is the short answer: the providers confirmed ready to
@@ -59,8 +59,8 @@ shipped a service naming a binary that an unaffiliated package
 publishes.
 
 ```bash
-python3 scripts/delegation_setup.py --install gemini
-python3 scripts/delegation_setup.py --all
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_setup.py" --install gemini
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_setup.py" --all
 ```
 
 Every install asks first. Declining is a recorded outcome, not a
@@ -108,9 +108,9 @@ exist yet.
 
 ## Exit Criteria
 
-- [ ] `python3 scripts/delegation_setup.py --status` prints one row
-      per registered service with its installed and authenticated
-      state
+- [ ] `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_setup.py" --status`
+      prints one row per registered service with its installed and
+      authenticated state
 - [ ] `--available` names only providers that are installed, carry a
       confirmed credential, are inside the TTL, and have no recorded
       failure

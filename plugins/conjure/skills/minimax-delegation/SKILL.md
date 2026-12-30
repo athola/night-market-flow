@@ -92,13 +92,13 @@ the `MINIMAX_REGION` environment variable.
 
 ```bash
 # Basic file analysis
-python scripts/delegation_executor.py minimax "Analyze this code" --files src/main.py
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" minimax "Analyze this code" --files src/main.py
 
 # With specific model
-python scripts/delegation_executor.py minimax "Summarize" --files src/ --model MiniMax-M4
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" minimax "Summarize" --files src/ --model MiniMax-M4
 
 # Verify the CLI is installed and authenticated
-python scripts/delegation_executor.py minimax --verify
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" minimax --verify
 ```
 
 The executor reads the requested files and inlines their contents into
@@ -134,7 +134,7 @@ mmx text chat --message "..." > delegations/minimax/$(date +%Y%m%d_%H%M%S).md
 The shared delegation executor can auto-select the best service:
 
 ```bash
-uv run python scripts/delegation_executor.py auto "Analyze large codebase" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" auto "Analyze large codebase" \
   --files src/
 ```
 

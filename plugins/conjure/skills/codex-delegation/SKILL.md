@@ -76,7 +76,7 @@ path is valid and only the probe sees both.
 ### Using the shared delegation executor
 
 ```bash
-uv run python scripts/delegation_executor.py codex "Explain this module" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" codex "Explain this module" \
   --files src/
 ```
 

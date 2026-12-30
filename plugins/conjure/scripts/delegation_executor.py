@@ -19,6 +19,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
+# Run by path from a skill, Python puts scripts/ on sys.path, not the plugin
+# root that the package imports below resolve against.
+_PLUGIN_ROOT = str(Path(__file__).resolve().parent.parent)
+if _PLUGIN_ROOT not in sys.path:
+    sys.path.insert(0, _PLUGIN_ROOT)
+
 from scripts.delegation_envelope import read_envelope
 from scripts.delegation_prompt import (
     MAX_INLINE_CONTEXT_BYTES,

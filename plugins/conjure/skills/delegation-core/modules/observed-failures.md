@@ -189,8 +189,8 @@ because the question there is what reaches a caller.
 Run the pair per provider and compare, from `plugins/conjure`:
 
 ```bash
-uv run python scripts/delegation_executor.py codex --verify
-uv run python scripts/delegation_executor.py codex "Reply with: pong"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" codex --verify
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" codex "Reply with: pong"
 ```
 
 Redirect each to a file before reading it: codex answers a four-word
@@ -201,7 +201,7 @@ The failure shapes need no credentials, and the two that matter most
 are one command each:
 
 ```bash
-uv run python scripts/delegation_executor.py gemini "--usage"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" gemini "--usage"
 uv run python -c "import sys; sys.path.insert(0, '.'); \
 from scripts.delegation_executor import _delivered_prompt, Delegator; \
 print(repr(_delivered_prompt(Delegator().services['minimax'], 'ASK', ['/nope'])))"

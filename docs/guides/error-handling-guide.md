@@ -65,7 +65,7 @@ python -m abstract.tools.health_check
 python -m memory_palace.tools.health_check
 
 # Quota status check
-python conjure/scripts/quota_tracker.py --status
+python3 plugins/conjure/scripts/quota_tracker.py --status
 ```
 
 ### Step 2: Identification

@@ -69,7 +69,7 @@ local server has no credential to check.
 ### Using the shared delegation executor
 
 ```bash
-uv run python scripts/delegation_executor.py glimmer "Summarize" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" glimmer "Summarize" \
   --files src/
 ```
 

@@ -88,15 +88,15 @@ qwen's credential state, including an expiry that has passed.
 ### Using Shared Delegation Executor
 ```bash
 # Basic file analysis
-uv run python scripts/delegation_executor.py qwen "Analyze this code" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" qwen "Analyze this code" \
   --files src/main.py
 
 # With specific model
-uv run python scripts/delegation_executor.py qwen "Summarize" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" qwen "Summarize" \
   --files src/**/*.py --model coder-model
 
 # With output format
-uv run python scripts/delegation_executor.py qwen "Extract functions" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" qwen "Extract functions" \
   --files src/main.py --format json
 ```
 
@@ -122,7 +122,7 @@ qwen -p "..." > delegations/qwen/$(date +%Y%m%d_%H%M%S).md
 The shared delegation executor can auto-select the best service:
 ```bash
 # Auto-select a service for the task
-uv run python scripts/delegation_executor.py auto "Analyze large codebase" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" auto "Analyze large codebase" \
   --files src/**/*
 ```
 

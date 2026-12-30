@@ -75,7 +75,7 @@ variable to check when the provider set is open-ended.
 ### Using the shared delegation executor
 
 ```bash
-uv run python scripts/delegation_executor.py opencode "Find the bug" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" opencode "Find the bug" \
   --files src/
 ```
 

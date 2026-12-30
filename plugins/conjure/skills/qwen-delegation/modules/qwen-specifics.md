@@ -40,7 +40,13 @@ Qwen OAuth carries no per-token price. For API-key auth, use the
 ## Qwen-Specific Troubleshooting
 
 ### Rate Limits
-- Check with: `uv run python scripts/delegation_executor.py --verify qwen`
+
+- Check with:
+
+  ```bash
+  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" --verify qwen
+  ```
+
 - Space requests out. Every OAuth request runs the same `coder-model`
 
 ### Installation Issues

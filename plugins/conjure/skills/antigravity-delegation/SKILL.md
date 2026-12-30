@@ -64,16 +64,16 @@ Run these from `plugins/conjure`:
 
 ```bash
 # Read-only, which is also what a bare call gets
-uv run python scripts/delegation_executor.py antigravity \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" antigravity \
   "List defects in this file, each with its line and a failing input" \
   --files src/parser.py
 
 # Edits allowed in the current workspace
-uv run python scripts/delegation_executor.py antigravity \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" antigravity \
   "Fix the off-by-one in src/parser.py. Change no other file." --write
 
 # Continue a session by the id printed on stderr
-uv run python scripts/delegation_executor.py antigravity \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" antigravity \
   "Now cover the empty input" --write --resume <session-id>
 ```
 

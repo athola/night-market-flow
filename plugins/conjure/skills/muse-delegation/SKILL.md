@@ -85,7 +85,7 @@ service declares an empty auth probe and verification checks
 ### Using the shared delegation executor
 
 ```bash
-uv run python scripts/delegation_executor.py muse "Summarize this module" \
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" muse "Summarize this module" \
   --files src/
 ```
 
