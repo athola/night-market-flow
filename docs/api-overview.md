@@ -11,7 +11,7 @@ details follow in the next section.
 
 ## API Inventory
 
-The ecosystem includes 136 CLI commands, 203 modular
+The ecosystem includes 138 CLI commands, 203 modular
 skills, 57 specialized agents, and 13 Python packages
 with public APIs. We also maintain 59 executable hooks.
 
@@ -25,7 +25,7 @@ with public APIs. We also maintain 59 executable hooks.
 | conserve | 2.0.0 | 6 | 12 | 5 | No | - |
 | egregore | 2.0.0 | 5 | 4 | 1 | No | - |
 | gauntlet | 2.0.0 | 6 | 7 | 1 | Yes | - |
-| herald | 2.0.0 | 0 | 0 | 0 | No | - |
+| herald | 2.0.0 | 2 | 0 | 0 | No | - |
 | hookify | 2.0.0 | 6 | 2 | 0 | No | - |
 | imbue | 2.0.0 | 5 | 16 | 1 | No | - |
 | leyline | 2.0.0 | 4 | 19 | 0 | Yes | - |
@@ -101,7 +101,9 @@ ONNX Runtime inference through the oracle sidecar.
 ### Herald (v2.0.0)
 Standalone notification system for Claude Code plugins.
 Provides GitHub issue alerts and webhook support for
-Slack, Discord, and generic endpoints.
+Slack, Discord, and generic endpoints. Commands send one
+alert (`notify`) and hold a release while anyone can pause
+it (`release-countdown`).
 
 ### Hookify (v2.0.0)
 Behavioral rules engine with markdown-based configuration.

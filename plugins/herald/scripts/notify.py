@@ -4,21 +4,31 @@
 Provides GitHub issue alerts and webhook support for agent workflows
 and CI. Sends notifications on crashes, rate limits, pipeline
 failures, completions, and watchdog relaunches.
+
+Run as a program it sends one alert. Exit 0 when every channel asked for
+took it, 1 when one did not, 2 when the request itself was wrong. The
+webhook URL comes from ``HERALD_WEBHOOK_URL``: it is a credential, and an
+argument would show it to every local user.
 """
 
 from __future__ import annotations
 
+import argparse
 import enum
 import ipaddress
 import json
 import logging
+import os
 import socket
 import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
+
+WEBHOOK_ENV = "HERALD_WEBHOOK_URL"
 
 
 class WebhookURLError(ValueError):
@@ -178,6 +188,11 @@ def build_issue_body(
         lines.extend(["### Detail", "", "_No additional detail provided._"])
 
     return "\n".join(lines)
+
+
+def _issue_title(event: AlertEvent, ctx: AlertContext) -> str:
+    title = f"[{ctx.source}] {event.value}"
+    return f"{title} - {ctx.work_item_id}" if ctx.work_item_id else title
 
 
 def create_github_alert(
@@ -403,9 +418,7 @@ def alert(
     )
 
     if overseer_method == "github-repo-owner":
-        title = f"[{source}] {event.value}"
-        if ctx.work_item_id:
-            title = f"[{source}] {event.value} - {ctx.work_item_id}"
+        title = _issue_title(event, ctx)
         labels = [source, event.value]
         if create_github_alert(title=title, body=body, labels=labels):
             success = True
@@ -421,3 +434,79 @@ def alert(
             success = True
 
     return success
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Send one alert as a GitHub issue, a webhook message, or both.",
+        epilog=f"The webhook URL is read from {WEBHOOK_ENV}.",
+    )
+    parser.add_argument("event", choices=[event.value for event in AlertEvent])
+    parser.add_argument("--detail", default="", help="what happened")
+    parser.add_argument(
+        "--source", default="herald", help="who reports it (default herald)"
+    )
+    parser.add_argument("--item-id", default="", help="work item, added to the title")
+    parser.add_argument("--item-ref", default="", help="link or reference to the item")
+    parser.add_argument("--stage", default="")
+    parser.add_argument("--step", default="")
+    parser.add_argument(
+        "--no-issue", action="store_true", help="send to the webhook only"
+    )
+    parser.add_argument(
+        "--webhook-format",
+        choices=("slack", "discord", "generic"),
+        default="generic",
+        help="webhook payload shape (default generic)",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="show the alert and send nothing"
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Send the alert described on the command line."""
+    parser = _parser()
+    args = parser.parse_args(argv)
+    webhook_url = os.environ.get(WEBHOOK_ENV, "")
+    if args.no_issue and not webhook_url:
+        parser.error(f"--no-issue needs {WEBHOOK_ENV}, or the alert goes nowhere")
+
+    event = AlertEvent(args.event)
+    ctx = AlertContext(
+        work_item_id=args.item_id,
+        work_item_ref=args.item_ref,
+        stage=args.stage,
+        step=args.step,
+        detail=args.detail,
+        source=args.source,
+    )
+    if args.dry_run:
+        if not args.no_issue:
+            print(f"GitHub issue: {_issue_title(event, ctx)}\n")
+            print(build_issue_body(event, ctx, ctx.source))
+        if webhook_url:
+            print(f"\nwebhook: {urlparse(webhook_url).hostname}")
+        print("\nDry run: nothing was sent.")
+        return 0
+
+    # One call for each channel: alert() is True when either worked.
+    outcomes = {}
+    if not args.no_issue:
+        outcomes["GitHub issue"] = alert(event, ctx=ctx)
+    if webhook_url:
+        outcomes["webhook"] = alert(
+            event,
+            overseer_method="none",
+            webhook_url=webhook_url,
+            webhook_format=args.webhook_format,
+            ctx=ctx,
+        )
+    for channel, sent in outcomes.items():
+        print(f"{channel}: {'sent' if sent else 'failed'}")
+    return 0 if all(outcomes.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

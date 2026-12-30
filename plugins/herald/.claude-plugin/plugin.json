@@ -3,7 +3,10 @@
   "version": "2.0.0",
   "description": "Standalone notification system for agent workflows and CI. Provides GitHub issue alerts and webhook support (Slack, Discord, generic).",
   "skills": [],
-  "commands": [],
+  "commands": [
+    "./commands/notify.md",
+    "./commands/release-countdown.md"
+  ],
   "agents": [],
   "hooks": [],
   "keywords": [

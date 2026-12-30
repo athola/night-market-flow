@@ -21,13 +21,12 @@ on the full egregore orchestrator.
 ## Usage
 
 ```python
-from notify import AlertEvent, alert
+from notify import AlertContext, AlertEvent, alert
 
 # Send a GitHub issue alert
 alert(
     event=AlertEvent.CRASH,
-    detail="Worker process crashed",
-    source="my-plugin",
+    ctx=AlertContext(detail="Worker process crashed", source="my-plugin"),
 )
 
 # Send to Slack webhook
@@ -35,9 +34,22 @@ alert(
     event=AlertEvent.PIPELINE_FAILURE,
     webhook_url="https://hooks.slack.com/services/T00/B00/xxx",
     webhook_format="slack",
-    detail="Build failed on main",
+    ctx=AlertContext(detail="Build failed on main"),
 )
 ```
+
+`alert()` returns True when at least one channel took the alert.
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `/herald:notify` | Send one alert as a GitHub issue, a webhook message, or both |
+| `/herald:release-countdown` | Announce a release and hold it while anyone can pause it |
+
+`/herald:notify` reads its webhook URL from `HERALD_WEBHOOK_URL` and
+shows the alert without sending it under `--dry-run`. Both commands run
+only when a person types them.
 
 ## Alert Events
 
@@ -109,9 +121,10 @@ read, so the default behavior never depends on the network.
 
 Herald registers no skills intentionally. It is a hook-and-script
 library: other plugins call its scripts directly or invoke its hooks
-rather than using it as a skill source. Adding skills here would
-create an inappropriate coupling layer between notification mechanics
-and skill dispatch.
+rather than using it as a skill source. Its two commands add nothing to
+that library. They are how a person runs the scripts. Adding skills here
+would create an inappropriate coupling layer between notification
+mechanics and skill dispatch.
 
 ## Development
 

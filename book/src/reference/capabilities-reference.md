@@ -307,6 +307,8 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/gauntlet-progress` | gauntlet | Show challenge accuracy stats, weak areas, streak, and retests due |
 | `/git-catchup` | sanctum | Git repository catchup |
 | `/harden` | pensive | Active codebase hardening with NIST/CWE-cited findings and concrete remediation proposals |
+| `/herald:notify` | herald | Send one alert as a GitHub issue, a webhook message, or both |
+| `/herald:release-countdown` | herald | Announce a release and hold it while anyone can pause it |
 | `/hookify` | hookify | Create behavioral rules to prevent unwanted actions |
 | `/hookify:configure` | hookify | Interactive rule enable/disable interface |
 | `/hookify:from-hook` | hookify | Convert Python SDK hooks to declarative rules |

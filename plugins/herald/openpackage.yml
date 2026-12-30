@@ -1,8 +1,7 @@
 name: herald
 version: 2.0.0
-# herald is a library plugin - it provides a Python notification API
-# (scripts/notify.py) consumed by other plugins, not a skill/hook/agent
-# plugin for direct user interaction.
+# herald is a library plugin: other plugins load its notification API
+# (scripts/notify.py). Its two commands run the same scripts by hand.
 type: library
 description: Standalone notification system for agent workflows and CI. Provides GitHub issue alerts and
   webhook support (Slack, Discord, generic).
@@ -18,3 +17,6 @@ author:
   name: Alex Thola
   url: https://github.com/athola
 license: MIT
+commands:
+- commands/notify.md
+- commands/release-countdown.md

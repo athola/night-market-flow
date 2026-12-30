@@ -3,7 +3,8 @@
 
 .PHONY: help deps fix check clean \
 	status debug-variables \
-	test
+	test test-notify test-release-countdown \
+	demo-notify demo-release-countdown demo-herald-commands
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts tests
@@ -32,6 +33,24 @@ fix: ## Auto-fix lint issues
 
 test: ## Run tests
 	$(PYTEST) $(PYTEST_TARGETS) -v --tb=short
+
+test-notify: ## Test /notify (runs the tests of notify.py)
+	$(PYTEST) tests/test_notify.py tests/test_notify_cli.py -v --no-cov
+
+test-release-countdown: ## Test /release-countdown (runs the tests of release_countdown.py)
+	$(PYTEST) tests/test_release_countdown.py -v --no-cov
+
+demo-notify: ## Show the alert a failed build would send, and send nothing (LIVE)
+	@echo "=== Herald notify Demo (LIVE) ==="
+	$(UV_RUN) python scripts/notify.py pipeline_failure --source demo \
+		--detail "Build failed on main" --dry-run
+
+demo-release-countdown: ## Show a release stopped because nobody could be told (LIVE)
+	@echo "=== Herald release-countdown Demo (LIVE) ==="
+	RELEASE_WEBHOOK_URL= $(UV_RUN) python scripts/release_countdown.py \
+		--minutes 1 --release v0.0.0-demo --repo owner/name || [ $$? -eq 2 ]
+
+demo-herald-commands: demo-notify demo-release-countdown ## Run every live command demo
 
 check: lint type-check test ## Run all checks
 	@echo "All checks passed!"

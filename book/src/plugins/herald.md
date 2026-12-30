@@ -9,9 +9,11 @@ notification capabilities. Any plugin can send alerts
 through herald without depending on the full egregore
 orchestrator.
 
-Herald is a pure library plugin: it declares no skills,
-commands, agents, or hooks. Plugins import its Python
-API directly (guarded with try/except per ADR-0001).
+Other plugins load herald's Python API directly (guarded
+with try/except per ADR-0001). A person runs the same
+scripts through two commands. Herald also registers one
+`Stop` hook, `double_shot_latte.py`, and declares no skills
+or agents.
 
 ## Installation
 
@@ -26,6 +28,13 @@ API directly (guarded with try/except per ADR-0001).
 - SSRF protection with URL validation
 - Configurable source labels for multi-plugin use
 
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `/herald:notify` | Send one alert as a GitHub issue, a webhook message, or both |
+| `/herald:release-countdown` | Announce a release and hold it while anyone can pause it |
+
 ## Alert Events
 
 | Event | Value | Description |
@@ -39,12 +48,11 @@ API directly (guarded with try/except per ADR-0001).
 ## Usage
 
 ```python
-from notify import AlertEvent, alert
+from notify import AlertContext, AlertEvent, alert
 
 alert(
     event=AlertEvent.CRASH,
-    detail="Worker process crashed",
-    source="my-plugin",
+    ctx=AlertContext(detail="Worker process crashed", source="my-plugin"),
 )
 ```
 
