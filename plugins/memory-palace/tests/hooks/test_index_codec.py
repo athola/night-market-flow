@@ -77,6 +77,18 @@ def test_half_an_emoji_is_replaced_so_every_reader_can_open_the_index(key: str) 
     }
 
 
+@pytest.mark.parametrize("length", [150, 200, 499, 1200])
+@pytest.mark.parametrize("character", ["\u6f22", "\x7f", "a"])
+def test_a_long_key_reads_back_in_a_yaml_reader(character: str, length: int) -> None:
+    """YAML counts an inline key as written, where one character can take six."""
+    index = {"entries": {character * length: {"title": "t"}}}
+
+    text = dedup._dump_index(index)
+
+    assert yaml.safe_load(text) == index
+    assert dedup._parse_index(text) == index
+
+
 @pytest.fixture
 def index_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "memory-palace-index.yaml"

@@ -39,8 +39,8 @@ if TYPE_CHECKING:
 _ESCAPED = re.compile("[\x7f-\uffff]")
 # Half of a character pair, as in a title cut mid-emoji. libyaml rejects it.
 _SURROGATE = re.compile("[\ud800-\udfff]")
-# YAML allows 1024 characters in an inline key, escapes included.
-_MAX_INLINE_KEY = 500
+# YAML allows 1024 characters in an inline key, quotes and escapes included.
+_MAX_INLINE_KEY = 1000
 
 
 def _require_yaml() -> Any:
@@ -63,10 +63,15 @@ def _parse_index(stream: Any) -> Any:
     return yaml.safe_load(text)
 
 
+def _as_json(value: Any, indent: int | None = None) -> str:
+    text = json.dumps(value, ensure_ascii=False, indent=indent)
+    return _ESCAPED.sub(lambda m: f"\\u{ord(m[0]):04x}", text)
+
+
 def _keys_suit_json(index: dict[str, Any]) -> bool:
     """Whether every URL, path and hash is text short enough to be inline."""
     return all(
-        isinstance(key, str) and len(key) <= _MAX_INLINE_KEY
+        isinstance(key, str) and len(_as_json(key)) <= _MAX_INLINE_KEY
         for section in index.values()
         if isinstance(section, dict)
         for key in section
@@ -93,8 +98,7 @@ def _dump_index(index: dict[str, Any]) -> str:
     if _keys_suit_json(index):
         # A date in a hand-edited file raises TypeError.
         with contextlib.suppress(TypeError):
-            as_json = json.dumps(index, ensure_ascii=False, indent=1)
-            return _ESCAPED.sub(lambda m: f"\\u{ord(m[0]):04x}", as_json) + "\n"
+            return _as_json(index, indent=1) + "\n"
     dumper = yaml.CSafeDumper if yaml.__with_libyaml__ else yaml.SafeDumper
     text: str = yaml.dump(
         index, Dumper=dumper, default_flow_style=False, sort_keys=False
