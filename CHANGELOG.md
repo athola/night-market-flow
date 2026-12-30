@@ -157,9 +157,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **memory-palace**: `knowledge-navigator` crashed on every search and
     answered "not found". Its documented commands now run from any folder,
     and a search result says where the concept is stored.
-  - **egregore**: `sentinel` reported expired cooldowns as active.
+  - **egregore**: `sentinel` reported expired cooldowns as active. Nothing
+    started it, and it is now removed (see Removed).
   - **sanctum**: `git-workspace-agent` could swap ahead and behind.
   - **conserve**: `context-optimizer` counts files with a command.
+- **egregore**: the summon loop checks for a cooldown before each skill
+  call. Its protocol asked for this and its steps left it out.
+- **conjure**: the commands in the delegation skills run from any folder.
+  They named `scripts/` in the user's project, and
+  `delegation_executor.py` needed an installed package to start.
+- **sanctum**: the `commit-messages` skill and `/commit-msg` say that a
+  message carries no line crediting an AI or a tool.
 - **sanctum**: `commit-agent` no longer ends its messages with a line that
   credits an AI. It did so in 44 of 44 runs.
 - **memory-palace**: on a busy machine, parallel web captures waited too
@@ -214,6 +222,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Release workflow**: `publish-clawhub` and `publish-awesome-lists` now
   run when the release countdown is off. The skipped countdown job made
   GitHub skip both, as it did on the v2.0.0 tag.
+
+### Removed
+
+- **egregore**: the `sentinel` agent. No command or skill started it. Run
+  `scripts/budget.py status` for the same answer.
 
 ## [2.0.0] - 2026-12-23
 

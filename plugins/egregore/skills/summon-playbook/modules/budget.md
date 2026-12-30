@@ -132,11 +132,12 @@ waits until the cooldown expires.
 
 Before starting any work, the orchestrator must check:
 
-```python
-if is_in_cooldown(budget):
-    # Do not start. Exit and let the watchdog retry later.
-    sys.exit(0)
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" status
 ```
+
+If `cooldown_active` is true, do not start. Exit with code 0
+and let the watchdog retry later.
 
 The watchdog also performs this check before launching a new
 session.

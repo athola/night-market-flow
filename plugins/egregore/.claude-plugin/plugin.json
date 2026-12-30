@@ -16,8 +16,7 @@
     "./commands/uninstall-watchdog.md"
   ],
   "agents": [
-    "./agents/orchestrator.md",
-    "./agents/sentinel.md"
+    "./agents/orchestrator.md"
   ],
   "hooks": [],
   "types": "./types/index.d.ts",

@@ -195,6 +195,19 @@ Determine the skill name or action to invoke.
 
 ### 4. Invoke the skill
 
+Check for a cooldown first:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" status
+```
+
+- If `cooldown_active` is true, exit with code 0. The
+  watchdog relaunches after the cooldown.
+- If it reports no budget file, no rate limit has been
+  recorded. Continue.
+- On any other error, the cooldown is unknown. Exit with
+  code 0.
+
 Call `Skill()` or execute the mapped action.
 Pass any required context (branch name, issue ref, etc.)
 from the work item.
@@ -367,9 +380,8 @@ Egregore sessions consume API tokens across a budget window
 (default: 5 hours).
 The budget protocol prevents runaway spending:
 
-1. **Before each skill call**, check `budget.json` for an
-   active cooldown. If `is_in_cooldown(budget)` returns
-   true, exit and let the watchdog retry later.
+1. **Before each skill call**, step 4 runs `budget.py
+   status` and exits when `cooldown_active` is true.
 2. **On rate limit error**, record the event via
    `budget.record_rate_limit(cooldown_minutes)`.
    The cooldown duration equals the API retry-after header

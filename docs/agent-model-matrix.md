@@ -119,7 +119,6 @@ work that misses a subtle finding costs more than the tokens it saved.
 |-------|-----|
 | `abstract:plugin-validator` | Schema validation against a fixed manifest spec |
 | `conserve:context-optimizer` | Token counting and threshold comparison |
-| `egregore:sentinel` | Budget check, returns a status signal |
 | `memory-palace:knowledge-navigator` | Lookup and retrieval from an existing index |
 | `parseltongue:python-linter` | Applies ruff rules, output is machine-checked |
 | `sanctum:commit-agent` | Formats a conventional commit from a staged diff |

@@ -35,5 +35,4 @@ commands:
 - commands/uninstall-watchdog.md
 agents:
 - agents/orchestrator.md
-- agents/sentinel.md
 hooks: hooks/hooks.json

@@ -45,7 +45,6 @@ hooks that keep a session looping are Claude Code extras.
 | Agent | Description |
 |-------|-------------|
 | `orchestrator` | Manages autonomous development lifecycle |
-| `sentinel` | Reports budget and cooldown status |
 
 ## Usage Examples
 
@@ -154,9 +153,10 @@ systemctl --user disable --now egregore-watchdog.timer
 Egregore uses a convention-based approach where
 autonomous sessions follow project conventions stored
 in `conventions/`. The orchestrator agent manages the
-session lifecycle. The watchdog daemon relaunches a
-session after a crash or a cooldown, and the sentinel
-agent reports whether the budget allows more work.
+session lifecycle. Before each skill call it runs
+`scripts/budget.py status` and exits while a cooldown is
+active. The watchdog daemon relaunches a session after a
+crash or a cooldown.
 
 ## Manifest and Alerts
 

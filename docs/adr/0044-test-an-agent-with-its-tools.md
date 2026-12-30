@@ -75,6 +75,13 @@ line even when other instructions ask for one.
   rounds were rescored.
 - Each scenario asks for one clear task. None tests an agent on a vague
   request or on a repository of real size.
-- `web-searcher` can use the You.com search tool when it is configured. That
-  path has not been run.
-- No command or skill dispatches `sentinel`.
+- `web-searcher` with the You.com tool ran on 3 topics and `triz-analyst` on
+  2. Each run listed exactly the searches it made, and every address it gave
+  had appeared in a result. Neither count supports a rate.
+
+## The sentinel agent was removed
+
+`egregore:sentinel` had no caller, and its work had become one command,
+`budget.py status`. Step 4 of the summon loop now runs that command before
+each skill call. The loop's protocol already asked for the check, and its
+numbered steps had left it out.

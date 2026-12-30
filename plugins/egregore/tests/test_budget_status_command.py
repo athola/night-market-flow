@@ -1,6 +1,6 @@
-"""The budget reports its own status, so an agent does not work it out.
+"""The budget reports its own status, so a session does not work it out.
 
-``agents/sentinel.md`` named ``tokens_used``, ``token_limit`` and
+An agent did this before. Its file named ``tokens_used``, ``token_limit`` and
 ``rate_limit_count``. ``budget.json`` has none of them and egregore knows no
 limit. Run as deployed on 2026-12-28, the agent answered with a status of
 its own ("unknown") and twice called an expired cooldown active, having read
@@ -13,7 +13,6 @@ import json
 import re
 import subprocess
 import sys
-from dataclasses import fields
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -86,7 +85,7 @@ def test_a_limit_that_cannot_be_divided_by_is_refused(tmp_path, limit) -> None:
         main(["status", str(tmp_path / "b.json"), "--token-limit", limit])
 
 
-def test_command_runs_from_another_folder_as_the_agent_runs_it(tmp_path) -> None:
+def test_command_runs_from_another_folder_as_the_loop_runs_it(tmp_path) -> None:
     save_budget(Budget(), tmp_path / ".egregore/budget.json")
     done = subprocess.run(
         [sys.executable, str(ROOT / "scripts/budget.py"), "status"],
@@ -98,9 +97,13 @@ def test_command_runs_from_another_folder_as_the_agent_runs_it(tmp_path) -> None
     assert json.loads(done.stdout)["status"] == "ok"
 
 
-def test_sentinel_names_only_fields_the_budget_has() -> None:
-    text = (ROOT / "agents/sentinel.md").read_text(encoding="utf-8")
-    known = {f.name for f in fields(Budget)} | set(budget_status(Budget(), now=NOW))
-    named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", text))
-    assert named <= known
-    assert "scripts/budget.py" in text
+def test_the_loop_checks_the_cooldown_before_it_invokes_a_skill() -> None:
+    """The protocol asked for this and the numbered steps never did it."""
+    text = (ROOT / "skills/summon-playbook/SKILL.md").read_text(encoding="utf-8")
+    step = text.split("### 4. Invoke the skill\n", 1)[1].split("\n### 5.", 1)[0]
+    command = step.index('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" status')
+    assert command < step.index("Call `Skill()`")
+    named = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", step))
+    assert "cooldown_active" in named
+    assert "no budget file" in step
+    assert named <= set(budget_status(Budget(), now=NOW))

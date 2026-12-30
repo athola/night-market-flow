@@ -3,7 +3,7 @@
 Tracks token usage within budget windows and manages cooldown
 periods after rate limits.
 
-``python3 budget.py status`` prints the status the sentinel agent returns.
+``python3 budget.py status`` prints the status the summon loop checks.
 """
 
 from __future__ import annotations
