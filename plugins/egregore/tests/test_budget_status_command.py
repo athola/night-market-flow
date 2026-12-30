@@ -136,7 +136,8 @@ def test_recording_a_rate_limit_starts_a_cooldown(tmp_path, capsys) -> None:
     left = datetime.fromisoformat(load_budget(path).cooldown_until) - datetime.now(
         timezone.utc
     )
-    assert timedelta(minutes=39) < left <= timedelta(minutes=40)
+    # Two clock readings, and this host's clock is stepped by a few seconds.
+    assert timedelta(minutes=39) < left < timedelta(minutes=41)
 
 
 @pytest.mark.parametrize(

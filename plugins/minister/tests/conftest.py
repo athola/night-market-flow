@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from minister import project_tracker
 from minister.project_tracker import ProjectTracker, Task
 
 # Seed RNG for deterministic test data generation
@@ -28,6 +29,24 @@ if TYPE_CHECKING:
 # =============================================================================
 # Base Fixtures: Isolation & Cleanup
 # =============================================================================
+
+
+@pytest.fixture
+def stopped_clock(monkeypatch: pytest.MonkeyPatch) -> datetime:
+    """Hold the tracker's clock still and return its time.
+
+    A clock set back between the test's reading and the tracker's made a
+    timestamp too early and turned 14 days into 13.
+    """
+    now = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
+
+    class StoppedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    monkeypatch.setattr(project_tracker, "datetime", StoppedClock)
+    return now
 
 
 @pytest.fixture

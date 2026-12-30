@@ -14,6 +14,7 @@ import os
 import time
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
@@ -27,6 +28,19 @@ from speckit.caching import (
     cached,
     get_cache,
 )
+
+
+@pytest.fixture(autouse=True)
+def _stop_the_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hold now still, so a clock set back mid-test moves no expiry.
+
+    A cache file's mtime still comes from the real clock.
+    """
+    now = time.time()
+    stopped = SimpleNamespace(time=lambda: now)
+    monkeypatch.setattr(speckit.caching, "time", stopped)
+    monkeypatch.setitem(globals(), "time", stopped)
+
 
 # ============================================================================
 # SpecKitCache.__init__
@@ -200,8 +214,27 @@ class TestIsExpired:
         ``ttl or default`` read 0 as unset.
         """
         cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        cache._cache_timestamps["k"] = time.time() - 0.001
+        cache._cache_timestamps["k"] = time.time()
         assert cache.is_expired("k", ttl=0) is True
+
+    def test_an_entry_stamped_ahead_of_now_is_expired(self, tmp_path: Path) -> None:
+        """After the clock is set back, an entry's age is negative.
+
+        It read as fresh until the clock caught up, however long that was.
+        """
+        cache = SpecKitCache(cache_dir=tmp_path / "cache")
+        ahead = time.time() + 7200
+        cache._cache_timestamps["memory"] = ahead
+        path = cache._get_cache_path("file")
+        path.write_text("{}")
+        os.utime(path, (ahead, ahead))
+        assert cache.is_expired("memory") is True
+        assert cache.is_expired("file") is True
+
+    def test_a_small_clock_correction_keeps_a_fresh_entry(self, tmp_path: Path) -> None:
+        cache = SpecKitCache(cache_dir=tmp_path / "cache")
+        cache._cache_timestamps["k"] = time.time() + 4
+        assert cache.is_expired("k") is False
 
     def test_file_hit_keeps_the_age_it_was_written_with(self, tmp_path: Path) -> None:
         """A file entry promoted to memory expires on the file's clock.

@@ -12,12 +12,14 @@ import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from update_plugins_modules import (
     KnowledgeQueueChecker,
     MetaEvaluator,
     PerformanceAnalyzer,
+    knowledge_queue,
 )
 
 
@@ -363,7 +365,7 @@ class TestKnowledgeQueueChecker:
         assert result[0]["file"] == "todo.md"
 
     @pytest.mark.unit
-    def test_sorts_by_priority_and_age(self, temp_queue_dir):
+    def test_sorts_by_priority_and_age(self, temp_queue_dir, monkeypatch):
         """
         Scenario: Sorting items by priority and age
 
@@ -378,13 +380,18 @@ class TestKnowledgeQueueChecker:
         low_file.write_text(low_content)
         # Age the low item by setting its mtime, not by sleeping: the sort
         # puts priority before age, and the age must be a known value.
-        three_days_ago = time.time() - 3 * 86400
+        # The clock is stopped too: set back between the two readings, a file
+        # exactly 3 days old reads as 2.
+        now = time.time()
+        monkeypatch.setattr(knowledge_queue, "time", SimpleNamespace(time=lambda: now))
+        three_days_ago = now - 3 * 86400
         os.utime(low_file, (three_days_ago, three_days_ago))
 
         # Create high priority item
         high_file = temp_queue_dir / "high.md"
         high_content = "---\nstatus: pending\npriority: high\n---\n\nHigh priority"
         high_file.write_text(high_content)
+        os.utime(high_file, (now, now))
 
         checker = KnowledgeQueueChecker(queue_dir=temp_queue_dir)
 

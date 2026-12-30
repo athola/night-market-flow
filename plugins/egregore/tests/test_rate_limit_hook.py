@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from io import StringIO
 from pathlib import Path
 
+import budget
 import pytest
 from budget import load_budget
 from rate_limit_hook import main
@@ -84,6 +85,15 @@ def _write_budget(tmp_path, cooldown_until):
     )
 
 
+NOW = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
+
+
+class _StoppedClock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return NOW
+
+
 def _cooldown_after_hook(tmp_path, monkeypatch):
     """Run the hook on a rate limit and return the recorded instant."""
     egregore_dir = tmp_path / ".egregore"
@@ -96,6 +106,7 @@ def _cooldown_after_hook(tmp_path, monkeypatch):
         "sys.stdin",
         StringIO(json.dumps({"hook_event_name": "StopFailure", "error": "rate_limit"})),
     )
+    monkeypatch.setattr(budget, "datetime", _StoppedClock)
     with pytest.raises(SystemExit):
         main()
     recorded = load_budget(egregore_dir / "budget.json").cooldown_until
@@ -108,7 +119,7 @@ class TestTheHookOnlyExtendsACooldown:
 
     def test_a_later_header_derived_reset_is_kept(self, tmp_path, monkeypatch):
         """A reset four hours out is not replaced by ten minutes of padding."""
-        reset = datetime.now(timezone.utc) + timedelta(hours=4)
+        reset = NOW + timedelta(hours=4)
         _write_budget(tmp_path, reset)
 
         assert _cooldown_after_hook(tmp_path, monkeypatch) == reset
@@ -117,12 +128,11 @@ class TestTheHookOnlyExtendsACooldown:
         self, tmp_path, monkeypatch
     ):
         """A cooldown one minute out moves to now plus the padding."""
-        before = datetime.now(timezone.utc)
-        _write_budget(tmp_path, before + timedelta(minutes=1))
+        _write_budget(tmp_path, NOW + timedelta(minutes=1))
 
         recorded = _cooldown_after_hook(tmp_path, monkeypatch)
 
-        assert recorded >= before + timedelta(minutes=10)
+        assert recorded == NOW + timedelta(minutes=10)
 
     def test_the_configured_padding_is_used(self, tmp_path, monkeypatch):
         """``budget.cooldown_padding_minutes`` in config.json sets the floor."""
@@ -131,12 +141,9 @@ class TestTheHookOnlyExtendsACooldown:
         (egregore_dir / "config.json").write_text(
             json.dumps({"budget": {"cooldown_padding_minutes": 25}})
         )
-        before = datetime.now(timezone.utc)
-
         recorded = _cooldown_after_hook(tmp_path, monkeypatch)
 
-        assert before + timedelta(minutes=25) <= recorded
-        assert recorded <= datetime.now(timezone.utc) + timedelta(minutes=25)
+        assert recorded == NOW + timedelta(minutes=25)
 
     def test_an_unreadable_config_falls_back_to_the_default_padding(
         self, tmp_path, monkeypatch
@@ -145,12 +152,9 @@ class TestTheHookOnlyExtendsACooldown:
         egregore_dir = tmp_path / ".egregore"
         egregore_dir.mkdir()
         (egregore_dir / "config.json").write_text("{not json")
-        before = datetime.now(timezone.utc)
-
         recorded = _cooldown_after_hook(tmp_path, monkeypatch)
 
-        assert before + timedelta(minutes=10) <= recorded
-        assert recorded <= datetime.now(timezone.utc) + timedelta(minutes=10)
+        assert recorded == NOW + timedelta(minutes=10)
 
 
 def test_an_unwritable_budget_is_reported_and_the_hook_still_exits_zero(

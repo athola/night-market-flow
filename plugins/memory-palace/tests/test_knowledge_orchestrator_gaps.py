@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
+from memory_palace.corpus import knowledge_orchestrator
 from memory_palace.corpus.knowledge_orchestrator import KnowledgeOrchestrator
 from memory_palace.corpus.marginal_value import (
     DeltaAnalysis,
@@ -132,15 +133,23 @@ class TestValidationDateFallbacks:
         self,
         orchestrator: KnowledgeOrchestrator,
         caplog: pytest.LogCaptureFixture,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """GIVEN a bad created_at and no other date THEN now is used with a warning."""
-        before = datetime.now(timezone.utc)
+        now = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
+
+        class StoppedClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        monkeypatch.setattr(knowledge_orchestrator, "datetime", StoppedClock)
         entry = {"id": "entry-1", "created_at": "garbage"}
 
         with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
             resolved = orchestrator._resolve_validation_date(entry, "entry-1")
 
-        assert before <= resolved <= datetime.now(timezone.utc)
+        assert resolved == now
         assert "Invalid created_at date format for entry entry-1" in caplog.text
 
     def test_valid_created_at_is_used_when_nothing_else_is_recorded(

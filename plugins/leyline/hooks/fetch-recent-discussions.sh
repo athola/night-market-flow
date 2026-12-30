@@ -170,11 +170,11 @@ CATEGORIES_TTL = 7 * 24 * 3600  # ids are stable; re-resolving them is waste
 ID_RE = re.compile(r"^[A-Za-z0-9_=-]+$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
-_started = time.time()
+_started = time.monotonic()
 
 
 def _remaining():
-    return min(PER_CALL_BUDGET, TOTAL_BUDGET - (time.time() - _started))
+    return min(PER_CALL_BUDGET, TOTAL_BUDGET - (time.monotonic() - _started))
 
 
 def emit(context):

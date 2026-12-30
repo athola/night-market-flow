@@ -35,6 +35,7 @@ class TestPassToken:
     """
 
     @pytest.mark.unit
+    @pytest.mark.usefixtures("stopped_gate_clock")
     def test_write_and_check_token(self, tmp_gauntlet_dir: Path) -> None:
         """
         Scenario: A freshly written token is valid
@@ -318,6 +319,7 @@ class TestMain:
         assert result is None
 
     @pytest.mark.unit
+    @pytest.mark.usefixtures("stopped_gate_clock")
     def test_allows_with_valid_token(
         self, sample_knowledge_base: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

@@ -73,20 +73,24 @@ class SpecKitCache:
         return self.cache_dir / f"{safe_category}{_CATEGORY_SEP}{digest}.json"
 
     def is_expired(self, key: str, ttl: int | None = None) -> bool:
-        """Check if cached data is expired."""
+        """Check if cached data is expired.
+
+        An entry stamped ahead of now was written before the clock was set
+        back. A small correction leaves it fresh, and one of *ttl* or more
+        expires it, so it cannot outlive its ttl by the size of the change.
+        """
         if ttl is None:
             ttl = self.default_ttl
 
         if key in self._cache_timestamps:
-            return time.time() - self._cache_timestamps[key] > ttl
+            stamped = self._cache_timestamps[key]
+        else:
+            cache_path = self._get_cache_path(key)
+            if not cache_path.exists():
+                return True
+            stamped = cache_path.stat().st_mtime
 
-        # Check file-based cache
-        cache_path = self._get_cache_path(key)
-        if cache_path.exists():
-            file_age = time.time() - cache_path.stat().st_mtime
-            return file_age > ttl
-
-        return True  # Not cached = expired
+        return abs(time.time() - stamped) >= ttl
 
     def get(
         self,

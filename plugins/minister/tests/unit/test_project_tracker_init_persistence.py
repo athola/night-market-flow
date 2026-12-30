@@ -8,7 +8,7 @@ Covers:
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from minister.project_tracker import InitiativeTracker, ProjectTracker, Task
@@ -205,7 +205,7 @@ class TestDataPersistence:
         assert reloaded_task.github_issue == original_task.github_issue
 
     def test_save_updates_last_updated_timestamp(
-        self, empty_tracker: ProjectTracker
+        self, empty_tracker: ProjectTracker, stopped_clock: datetime
     ) -> None:
         """GIVEN tracker with tasks.
 
@@ -227,7 +227,6 @@ class TestDataPersistence:
             created_date="2025-01-01T10:00:00",
             updated_date="2025-01-01T10:00:00",
         )
-        before_save = datetime.now(timezone.utc)
 
         # Act
         empty_tracker.add_task(task)
@@ -236,4 +235,4 @@ class TestDataPersistence:
         with open(empty_tracker.data_file, encoding="utf-8") as f:
             data = json.load(f)
         last_updated = datetime.fromisoformat(data["last_updated"])
-        assert last_updated >= before_save
+        assert last_updated == stopped_clock

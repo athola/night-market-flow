@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -39,6 +40,15 @@ HOOK_PATH = Path(mod.__file__).resolve()
 # ---------------------------------------------------------------------------
 # 1. Platform detection: send_notification() routes to the right command
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _stop_the_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One reading per test, so a clock set back moves no window edge."""
+    now = time.time()
+    stopped = SimpleNamespace(time=lambda: now)
+    monkeypatch.setattr(mod, "time", stopped)
+    monkeypatch.setitem(globals(), "time", stopped)
 
 
 class TestPlatformDetectionIntegration:

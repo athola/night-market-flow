@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from memory_palace.corpus import decay_model
 from memory_palace.corpus.decay_model import (
     DECAY_CONFIG,
     DEFAULT_IMPORTANCE_SCORE,
@@ -19,6 +20,25 @@ from memory_palace.corpus.decay_model import (
     get_decay_floor,
     get_importance_class,
 )
+
+_NOW = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
+
+
+class _StoppedClock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return _NOW
+
+
+@pytest.fixture(autouse=True)
+def _stop_the_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hold now still in the model and here.
+
+    An age of exactly 21 days read as 20 when the clock was set back
+    between the two readings.
+    """
+    monkeypatch.setattr(decay_model, "datetime", _StoppedClock)
+    monkeypatch.setitem(globals(), "datetime", _StoppedClock)
 
 
 class TestDecayCurve:
@@ -200,7 +220,6 @@ class TestDecayModel:
         model.validate_entry("entry-1", now)
 
         validation_date = model.get_validation_date("entry-1")
-        assert isinstance(validation_date, datetime)
         assert validation_date == now
 
     def test_get_validation_date_unknown_entry(self, model: DecayModel) -> None:

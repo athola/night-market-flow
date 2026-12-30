@@ -1,10 +1,12 @@
 """Tests for experience library storage and retrieval."""
 
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
+from abstract import experience_library
 from abstract.experience_library import ExperienceLibrary, format_context
 
 PROJECT = "proj-a"
@@ -82,12 +84,24 @@ class TestExperienceLibraryStorage:
         assert len(entries) == 0
 
 
+class _TickingClock(datetime):
+    """Each reading is a second after the last, which a real clock is not."""
+
+    _reading = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    @classmethod
+    def now(cls, tz=None):
+        cls._reading += timedelta(seconds=1)
+        return cls._reading
+
+
 class TestExperienceLibraryRetrieval:
     """Recent entries are what the PreToolUse hook injects."""
 
     def test_recent_entries_returns_newest_first_up_to_limit(
-        self, tmp_path: Path
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        monkeypatch.setattr(experience_library, "datetime", _TickingClock)
         lib = ExperienceLibrary(tmp_path / "experience-library")
         # Hash filenames sort in an order unrelated to insertion.
         for task in ("alpha", "bravo", "charlie", "delta"):

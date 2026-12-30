@@ -7,7 +7,7 @@ Covers:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 import pytest
 
@@ -188,7 +188,7 @@ class TestUpdateTask:
         assert updated_task.github_issue == "https://github.com/org/repo/pull/789"
 
     def test_update_task_sets_updated_date(
-        self, populated_tracker: ProjectTracker
+        self, populated_tracker: ProjectTracker, stopped_clock: datetime
     ) -> None:
         """GIVEN tracker with task.
 
@@ -198,7 +198,6 @@ class TestUpdateTask:
         # Arrange
         task_id = populated_tracker.data.tasks[0].id
         original_date = populated_tracker.data.tasks[0].updated_date
-        before_update = datetime.now(timezone.utc)
 
         # Act
         populated_tracker.update_task(task_id, {"status": "Done"})
@@ -206,7 +205,7 @@ class TestUpdateTask:
         # Assert
         updated_task = next(t for t in populated_tracker.data.tasks if t.id == task_id)
         updated_date = datetime.fromisoformat(updated_task.updated_date)
-        assert updated_date >= before_update
+        assert updated_date == stopped_clock
         assert updated_task.updated_date != original_date
 
     def test_update_task_persists_changes(

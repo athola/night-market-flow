@@ -254,7 +254,8 @@ class TestDurationTracking:
             "CLAUDE_HOME": str(tmp_path),
         }
 
-        # Create pre-state, then backdate its start by 5s. Rewriting the
+        # Create pre-state, then backdate its start by a minute, which is
+        # more than the machine's clock is ever set back. Rewriting the
         # timestamp replaces a sleep: the interval is fixed by the test, not
         # by how fast the machine runs two subprocesses.
         run_hook(pre_hook_path, {**env, "CLAUDE_TOOL_OUTPUT": ""})
@@ -263,7 +264,7 @@ class TestDurationTracking:
         )
         state = json.loads(state_file.read_text())
         state["timestamp"] = (
-            datetime.now(timezone.utc) - timedelta(seconds=5)
+            datetime.now(timezone.utc) - timedelta(minutes=1)
         ).isoformat()
         state_file.write_text(json.dumps(state))
 
@@ -275,7 +276,7 @@ class TestDurationTracking:
         log_text = _log_text(log_dir)
         entry = json.loads(log_text.strip())
 
-        assert 5000 <= entry["duration_ms"] < 60000, f"Duration ~5s, got {entry}"
+        assert 50_000 <= entry["duration_ms"] < 120_000, f"Duration ~60s, got {entry}"
 
     def test_should_handle_missing_pre_state_gracefully(
         self, post_skill_env: dict[str, str], tmp_path: Path
@@ -753,15 +754,25 @@ class TestOverlappingInvocationsPairByToolUseId:
                 tmp_path,
             )
 
-        call(pre, "toolu_a")
-        call(pre, "toolu_b")
+        observability = tmp_path / "skills" / "observability"
+
+        def start_a_minute_ago(use_id: str) -> None:
+            """A clock set back mid-call reads as no duration, by design."""
+            call(pre, use_id)
+            path = observability / f"abstract@skill-auditor@id-{use_id}.json"
+            state = json.loads(path.read_text())
+            started = datetime.fromisoformat(state["timestamp"])
+            state["timestamp"] = (started - timedelta(minutes=1)).isoformat()
+            path.write_text(json.dumps(state))
+
+        start_a_minute_ago("toolu_a")
+        start_a_minute_ago("toolu_b")
         call(pre, "toolu_failed")
         call(post, "toolu_b")
         call(post, "toolu_a")
-        call(pre, "toolu_c")
+        start_a_minute_ago("toolu_c")
         call(post, "toolu_c")
 
-        observability = tmp_path / "skills" / "observability"
         left = sorted(p.name for p in observability.glob("*"))
         assert left == ["abstract@skill-auditor@id-toolu_failed.json"]
         log_dir = tmp_path / "skills" / "logs" / "abstract" / "skill-auditor"

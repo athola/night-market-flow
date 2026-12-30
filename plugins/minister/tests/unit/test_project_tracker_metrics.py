@@ -276,7 +276,7 @@ class TestCalculateOverallMetrics:
         assert metrics["total_effort"] == 15.0
 
     def test_calculate_overall_metrics_burn_rate(
-        self, empty_tracker: ProjectTracker
+        self, empty_tracker: ProjectTracker, stopped_clock: datetime
     ) -> None:
         """GIVEN tasks created over time with some completed.
 
@@ -284,7 +284,7 @@ class TestCalculateOverallMetrics:
         THEN burn rate reflects hours per week.
         """
         # Arrange - Create tasks 14 days ago, complete some
-        base_date = datetime.now(timezone.utc) - timedelta(days=14)
+        base_date = stopped_clock - timedelta(days=14)
         for i in range(4):
             task = Task(
                 id=f"TSK-{i}",
@@ -298,7 +298,7 @@ class TestCalculateOverallMetrics:
                 completion_percent=100.0 if i < 2 else 0.0,
                 due_date="2025-01-15",
                 created_date=base_date.isoformat(),
-                updated_date=datetime.now(timezone.utc).isoformat(),
+                updated_date=stopped_clock.isoformat(),
             )
             empty_tracker.add_task(task)
 

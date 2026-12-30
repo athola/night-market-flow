@@ -575,6 +575,7 @@ class TestAnswerEvaluatorWritesThePassToken:
             return answer_main([str(challenge_file), answer, *flags])
 
     @pytest.mark.unit
+    @pytest.mark.usefixtures("stopped_gate_clock")
     def test_a_gate_pass_writes_a_token_the_gate_accepts(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

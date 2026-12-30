@@ -14,10 +14,12 @@ import os
 import random
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
+from abstract import experience_library
 from abstract.experience_library import ExperienceLibrary, project_key
 from abstract.improvement_memory import ImprovementMemory
 from abstract.improvement_queue import ImprovementQueue, QueueEntry
@@ -29,6 +31,7 @@ if str(_HOOKS_DIR) not in sys.path:
 
 import homeostatic_monitor as hm
 import skill_execution_logger as sel
+
 from shared.stability import (
     STABILITY_GAP_THRESHOLD,
     stability_gap,
@@ -77,6 +80,17 @@ def _post_payload(tool_input: dict, response: object) -> dict:
         "tool_response": response,
         "session_id": "sess-1",
     }
+
+
+class _TickingClock(datetime):
+    """Each reading is a second after the last, which a real clock is not."""
+
+    _reading = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    @classmethod
+    def now(cls, tz=None):
+        cls._reading += timedelta(seconds=1)
+        return cls._reading
 
 
 class TestLoggerStoresExperience:
@@ -180,7 +194,10 @@ class TestPreHookInjectsExperience:
         assert self._context(tmp_path, opt_in=False) == ""
 
     @pytest.mark.unit
-    def test_injects_at_most_three_most_recent_entries(self, tmp_path: Path) -> None:
+    def test_injects_at_most_three_most_recent_entries(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(experience_library, "datetime", _TickingClock)
         library = _library(tmp_path)
         for task in ("task one", "task two", "task three", "task four"):
             library.store(

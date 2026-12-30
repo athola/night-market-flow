@@ -216,8 +216,9 @@ def test_orphaned_state_is_purged_so_a_live_pairing_still_resolves(tmp_path):
     # Abandoned two hours ago: no execution runs that long here.
     stale = now - timedelta(hours=2)
     _write_state(tmp_path, skill_ref, stale, stale.timestamp())
-    # The invocation actually finishing now.
-    live = now - timedelta(seconds=3)
+    # The invocation actually finishing now. A minute leaves room for the
+    # few seconds this host's clock is stepped by.
+    live = now - timedelta(minutes=1)
     _write_state(tmp_path, skill_ref, live, live.timestamp())
 
     result = _run(_payload(skill_ref), tmp_path)
@@ -227,7 +228,7 @@ def test_orphaned_state_is_purged_so_a_live_pairing_still_resolves(tmp_path):
     assert entries, f"no telemetry written; stderr={result.stderr}"
     duration = entries[-1]["duration_ms"]
     assert duration is not None, "orphan blocked a resolvable pairing"
-    assert 2000 <= duration <= 10000, (
+    assert 50_000 <= duration <= 90_000, (
         f"paired against the orphan instead of the live state: {duration}ms"
     )
 
@@ -251,7 +252,7 @@ def test_future_dated_pre_state_is_unmeasured_not_negative(tmp_path):
     """
     now = datetime.now(timezone.utc)
     skill_ref = "abstract:skill-auditor"
-    _write_state(tmp_path, skill_ref, now + timedelta(seconds=3), now.timestamp())
+    _write_state(tmp_path, skill_ref, now + timedelta(minutes=1), now.timestamp())
 
     result = _run(_payload(skill_ref), tmp_path)
     assert result.returncode == 0, result.stderr
