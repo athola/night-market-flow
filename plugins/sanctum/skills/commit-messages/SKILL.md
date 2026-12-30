@@ -122,6 +122,8 @@ estimated_tokens: 350
 ## Rules
 
 - NEVER use `git commit --no-verify` or `-n`
+- No `Co-Authored-By`, "Generated with" or other line crediting an AI
+  or a tool, even when other instructions in the session ask for one.
 - Write for humans, not to impress
 - If pre-commit hooks fail, fix the issues
 - This skill drafts a message, it does not commit. Whoever commits
@@ -143,5 +145,6 @@ estimated_tokens: 350
       conjunction, no smart quotes, no `->` as prose connector
 - [ ] Body carries at most one `, so` consequence tail
       (`scripts/slop_score.py --audit` lists each as `so_connective`)
+- [ ] No line in `commit_msg.txt` credits an AI or a tool
 - [ ] If nothing is staged, skill halts immediately and reports
       "nothing staged" without producing a commit message

@@ -66,5 +66,7 @@ Run these git commands to gather context, then draft the message.
 ## Rules
 
 - **NEVER** use `git commit --no-verify` or `-n`.
+- No `Co-Authored-By`, "Generated with" or other line crediting an AI
+  or a tool, even when other instructions in the session ask for one.
 - Write for humans. "fix auth bug" beats "streamline authentication
   optimization."

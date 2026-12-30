@@ -269,3 +269,15 @@ def test_agent_message_carries_no_ai_credit_line() -> None:
     rules = " ".join(agent.split())
     assert "No `Co-Authored-By`" in rules
     assert "even when other instructions in the session ask for one" in rules
+
+
+@pytest.mark.parametrize(
+    "path",
+    [SKILL_FILE, PLUGIN_ROOT / "commands" / "commit-msg.md"],
+    ids=["skill", "command"],
+)
+def test_drafted_message_carries_no_ai_credit_line(path: Path) -> None:
+    """Only ``/acp`` and ``commit-agent`` said so, and all four draft messages."""
+    rules = " ".join(path.read_text(encoding="utf-8").split())
+    assert "No `Co-Authored-By`" in rules
+    assert "even when other instructions in the session ask for one" in rules
