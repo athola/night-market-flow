@@ -179,6 +179,76 @@ def test_python39_matrix_names_exactly_the_plugins_with_python_hooks() -> None:
     assert listed == set(_plugins_with_python_hooks())
 
 
+def _hooks_untested_on_python39() -> list[str]:
+    """Return hooks that no test file in the matrix names."""
+    matrix = _workflow(PY39_WORKFLOW)["jobs"]["hook-tests"]["strategy"]["matrix"]
+    missed = []
+    for entry in matrix["include"]:
+        root = REPO_ROOT / "plugins" / entry["plugin"]
+        text = ""
+        for name in entry["hook_test_path"].split():
+            path = root / name
+            assert path.exists(), f"{entry['plugin']}: no such test path {name}"
+            files = sorted(path.rglob("test_*.py")) if path.is_dir() else [path]
+            text += "".join(f.read_text(encoding="utf-8") for f in files)
+        missed += [
+            f"{entry['plugin']}/{hook.stem}"
+            for hook in sorted((root / "hooks").glob("[!_]*.py"))
+            if not re.search(rf"\b{re.escape(hook.stem)}\b", text)
+        ]
+    return missed
+
+
+def test_python39_matrix_runs_a_test_of_every_hook() -> None:
+    """Naming the plugin is not enough: 18 hooks had tests it never ran."""
+    assert _hooks_untested_on_python39() == []
+
+
+# --------------------------------------------------------------------------
+# 2c: the checks in .pre-commit-config.yaml run in CI too
+# --------------------------------------------------------------------------
+
+
+def test_ci_runs_every_precommit_check_or_its_own_workflow() -> None:
+    """GIVEN the hooks the repo-checks workflow skips
+    WHEN each is looked up
+    THEN it is a real hook, and only checks another workflow runs are skipped.
+
+    A hook runs on the committer's machine, and only if it is installed
+    there. A commit made on the website reaches master unchecked.
+    """
+    job = _workflow(WORKFLOWS / "repo-checks.yml")["jobs"]["repo-checks"]
+    step = next(s for s in job["steps"] if "pre-commit run" in str(s.get("run")))
+    assert "--all-files" in step["run"]
+    skipped = set(step["env"]["SKIP"].split(","))
+    elsewhere = {
+        "run-plugin-typecheck": "typecheck.yml",
+        "run-plugin-tests": "plugin-tests.yml",
+        "slop-ratchet": "slop-check.yml",
+        "capabilities-sync-check": "capabilities-sync.yml",
+        "bandit": "security.yml",
+        "ruff-format": "lint.yml",
+        "ruff-fix": "lint.yml",
+        "ruff-check": "lint.yml",
+    }
+    # These need a claude CLI or the network, or they rewrite local data.
+    not_for_ci = {
+        "test-mods",
+        "check-ruff-version",
+        "check-pinned-versions",
+        "memory-palace-maintenance",
+    }
+    assert skipped == set(elsewhere) | not_for_ci
+    assert skipped <= {hook["id"] for hook in _precommit_hooks()}
+    assert all((WORKFLOWS / name).is_file() for name in elsewhere.values())
+
+
+def test_repo_checks_run_on_every_pull_request() -> None:
+    probe = "any/file.txt"
+    filters = _trigger_paths(_workflow(WORKFLOWS / "repo-checks.yml"), "pull_request")
+    assert any(f.match(probe) for f in filters)
+
+
 # --------------------------------------------------------------------------
 # 2d: the json_utils.sh drift check runs whenever a copy changes
 # --------------------------------------------------------------------------

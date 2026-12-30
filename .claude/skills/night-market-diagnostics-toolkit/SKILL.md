@@ -88,10 +88,12 @@ library-role skill no other skill invokes (the risk targeted by
   baseline mechanics). night-market-architecture-contract records
   the same exception in its ratchet invariants.
 - **Mutation exit codes are the contract.** CI
-  (`.github/workflows/mutation-testing.yml`) treats exit 0 and
-  exit 2 as success and posts survivors to the step summary. Only
-  exits other than 0 and 2 fail the workflow. So a green mutation
-  run does NOT mean zero survivors. Read the report.
+  (`.github/workflows/mutation-testing.yml`) reads the status as a bit
+  mask and fails on bit 1 (fatal) only. Survivors go to the step
+  summary. A run tests one slice of the files and may stop at its time
+  budget, which it reports as a warning. So a green mutation run does
+  NOT mean zero survivors, or that every file was tested. Read the
+  report.
 - **check_pinned_versions needs network access.** It queries GitHub
   for latest releases. Offline, expect failures that are
   environmental, not real findings.
@@ -158,8 +160,7 @@ Which failures stop a merge and which are signals:
       fail, shrinking the baseline locks in wins.
 - [ ] The blocking/advisory table matches `.pre-commit-config.yaml`
       entries.
-- [ ] Mutation exit-code semantics (0 clean, 2 survivors tolerated,
-      anything else is a crash) match
+- [ ] Mutation exit-code semantics (a bit mask, fatal on bit 1) match
       `.github/workflows/mutation-testing.yml`.
 
 ## Provenance and maintenance

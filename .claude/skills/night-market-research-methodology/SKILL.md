@@ -270,13 +270,13 @@ Mutation testing mutates source code and checks whether the tests
 notice. A surviving mutant is a test that cannot fail on that
 behavior, which is the "hollow check" failure mode from
 verifier-integrity Guard 2. CI runs it weekly plus on dispatch
-(`.github/workflows/mutation-testing.yml`). Exit codes: 0 means no
-survivors, 2 means survivors found, anything else is a crash. Local,
-per plugin:
+(`.github/workflows/mutation-testing.yml`), one slice of the files a
+week. The exit status is a bit mask: 1 fatal, 2 survivors, 4 timeouts,
+8 suspicious. Local, per plugin (a whole plugin can take hours):
 
 ```bash
 cd plugins/<plugin>
-uv pip install mutmut --quiet
+uv pip install 'mutmut<3' --quiet
 uv run mutmut run --paths-to-mutate=scripts/,src/ --tests-dir=tests/
 ```
 
@@ -358,7 +358,7 @@ one-line re-verification:
 - Background doc dirs still gitignored:
   `git check-ignore docs/research docs/backlog docs/superpowers`
 - Mutation exit-code semantics:
-  `rg -n "Exit codes" .github/workflows/mutation-testing.yml`
+  `rg -n "bit mask" .github/workflows/mutation-testing.yml`
 - Worthiness thresholds: reread `docs/backlog/queue.md`. It is a
   local file, absent on fresh clones. The thresholds are restated
   above.

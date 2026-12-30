@@ -1,0 +1,56 @@
+name: Repo Checks (pre-commit, every file)
+
+# Runs the checks in .pre-commit-config.yaml over the whole tree. Locally
+# they run only where the hooks are installed, so a commit made on the
+# website or from a fresh clone skipped them: lint suppressions, markdown
+# links, plugin manifests and the drift ratchets.
+#
+# SKIP names the hooks another workflow already runs, and the ones that
+# need a claude CLI or the network or that rewrite local data.
+# tests/test_ci_hand_kept_lists.py checks the list.
+#
+# No path filter: the hooks read every kind of file.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: repo-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  repo-checks:
+    name: pre-commit over every file
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Installed as a tool: `uv run` would put the project's venv first on
+      # PATH and hide a hook that needs more than the system python has.
+      - name: Install pre-commit
+        run: uv tool install pre-commit==4.7.0
+
+      - name: Run every check no other workflow runs
+        env:
+          SKIP: run-plugin-typecheck,run-plugin-tests,slop-ratchet,capabilities-sync-check,bandit,ruff-format,ruff-fix,ruff-check,test-mods,check-ruff-version,check-pinned-versions,memory-palace-maintenance
+        run: pre-commit run --all-files --show-diff-on-failure
+
+      - name: Check the deferred_capture.py wrappers against the contract
+        run: make verify-deferred-capture

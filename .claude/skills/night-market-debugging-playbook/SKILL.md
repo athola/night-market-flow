@@ -72,13 +72,13 @@ must stay importable under Python 3.9 (`.github/workflows/
 python39-compat.yml`). First command:
 
 ```bash
-uv run ruff check --select UP007 --target-version py39 plugins/<plugin>/hooks/
+uv run ruff check --select FA102 --target-version py39 plugins/<plugin>/hooks/
 rg -n 'datetime\.UTC|from datetime import UTC' plugins/<plugin>/
 ```
 
-What the result means: UP007 hits are bare `X | Y` union annotations
+What the result means: FA102 hits are bare `X | Y` union annotations
 that raise TypeError at import time on 3.9. The `rg` hits are the
-`datetime.UTC` alias (3.11+), which UP007 does not catch. Either one
+`datetime.UTC` alias (3.11+), which FA102 does not catch. Either one
 in a hook import chain breaks every hook at once: on PR #511 a single
 `datetime.UTC` in `leyline.quota_tracker` produced three cascade
 failures (18c9340d).
@@ -355,7 +355,7 @@ most likely to drift, with re-verification one-liners:
   `rg -n 'THRESHOLD|TIER1|TIER2' .github/workflows/slop-check.yml`
   (3.0 as of 2026-07-02).
 - py39 gates:
-  `rg -n 'UP007|--python 3.9' .github/workflows/python39-compat.yml`.
+  `rg -n 'FA102|--python 3.9' .github/workflows/python39-compat.yml`.
 - UP017 hold: `rg -n 'UP017' pyproject.toml`.
 - Canonical hook reader exists:
   `rg -n 'def read_hook_payload' plugins/abstract/hooks/shared/hook_io.py`.

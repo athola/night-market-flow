@@ -1,5 +1,10 @@
 name: Mutation Testing (Iron Law Pillar 3)
 
+# Each run tests one slice of a plugin's files, picked by
+# scripts/mutation_slice.py from the date. A whole plugin does not fit:
+# sanctum has about 5,000 mutants at some 10 seconds each, and every run
+# that tried hit the 6-hour job limit or lost its runner.
+
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +22,7 @@ permissions:
 jobs:
   mutation-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 240
     strategy:
       matrix:
         plugin: ${{ fromJson(github.event.inputs.plugin == 'all' && '["sanctum", "abstract", "imbue", "attune"]' || format('["{0}"]', github.event.inputs.plugin || 'sanctum')) }}
@@ -55,28 +61,44 @@ jobs:
       - name: Run mutation testing
         env:
           PLUGIN_NAME: ${{ matrix.plugin }}
+          BUDGET_MINUTES: "180"
         run: |
+          mutate_paths=$(python3 scripts/mutation_slice.py "plugins/$PLUGIN_NAME")
           cd "plugins/$PLUGIN_NAME"
-          # Build comma-separated list of directories to mutate
-          mutate_paths=$(find . -maxdepth 1 -type d \( -name scripts -o -name src \) -printf '%f/,' | sed 's/,$//')
           if [ -n "$mutate_paths" ]; then
+            echo "This week's files: $mutate_paths"
+            # A mutant can allocate without end, which takes the runner down.
+            ulimit -v 8000000
             # mutmut 2 exit status is a bit mask: 1 fatal, 2 survivors,
             # 4 timeouts, 8 suspicious. Only the fatal bit fails the job.
+            # `timeout` adds 124, and 137 when the interrupt was ignored.
             set +e
-            uv run mutmut run --paths-to-mutate="$mutate_paths" --tests-dir=tests/ --no-progress
+            timeout --signal=INT --kill-after=60 "${BUDGET_MINUTES}m" \
+              uv run mutmut run --paths-to-mutate="$mutate_paths" --tests-dir=tests/ --no-progress
             exit_code=$?
             set -e
-            if [ $((exit_code & 1)) -ne 0 ]; then
-              echo "::error::mutmut failed with exit code $exit_code"
-              exit 1
-            fi
-            # A run that generated nothing is not a pass.
+            case "$exit_code" in
+              124 | 137) echo "::warning::stopped after $BUDGET_MINUTES minutes with mutants left" ;;
+              *)
+                if [ $((exit_code & 1)) -ne 0 ]; then
+                  echo "::error::mutmut failed with exit code $exit_code"
+                  exit 1
+                fi
+                ;;
+            esac
+            # A run that generated or tested nothing is not a pass.
             mutants=$(uv run mutmut junitxml | grep -o 'tests="[0-9]*"' | head -1 | tr -dc '0-9')
             if [ "${mutants:-0}" -eq 0 ]; then
               echo "::error::mutmut generated no mutants for $mutate_paths"
               exit 1
             fi
-            echo "mutmut checked $mutants mutants"
+            untested=$(uv run mutmut results | sed -n 's|^Untested/skipped.*(\([0-9]*\)).*|\1|p')
+            tested=$((mutants - ${untested:-0}))
+            if [ "$tested" -eq 0 ]; then
+              echo "::error::mutmut tested none of $mutants mutants"
+              exit 1
+            fi
+            echo "mutmut tested $tested of $mutants mutants"
           fi
 
       - name: Generate report

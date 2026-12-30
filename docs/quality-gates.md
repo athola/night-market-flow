@@ -265,8 +265,10 @@ For daily development, rely on the automatic pre-commit hooks (10-30s).
 Before submitting a PR, run `./scripts/check-all-quality.sh` (2-5min) to ensure
 everything is clean. We run full reports monthly using the `--report` flag.
 CI runs the gates as separate workflows: `lint.yml` (ruff, per-plugin
-union), `typecheck.yml` (`make typecheck`), and `ecosystem-tests.yml`
-(`make test-ecosystem`).
+union), `typecheck.yml` (`make typecheck`), `plugin-tests.yml` (each
+plugin's suite), `ecosystem-tests.yml` (`make test-ecosystem`), and
+`repo-checks.yml` (every pre-commit check that has no workflow of its
+own, over all files).
 
 ### Cited Make Targets Must Resolve
 
@@ -359,7 +361,7 @@ To see what will run in pre-commit without committing:
 
 # Or the hooks themselves, all of them or one
 pre-commit run --all-files
-pre-commit run run-plugin-lint
+pre-commit run run-plugin-typecheck
 ```
 
 ### For Full Codebase Audit

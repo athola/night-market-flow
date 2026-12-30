@@ -204,12 +204,11 @@ PreCompact output is cut at 10,000 characters per hook (2.1.314), and
 ## Host Python 3.9 constraint
 
 Plugin package code targets Python 3.12, but hook scripts run under the
-system interpreter, assumed 3.9. `python39-compat.yml` enforces two
-gates with uneven coverage: ruff `UP007` under `--target-version py39`
-(bare unions) runs on 12 plugins' `hooks/**`, while the hook test
-subtree in a real 3.9 venv runs on only 7 plugins (abstract, conserve,
-egregore, imbue, leyline, memory-palace, sanctum). herald ships a Stop
-hook yet is covered by neither gate.
+system interpreter, assumed 3.9. `python39-compat.yml` enforces three
+gates on every plugin with Python hooks: ruff `FA102` under
+`--target-version py39` (bare unions), the hook tests in a real 3.9
+venv, and an import of every registered hook. A new hook needs its test
+in the workflow's matrix, or `tests/test_ci_hand_kept_lists.py` fails.
 
 | Banned in hook import chains | Use instead |
 |------------------------------|-------------|

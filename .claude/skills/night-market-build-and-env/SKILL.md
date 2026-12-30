@@ -141,11 +141,11 @@ Why the hook tier exists: Claude Code executes hook scripts with
 whatever interpreter the host provides, not the repo venv. A hook file
 AND everything it transitively imports must therefore stay
 3.9-compatible, even inside a plugin whose package requires 3.12. CI
-enforces this with two gates in `python39-compat.yml`: gate 1 runs
-`ruff check --select UP007 --target-version py39` on hook files (bare
+enforces this with three gates in `python39-compat.yml`: gate 1 runs
+`ruff check --select FA102 --target-version py39` on hook files (bare
 `X | Y` union annotations), gate 2 builds a real 3.9 venv with
 `uv venv --python 3.9` and runs hook tests with
-`--override-ini="addopts="`.
+`--override-ini="addopts="`, and gate 3 imports every registered hook.
 
 Consequences you must respect in hook-reachable code:
 

@@ -100,15 +100,15 @@ jobs:
       matrix:
         include:
           - plugin: abstract
-            hook_test_path: tests/hooks
+            hook_test_path: tests/hooks tests/test_hooks_agent_dispatch_guard.py
           - plugin: cartograph
             hook_test_path: tests/unit/test_graph_community_refresh.py
           - plugin: conserve
-            hook_test_path: tests/unit/test_context_warning.py tests/unit/test_permission_request.py
+            hook_test_path: tests/unit/hooks tests/unit/test_checkout_guard.py tests/unit/test_context_warning.py tests/unit/test_permission_request.py tests/unit/test_pre_compact_preserve.py
           - plugin: egregore
-            hook_test_path: tests/test_session_start_hook.py
+            hook_test_path: tests/test_rate_limit_hook.py tests/test_session_start_hook.py tests/test_stop_hook.py tests/test_user_prompt_hook.py
           - plugin: gauntlet
-            hook_test_path: tests/unit/test_graph_auto_update.py tests/unit/test_precommit.py
+            hook_test_path: tests/unit/test_graph_auto_update.py tests/unit/test_graph_version_rebuild.py tests/unit/test_precommit.py
           - plugin: herald
             hook_test_path: tests/unit/test_double_shot_latte.py
           - plugin: hookify
@@ -116,7 +116,7 @@ jobs:
           - plugin: imbue
             hook_test_path: tests/unit/hooks
           - plugin: leyline
-            hook_test_path: tests/hooks tests/test_migrate_marketplace.py
+            hook_test_path: tests/hooks tests/unit/hooks tests/test_migrate_marketplace.py
           - plugin: memory-palace
             hook_test_path: tests/hooks
           - plugin: oracle
@@ -124,9 +124,9 @@ jobs:
           - plugin: pensive
             hook_test_path: tests/unit/test_pr_blast_radius.py
           - plugin: sanctum
-            hook_test_path: tests/hooks
+            hook_test_path: tests/hooks tests/unit/hooks tests/test_brainstorm_session_warn.py tests/test_config_change_audit.py tests/test_ledger_utils.py tests/test_post_implementation_policy.py tests/test_security_pattern_check.py tests/unit/test_verify_workflow_complete.py
           - plugin: tome
-            hook_test_path: tests/unit/test_session_start.py tests/unit/test__session_utils.py
+            hook_test_path: tests/unit/test_paper_link_hook.py tests/unit/test_session_start.py tests/unit/test__session_utils.py
 
     steps:
       - uses: actions/checkout@v7

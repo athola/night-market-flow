@@ -58,12 +58,11 @@ each purchased with an outage:
 | Hook entrypoints must import safely under a bare interpreter | An eager `import yaml` in gauntlet made every git commit emit `ModuleNotFoundError`. Guarded in `45dd77ef` (#518), `anthropic` deferred in `9bfc0a7a` |
 | Subprocess timeouts must sit below the budget registered in `hooks.json` | herald's LLM call once outlived its registered Stop-hook budget, so the harness killed the hook with no verdict at all (full record: night-market-failure-archaeology SB7). Guard test: `plugins/herald/tests/unit/test_double_shot_latte.py` |
 
-CI enforcement: `.github/workflows/python39-compat.yml` runs two
-gates with uneven coverage. Gate 1 (ruff `UP007`, flags 3.10+ union
-syntax) covers 12 plugins' `hooks/` dirs. Gate 2 (hook test suites
-inside a real Python 3.9 venv) covers only 7 plugins: abstract,
-conserve, egregore, imbue, leyline, memory-palace, sanctum. herald
-ships a Stop hook yet appears in neither gate.
+CI enforcement: `.github/workflows/python39-compat.yml` runs three
+gates. Gate 1 (ruff `FA102`, flags 3.10+ union syntax) covers every
+plugin's `hooks/`, `scripts/` and `core/`. Gate 2 runs hook tests inside
+a real Python 3.9 venv, and `tests/test_ci_hand_kept_lists.py` fails when
+a hook has no test there. Gate 3 imports every registered hook on 3.9.
 
 ### 3. One ecosystem version, fanned out to every manifest
 
@@ -144,7 +143,7 @@ weaken the enforcement, you own the failure mode in the third column.
 
 | Invariant | Enforced by | What breaks if violated |
 |-----------|-------------|-------------------------|
-| Hook import chains are Python 3.9 safe | `.github/workflows/python39-compat.yml` (2 gates) plus AST scan test `plugins/leyline/tests/test_python39_compat.py` | Total hook outage: one 3.11-only import kills every hook that transitively loads the module |
+| Hook import chains are Python 3.9 safe | `.github/workflows/python39-compat.yml` (3 gates) plus AST scan test `plugins/leyline/tests/test_python39_compat.py` | Total hook outage: one 3.11-only import kills every hook that transitively loads the module |
 | No bare `except:` and errors propagate by default | ruff `E` ruleset (root `pyproject.toml`) plus CONSTITUTION.md rule 10 | Scanners silently drop files and report success on garbage input, and failures become invisible |
 | All manifests carry the same ecosystem version | `plugins/sanctum/scripts/update_versions.py` rewrites pyproject/plugin.json/metadata.json/openpackage.yml/`__init__.py` in one pass | Version drift across ~100 files, and marketplace.json stops being the source of truth |
 | `book/src/reference/capabilities-reference.md` matches plugin registrations | `scripts/capabilities-sync-check.sh` via `make docs-sync-check` and `.github/workflows/capabilities-sync.yml` | Published docs advertise components that do not exist, or hide ones that do |

@@ -76,7 +76,7 @@ tautological-test trap below).
 |------|-------|---------------|-------------|
 | Root coverage | `fail_under = 85` | root `pyproject.toml` `[tool.coverage.report]` | root pytest runs |
 | Per-plugin coverage | `coverage_threshold` in `[tool.nightmarket]`, 90 for most plugins, 85 for gauntlet | `plugins/<p>/pyproject.toml` | `scripts/run-plugin-tests.sh` passes `--cov-fail-under` only when the key is set and > 0 |
-| Mutation testing | weekly Sunday 00:00 UTC cron mutates only sanctum (the matrix falls back to sanctum when the dispatch input is empty); abstract/imbue/attune run only via manual dispatch with `plugin=all` or a named plugin | `.github/workflows/mutation-testing.yml` | mutmut: exit 0 = no survivors, exit 2 = survivors (allowed), anything else = crash |
+| Mutation testing | weekly Sunday 00:00 UTC cron mutates one of 24 slices of sanctum's files, picked by `scripts/mutation_slice.py`, for at most 180 minutes (the matrix falls back to sanctum when the dispatch input is empty); abstract/imbue/attune run only via manual dispatch with `plugin=all` or a named plugin | `.github/workflows/mutation-testing.yml` | mutmut exit status is a bit mask: only bit 1 (fatal) fails the job; survivors, timeouts and a used-up budget do not |
 
 Notes:
 

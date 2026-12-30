@@ -251,8 +251,8 @@ several plugins support advanced testing methodologies.
 **Purpose**: Verify test quality by mutating code
 and checking if tests catch changes.
 
-**Available in**: abstract, conserve, imbue, leyline, memory-palace, minister,
-conjure
+**Available in**: abstract, conjure, conserve, imbue, leyline, memory-palace,
+minister, parseltongue, pensive, tome
 
 **Usage**:
 ```bash
@@ -260,8 +260,8 @@ cd plugins/abstract
 make mutation-test
 ```
 
-**Requirements**: Install `mutmut` via `pip install mutmut`.
-Gracefully skips if not installed.
+**Requirements**: `uv`, which fetches `mutmut` below version 3. A whole
+plugin can take hours, so CI tests one slice of the files a week.
 
 **How it works**: Mutmut modifies your source code (e.g., changes `>` to `<`,
 flips boolean values) and re-runs tests.
@@ -349,8 +349,7 @@ Never skip tests with `--no-verify` unless it is a dire emergency.
 
 Testing integrates with our continuous integration pipelines.
 See [Quality Gates - Use Cases](./quality-gates.md#use-cases), which names
-the three workflows CI runs: `lint.yml`, `typecheck.yml` and
-`ecosystem-tests.yml`.
+the workflows CI runs.
 
 ## Skipping Tests (Emergency Only)
 

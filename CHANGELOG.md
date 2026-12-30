@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **ci**: `repo-checks.yml` runs the pre-commit checks over every file.
+  They ran only where a contributor had the hooks installed.
 - **abstract**: `/make-dogfood` finds the commands that run a script and
   checks that a target runs it. It reports targets that only print text
   and targets that say LIVE but run no tool. It writes `test-*` targets
@@ -179,6 +181,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **ci**: the weekly mutation run finishes. It tried all of sanctum's
+  5,000 mutants and never got through them. It now tests one of
+  24 slices a week, for at most three hours.
+- **ci**: the Python 3.9 job runs a test of every hook. It skipped 19.
 - **Security**: shipped commands and gauntlet's graph hooks used
   `uv run --no-project`, which starts `.venv/bin/python` from the project
   they run in. A cloned repository could plant one. They use
