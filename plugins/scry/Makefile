@@ -3,12 +3,9 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: help validate check-deps status debug-variables \
-	lint typecheck test test-unit test-integration ci-check \
-	demo-vhs demo-playwright demo-gif demo-skills \
-	demo-record-terminal demo-record-browser demo-scry-commands \
-	test-record-terminal test-record-browser \
-	clean clean-gif-temp plugin-check
+.PHONY: help validate check-deps status debug-variables lint typecheck test test-unit \
+	test-integration ci-check demo-vhs demo-playwright demo-gif demo-skills demo-scry-commands clean \
+	clean-gif-temp plugin-check
 
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
@@ -197,37 +194,11 @@ demo-skills: ## Validate scry skill and agent structure
 	@echo "Agent coverage:"
 	@echo "  media-recorder:     $$(test -f agents/media-recorder.md && echo '[OK]' || echo '[pending]')"
 
-demo-record-terminal: ## Demo record-terminal command
-	@echo "=== record-terminal Demo ==="
-	@echo ""
-	@echo "Command: /record-terminal"
-	@echo "Plugin: scry"
-	@echo ""
-	@echo "This demonstrates record-terminal usage."
-	@echo "Execute manually in Claude Code for full functionality."
-
-demo-record-browser: ## Demo record-browser command
-	@echo "=== record-browser Demo ==="
-	@echo ""
-	@echo "Command: /record-browser"
-	@echo "Plugin: scry"
-	@echo ""
-	@echo "This demonstrates record-browser usage."
-	@echo "Execute manually in Claude Code for full functionality."
-
-demo-scry-commands: demo-record-terminal demo-record-browser ## Run all scry documented command demos
+demo-scry-commands: demo-vhs demo-playwright ## Check the tools both recording commands need
 	@echo ""
 	@echo "=== Scry All Commands Demo Complete ==="
 
 # ---------- Test Targets ----------
-test-record-terminal: ## No automated test for /record-terminal (exits 1)
-	@echo "No automated test for /record-terminal; run it by hand."
-	@exit 1
-
-test-record-browser: ## No automated test for /record-browser (exits 1)
-	@echo "No automated test for /record-browser; run it by hand."
-	@exit 1
-
 plugin-check: validate check-deps demo-vhs demo-playwright demo-skills ## Run all demo workflows
 	@echo ""
 	@echo "=== Scry Plugin Check Complete ==="

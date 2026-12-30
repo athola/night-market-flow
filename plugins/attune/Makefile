@@ -3,10 +3,9 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: help dev-setup clean status debug-variables \
-	test test-integration test-verbose \
-	demo-init demo-brainstorm demo-skills demo-attune demo-attune-commands \
-	test-attune plugin-check demo-validate test-validate
+.PHONY: clean debug-variables demo-attune-commands demo-brainstorm demo-skills demo-validate \
+	dev-setup help plugin-check status test test-integration test-project-init test-upgrade-project \
+	test-validate test-verbose demo-arch-init demo-project-init demo-upgrade-project test-arch-init
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts tests
@@ -66,29 +65,6 @@ demo-validate: ## Run /attune:validate's checker on this repository (LIVE)
 test-validate: ## Test /attune:validate (runs the project validator tests)
 	$(PYTEST) tests/test_validate_project.py -v
 
-demo-init: ## Demo project initialization workflow
-	@echo "=== Attune Project Init Demo ==="
-	@echo "Demonstrating project-init skill workflow..."
-	@echo ""
-	@echo "Step 1: Available project templates"
-	@echo "  - CLI tool (cli-tool-example.md)"
-	@echo "  - Data pipeline (data-pipeline-example.md)"
-	@echo "  - Library (library-example.md)"
-	@echo "  - Microservices (microservices-example.md)"
-	@echo ""
-	@echo "Step 2: Skill modules"
-	@for module in skills/project-init-playbook/modules/*.md; do \
-		name=$$(basename "$$module" .md); \
-		echo "  - $$name"; \
-	done
-	@echo ""
-	@echo "Step 3: Commands available"
-	@echo "  /attune:project-init      - Initialize new project"
-	@echo "  /attune:specify   - Create project specification"
-	@echo "  /attune:blueprint      - Generate project plan"
-	@echo ""
-	@echo "Init demo complete. Use /attune:project-init to start a new project."
-
 demo-brainstorm: ## Demo brainstorming workflow
 	@echo "=== Attune Brainstorm Demo ==="
 	@echo "Demonstrating project-brainstorming skill..."
@@ -129,32 +105,47 @@ demo-skills: ## Validate attune skill structure
 		fi; \
 	done; exit $$fail
 
-demo-attune: ## Demo attune command
-	@echo "=== attune Demo ==="
-	@echo ""
-	@echo "Command: /attune:validate"
-	@echo "Plugin: attune"
-	@echo ""
-	@echo "This demonstrates attune usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /attune:validate for full workflow."
-
-demo-attune-commands: demo-attune ## Run all attune documented command demos
-	@echo ""
-	@echo "=== Attune All Commands Demo Complete ==="
-
 test: lint type-check ## Run all tests
 	$(PYTEST) $(PYTEST_TARGETS)
 
-test-attune: ## No automated test for /attune (exits 1)
-	@echo "No automated test for /attune; run it by hand."
-	@exit 1
-
-plugin-check: demo-init demo-brainstorm demo-skills ## Run all demo workflows
+plugin-check: demo-project-init demo-brainstorm demo-skills ## Run all demo workflows
 	@echo ""
 	@echo "=== Attune Plugin Check Complete ==="
 
 # Include local overrides if they exist (before catch-all rule)
 Makefile.local:;
 -include Makefile.local
+
+test-project-init: ## Test /project-init (runs the tests of attune_init.py, attune_upgrade.py)
+	$(UV_RUN) pytest tests/test_attune_init_git_templates.py tests/test_attune_init_structure.py tests/test_attune_upgrade.py -v --no-cov
+
+test-upgrade-project: ## Test /upgrade-project (runs the tests of project_detector.py)
+	$(UV_RUN) pytest tests/test_project_detector.py -v --no-cov
+
+demo-arch-init: ## Scaffold a hexagonal project in a temporary folder (LIVE)
+	@echo "=== Attune arch-init Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	$(UV_RUN) python scripts/attune_arch_init.py --path "$$tmp" --name demo-app \
+		--project-type web-api --domain-complexity moderate --team-size 5-15 \
+		--language python --arch hexagonal --no-research --accept-recommendation; \
+	echo ""; echo "Written:"; \
+	(cd "$$tmp" && find . -path ./.git -prune -o -type f -print | sort)
+
+demo-project-init: ## Scaffold a Python project in a temporary folder (LIVE)
+	@echo "=== Attune project-init Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	$(UV_RUN) python scripts/attune_init.py --path "$$tmp" --name demo-app \
+		--lang python --author "Demo Author" --email demo@example.com; \
+	echo ""; echo "Written:"; \
+	(cd "$$tmp" && find . -path ./.git -prune -o -type f -print | sort)
+
+demo-upgrade-project: ## Detect what this plugin's own setup is missing (LIVE)
+	@echo "=== Attune upgrade-project Demo (LIVE) ==="
+	$(UV_RUN) python scripts/project_detector.py .
+
+demo-attune-commands: demo-arch-init demo-project-init demo-upgrade-project demo-validate ## Run every live command demo
+	@echo ""
+	@echo "=== Attune command demos complete ==="
+
+test-arch-init: ## Test /arch-init (runs the tests of attune_arch_init.py)
+	$(UV_RUN) pytest tests/unit/test_arch_init_main.py tests/unit/test_present_recommendation.py tests/unit/test_research_file.py -v --no-cov

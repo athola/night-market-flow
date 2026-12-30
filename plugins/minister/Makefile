@@ -3,9 +3,8 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: ci clean debug-variables demo-close-issue demo-create-issue demo-initiatives \
-	demo-skills demo-tracking demo-update-labels deps help install-hooks mutation-test \
-	plugin-check status test test-bdd test-close-issue test-create-issue \
+.PHONY: ci clean debug-variables demo-create-issue demo-initiatives demo-skills demo-tracking deps \
+	help install-hooks mutation-test plugin-check status test test-bdd test-create-issue \
 	test-integration test-update-labels demo-minister-commands
 
 # Plugin-specific variables (must be before include)
@@ -66,19 +65,15 @@ mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/minister --tests-dir tests/
 
 # ---------- Demo/Dogfood Targets ----------
-demo-tracking: ## Demo project tracking on minister itself
-	@echo "=== Minister Tracking Demo ==="
-	@echo "Demonstrating project tracking capabilities..."
-	@echo ""
-	@echo "Step 1: Project metrics"
-	@echo "Python files: $$(find src/ -name '*.py' 2>/dev/null | wc -l)"
-	@echo "Test files: $$(find tests/ -name 'test_*.py' 2>/dev/null | wc -l)"
-	@echo "Data files: $$(find data/ -type f 2>/dev/null | wc -l)"
-	@echo ""
-	@echo "Step 2: Project tracker check"
-	@$(UV_RUN) python -c "from minister.project_tracker import *; print('ProjectTracker available')"
-	@echo ""
-	@echo "Tracking demo complete."
+demo-tracking: ## Record two tasks in a temporary tracker and report on them (LIVE)
+	@echo "=== Minister tracking Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	export CLAUDE_PLUGIN_DATA="$$tmp"; track="python3 scripts/tracker.py"; \
+	$$track add --id login-1 --title "Fix the login bug" --initiative Reliability \
+		--phase "Planning/Ongoing" --priority High --owner demo --effort 2 --due 2030-01-15; \
+	$$track add --id docs-1 --title "Document the login flow" --initiative Docs \
+		--phase "Planning/Ongoing" --priority Medium --owner demo --effort 1 --due 2030-02-01; \
+	$$track status
 
 demo-initiatives: ## Demo initiative management
 	@echo "=== Minister Initiatives Demo ==="
@@ -115,56 +110,14 @@ plugin-check: demo-tracking demo-initiatives demo-skills status ## Run all demo 
 Makefile.local:;
 -include Makefile.local
 
-demo-create-issue: ## Demo create-issue command
-	@echo "=== create-issue Demo ==="
-	@echo ""
-	@echo "Command: /create-issue"
-	@echo "Plugin: minister"
-	@echo ""
-	@echo "This demonstrates create-issue usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /create-issue for full workflow."
+demo-create-issue: demo-tracking ## Record a task the way /create-issue does (LIVE)
 
-
-demo-close-issue: ## Demo close-issue command
-	@echo "=== close-issue Demo ==="
+demo-minister-commands: demo-create-issue ## Run every live command demo
 	@echo ""
-	@echo "Command: /close-issue"
-	@echo "Plugin: minister"
-	@echo ""
-	@echo "This demonstrates close-issue usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /close-issue for full workflow."
+	@echo "=== Minister command demos complete ==="
 
-
-demo-update-labels: ## Demo update-labels command
-	@echo "=== update-labels Demo ==="
-	@echo ""
-	@echo "Command: /update-labels"
-	@echo "Plugin: minister"
-	@echo ""
-	@echo "This demonstrates update-labels usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /update-labels for full workflow."
-
-
-demo-minister-commands: demo-create-issue demo-close-issue demo-update-labels ## Run all minister documented command demos
-	@echo ""
-	@echo "=== Minister All Commands Demo Complete ==="
-	@echo "Ran 3 documented commands"
-	@echo ""
-
-
-test-create-issue: ## No automated test for /create-issue (exits 1)
-	@echo "No automated test for /create-issue; run it by hand."
-	@exit 1
-
-test-close-issue: ## No automated test for /close-issue (exits 1)
-	@echo "No automated test for /close-issue; run it by hand."
-	@exit 1
+test-create-issue: ## Test /create-issue (runs the project tracker's tests)
+	$(PYTEST) tests/unit/test_project_tracker_cli.py tests/unit/test_project_tracker_corrupt_file.py tests/unit/test_project_tracker_init_persistence.py tests/unit/test_project_tracker_metrics.py tests/unit/test_project_tracker_output.py tests/unit/test_project_tracker_save.py tests/unit/test_project_tracker_tasks.py -v --no-cov
 
 test-update-labels: ## Test update-labels command (runs related unit tests)
 	@$(call pytest_selection,tests/ -v -k "update_labels")

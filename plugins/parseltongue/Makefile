@@ -3,13 +3,12 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: all async-patterns-tests ci clean coverage coverage-check coverage-report \
-	debug-variables demo-analyze-tests demo-check-async demo-run-profiler \
-	demo-skills dev dev-install help install mutation-test \
-	plugin-check quality-check status test test-analyze-tests test-async \
-	test-check-async test-duplicates test-edge-case test-file test-fixtures test-integration \
-	test-parallel test-pattern test-perf format-check test-performance test-run-profiler \
-	test-structure test-testing testing-guidance-tests demo-parseltongue-commands demo-tests demo-coverage demo-lint
+.PHONY: all async-patterns-tests ci clean coverage coverage-check coverage-report debug-variables \
+	demo-check-async demo-skills dev dev-install help install mutation-test plugin-check \
+	quality-check status test test-analyze-tests test-async test-check-async test-duplicates \
+	test-edge-case test-file test-fixtures test-integration test-parallel test-pattern test-perf \
+	format-check test-performance test-run-profiler test-structure test-testing \
+	testing-guidance-tests demo-parseltongue-commands demo-tests demo-coverage demo-lint
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src/parseltongue tests
@@ -168,48 +167,18 @@ plugin-check: demo-tests demo-lint demo-skills ## Run all live demos
 Makefile.local:;
 -include Makefile.local
 
-demo-analyze-tests: ## Demo analyze-tests command
-	@echo "=== analyze-tests Demo ==="
-	@echo ""
-	@echo "Command: /analyze-tests"
-	@echo "Plugin: parseltongue"
-	@echo ""
-	@echo "This demonstrates analyze-tests usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /analyze-tests for full workflow."
+demo-check-async: ## Analyze the async code in this plugin (LIVE)
+	@echo "=== Parseltongue check-async Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	printf '%s\n' 'import asyncio' 'import time' '' 'async def load(url):' \
+		'    time.sleep(1)' '    return url' '' 'async def main():' \
+		'    for url in ("a", "b"):' '        await load(url)' > "$$tmp/demo.py"; \
+	cat "$$tmp/demo.py"; echo ""; \
+	$(UV_RUN) python scripts/parseltongue_cli.py analyze-async "$$tmp/demo.py"
 
-
-demo-run-profiler: ## Demo run-profiler command
-	@echo "=== run-profiler Demo ==="
+demo-parseltongue-commands: demo-check-async demo-tests ## Run every live command demo
 	@echo ""
-	@echo "Command: /run-profiler"
-	@echo "Plugin: parseltongue"
-	@echo ""
-	@echo "This demonstrates run-profiler usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /run-profiler for full workflow."
-
-
-demo-check-async: ## Demo check-async command
-	@echo "=== check-async Demo ==="
-	@echo ""
-	@echo "Command: /check-async"
-	@echo "Plugin: parseltongue"
-	@echo ""
-	@echo "This demonstrates check-async usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /check-async for full workflow."
-
-
-demo-parseltongue-commands: demo-analyze-tests demo-run-profiler demo-check-async ## Run all parseltongue documented command demos
-	@echo ""
-	@echo "=== Parseltongue All Commands Demo Complete ==="
-	@echo "Ran 3 documented commands"
-	@echo ""
-
+	@echo "=== Parseltongue command demos complete ==="
 
 test-analyze-tests: ## Test analyze-tests command (runs test analysis tests)
 	$(PYTEST) tests/ -v -k "analyze"

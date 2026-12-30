@@ -1,0 +1,6 @@
+{
+  "claude-night-market": {
+    "source": { "source": "github", "repo": "athola/claude-night-market" },
+    "installLocation": "@CHECKOUT@"
+  }
+}

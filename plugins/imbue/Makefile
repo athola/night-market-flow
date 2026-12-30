@@ -3,11 +3,11 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: help install install-dev test test-integration test-performance test-all \
-        test-slow test-parallel format-check clean docs check-all ci \
-        dev-setup dev-test dev-check validate-plugin deps deps-report status profile-tests mutation-test \
-        demo-catchup demo-feature-review demo-skills plugin-check debug-variables test-feature-review demo-validator demo-citation-verifier \
-        demo-justify test-justify
+.PHONY: demo-imbue-commands check-all ci clean debug-variables demo-catchup demo-citation-verifier demo-feature-review \
+	demo-justify demo-skills demo-validator deps deps-report dev-check dev-setup dev-test docs \
+	format-check help install install-dev mutation-test plugin-check profile-tests status test \
+	test-all test-feature-review test-integration test-justify test-parallel test-performance \
+	test-slow test-structured-review validate-plugin demo-structured-review
 
 # Override source directories for this plugin
 SRC_DIRS := scripts
@@ -166,8 +166,8 @@ demo-skills: ## List imbue skills
 		echo "  - $$name"; \
 	done
 
-demo-feature-review: ## Demo feature review with RICE scoring (LIVE)
-	@echo "=== Imbue Feature Review Demo (LIVE) ==="
+demo-feature-review: ## List the skills and commits a feature review starts from
+	@echo "=== Imbue Feature Review Inputs ==="
 	@echo ""
 	@echo "Scanning plugin for feature-related patterns..."
 	@echo "Skills with feature triggers:"
@@ -205,3 +205,10 @@ plugin-check: demo-catchup demo-validator demo-citation-verifier demo-skills dem
 # Include local overrides if they exist (before catch-all rule)
 Makefile.local:;
 -include Makefile.local
+
+test-structured-review: ## Test /structured-review (runs the tests of citation_verifier.py)
+	$(UV_RUN) pytest tests/unit/test_citation_verifier.py -v --no-cov
+
+demo-structured-review: demo-citation-verifier ## Run the citation check /structured-review ends with (LIVE)
+
+demo-imbue-commands: demo-justify demo-structured-review ## Run every live command demo

@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "plugins": {
+    "herald@claude-night-market": [{ "scope": "user", "version": "1.9.0" }],
+    "leyline@claude-night-market": [{ "scope": "user", "version": "1.9.0" }]
+  }
+}

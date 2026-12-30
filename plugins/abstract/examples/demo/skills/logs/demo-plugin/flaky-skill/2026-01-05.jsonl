@@ -1,0 +1,5 @@
+{"timestamp": "2026-01-05T10:00:00+00:00", "skill": "demo-plugin:flaky-skill", "outcome": "success", "duration_ms": 1200, "error": null, "context": {"session_id": "sample"}}
+{"timestamp": "2026-01-05T10:01:00+00:00", "skill": "demo-plugin:flaky-skill", "outcome": "failure", "duration_ms": 900, "error": "config.yaml not found", "context": {"session_id": "sample"}}
+{"timestamp": "2026-01-05T10:02:00+00:00", "skill": "demo-plugin:flaky-skill", "outcome": "failure", "duration_ms": 950, "error": "config.yaml not found", "context": {"session_id": "sample"}}
+{"timestamp": "2026-01-05T10:03:00+00:00", "skill": "demo-plugin:flaky-skill", "outcome": "failure", "duration_ms": 870, "error": "config.yaml not found", "context": {"session_id": "sample"}}
+{"timestamp": "2026-01-05T10:04:00+00:00", "skill": "demo-plugin:flaky-skill", "outcome": "success", "duration_ms": 1100, "error": null, "context": {"session_id": "sample"}}

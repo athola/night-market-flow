@@ -1,10 +1,8 @@
 # Egregore Plugin Makefile
 # Autonomous agent orchestrator
 
-.PHONY: help deps fix check clean \
-	status debug-variables plugin-check demo-skills demo-egregore demo-loop \
-	test-egregore test-loop \
-	test
+.PHONY: demo-egregore-commands check clean debug-variables demo-egregore demo-loop demo-skills deps fix help plugin-check \
+	status test test-egregore test-loop test-summon demo-summon test-install-watchdog
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts tests
@@ -51,8 +49,8 @@ demo-skills: ## Validate egregore skill structure
 		echo "  - $$name"; \
 	done
 
-demo-egregore: ## Demo egregore manifest and work items (LIVE)
-	@echo "=== Egregore Orchestrator Demo (LIVE) ==="
+demo-egregore: ## List egregore's commands, agents and scripts
+	@echo "=== Egregore Contents ==="
 	@echo ""
 	@echo "Commands:"
 	@for cmd in commands/*.md; do \
@@ -71,21 +69,7 @@ demo-egregore: ## Demo egregore manifest and work items (LIVE)
 	@echo ""
 	@echo "Use /egregore:summon to start the orchestrator."
 
-demo-loop: ## Demo egregore loop lifecycle (LIVE)
-	@echo "=== Egregore Loop Demo (LIVE) ==="
-	@echo ""
-	@echo "Testing manifest loading..."
-	$(UV_RUN) python -c "\
-	import json, os; \
-	path = '.egregore/manifest.json'; \
-	exists = os.path.exists(path); \
-	print(f'  Manifest: {\"found\" if exists else \"not found (expected in projects)\"}'); \
-	"
-	@echo ""
-	@echo "Test infrastructure:"
-	@echo "  Tests: $$(find tests/ -name 'test_*.py' | wc -l) files"
-	@echo ""
-	@echo "Use /egregore:summon for autonomous operation."
+demo-loop: demo-summon ## Walk one work item through the loop's manifest (LIVE)
 
 test-egregore: ## Test egregore core functionality
 	$(PYTEST) $(PYTEST_TARGETS) -v -k "manifest" --tb=short
@@ -99,3 +83,22 @@ plugin-check: demo-skills demo-egregore demo-loop status ## Run all demo workflo
 
 Makefile.local:;
 -include Makefile.local
+
+test-summon: ## Test /summon (runs the tests of budget.py, manifest.py, night_run.py)
+	$(UV_RUN) pytest tests/test_budget.py tests/test_budget_status_command.py tests/test_manifest.py tests/test_manifest_cli.py tests/test_manifest_utils.py tests/test_night_run.py tests/test_night_run_cli.py tests/test_night_run_e2e.py tests/test_night_run_git.py tests/test_night_run_metering.py -v --no-cov
+
+demo-summon: ## Queue two work items, pick one and advance it, in a temporary folder (LIVE)
+	@echo "=== Egregore summon Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	run="$(UV_RUN) python scripts/manifest.py --manifest $$tmp/manifest.json"; \
+	$$run init --project-dir "$$tmp" --bounded >/dev/null; \
+	$$run add --source prompt --ref "Fix the login bug" >/dev/null; \
+	$$run add --source github-issue --ref "42" >/dev/null; \
+	echo "Next item, of the two queued:"; $$run next; \
+	$$run advance wrk_001 >/dev/null; \
+	echo "The same item, one pipeline step later:"; $$run next
+
+test-install-watchdog: ## Test /install-watchdog (runs the tests of the installer scripts)
+	$(UV_RUN) pytest tests/test_watchdog_and_installers_shell_review.py -v --no-cov
+
+demo-egregore-commands: demo-summon ## Run every live command demo

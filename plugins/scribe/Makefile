@@ -2,10 +2,10 @@
 # Documentation quality tools: slop detection, style learning, doc generation
 
 .PHONY: help validate test test-coverage lint format clean demo count-slop status \
-	demo-cli-plugins demo-scribe-commands demo-doc-polish \
-	test-doc-generate test-doc-polish test-session-replay test-session-to-post \
-	test-style-learn test-voice-extract test-voice-generate test-voice-learn \
-	test-voice-review plugin-check debug-variables typecheck type-check
+	demo-scribe-commands demo-doc-polish test-doc-generate test-doc-polish test-session-replay \
+	test-session-to-post test-style-learn test-voice-extract test-voice-generate test-voice-learn \
+	test-voice-review plugin-check debug-variables typecheck type-check demo-doc-generate \
+	demo-session-to-post
 
 # Include shared configuration for markdown-only plugins
 ABSTRACT_DIR := ../abstract
@@ -100,22 +100,6 @@ count-slop: ## Count slop words in FILE
 	else printf '%s\n' "$$hits" | sort | uniq -c | sort -rn; fi
 
 # ---------- Demo/Dogfood Targets ----------
-# One demo per commands/*.md, so the list cannot drift from what ships.
-SCRIBE_COMMANDS := $(sort $(basename $(notdir $(wildcard commands/*.md))))
-# doc-polish has a live recipe below, so the echo rule leaves it out.
-SCRIBE_LIVE_DEMOS := demo-doc-polish
-SCRIBE_DEMOS := $(filter-out $(SCRIBE_LIVE_DEMOS),$(addprefix demo-,$(SCRIBE_COMMANDS)))
-.PHONY: $(SCRIBE_DEMOS)
-
-$(SCRIBE_DEMOS): demo-%:
-	@echo "=== $* Demo ==="
-	@echo ""
-	@echo "Command: /$*"
-	@echo "Plugin: scribe"
-	@echo ""
-	@echo "This demonstrates $* usage."
-	@echo "Execute manually in Claude Code for full functionality."
-
 demo-doc-polish: ## Run the slop audit /doc-polish starts from, on this README (LIVE)
 	@echo "=== doc-polish Demo (LIVE) ==="
 	@echo "Command: /doc-polish"
@@ -125,18 +109,20 @@ demo-doc-polish: ## Run the slop audit /doc-polish starts from, on this README (
 	@echo ""
 	@echo "Use /scribe:doc-polish to rewrite what the audit found."
 
-demo-cli-plugins: ## Demo CLI invocation: plugins install scribe
-	@echo "=== cli-plugins Demo (informational) ==="
-	@echo ""
-	@echo "Command: plugins install scribe"
-	@echo "Plugin: scribe"
-	@echo ""
-	@echo "This demonstrates cli-plugins usage."
-	@echo "Execute manually in Claude Code for full functionality."
+demo-doc-generate: ## Audit a sloppy draft the way /doc-generate checks its own (LIVE)
+	@echo "=== doc-generate Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	printf '%s\n' '# Cache guide' '' \
+		'This comprehensive guide delves into our robust cache.' \
+		'It is not just fast, but also seamless.' > "$$tmp/draft.md"; \
+	cat "$$tmp/draft.md"; echo ""; \
+	$(UV_RUN) --with pyyaml python scripts/slop_score.py --audit "$$tmp/draft.md"
 
-demo-scribe-commands: $(SCRIBE_DEMOS) $(SCRIBE_LIVE_DEMOS) ## Run all scribe documented command demos
+demo-session-to-post: demo-doc-generate ## Run the audit /session-to-post ends with (LIVE)
+
+demo-scribe-commands: demo-doc-generate demo-doc-polish demo-session-to-post ## Run every live command demo
 	@echo ""
-	@echo "=== Scribe All Commands Demo Complete ==="
+	@echo "=== Scribe command demos complete ==="
 
 # ---------- Test Targets ----------
 # Each test-* target runs the subset of tests matching the command name.

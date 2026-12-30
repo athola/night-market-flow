@@ -3,17 +3,13 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: all ci clean coverage coverage-check \
-	debug-variables demo-api-review demo-architecture-review demo-bug-review \
-	demo-full-review demo-makefile-review demo-math-review demo-pensive-commands demo-refine-code \
-	demo-rust-review demo-shell-review demo-skill-history demo-skill-review demo-skills \
-	demo-test-review deps-outdated deps-update dev dev-install \
-	help install mutation-test plugin-check quality-check \
-	status test test-api-review test-architecture-review test-bug-review test-edge-case \
-	test-file test-full-review test-integration test-makefile-review test-math-review \
-	test-parallel test-pattern test-refine-code test-rust-review test-shell-review test-skill-history \
-	test-skill-review test-structure test-test-review \
-	demo-performance-review test-performance-review demo-cli---fork-session demo-cli-plugins
+.PHONY: all ci clean coverage coverage-check debug-variables demo-bug-review demo-makefile-review \
+	demo-pensive-commands demo-refine-code demo-rust-review demo-skill-history demo-skill-review \
+	demo-skills deps-outdated deps-update dev dev-install help install mutation-test plugin-check \
+	quality-check status test test-architecture-review test-bug-review test-edge-case test-file \
+	test-full-review test-integration test-makefile-review test-parallel test-pattern \
+	test-refine-code test-rust-review test-skill-history test-skill-review test-structure \
+	test-test-review demo-performance-review test-performance-review
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src tests
@@ -78,8 +74,6 @@ install: ## Install for production
 	$(UV) pip install .
 
 # ---------- Analysis ----------
-
-
 
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/
@@ -175,114 +169,8 @@ plugin-check: demo-makefile-review demo-bug-review demo-skills ## Run all demo w
 Makefile.local:;
 -include Makefile.local
 
-demo-full-review: ## Demo full-review command
-	@echo "=== full-review Demo ==="
-	@echo ""
-	@echo "Command: /full-review"
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates full-review usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /full-review for full workflow."
-
-
-demo-api-review: ## Demo api-review command
-	@echo "=== api-review Demo ==="
-	@echo ""
-	@echo "Command: /api-review"
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates api-review usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /api-review for full workflow."
-
-
-demo-architecture-review: ## Demo architecture-review command
-	@echo "=== architecture-review Demo ==="
-	@echo ""
-	@echo "Command: /architecture-review"
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates architecture-review usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /architecture-review for full workflow."
-
-demo-rust-review: ## Demo rust-review command
-	@echo "=== rust-review Demo ==="
-	@echo ""
-	@echo "Command: /rust-review"
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates rust-review usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /rust-review for full workflow."
-
-
-demo-test-review: ## Demo test-review command
-	@echo "=== test-review Demo ==="
-	@echo ""
-	@echo "Command: /test-review"
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates test-review usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /test-review for full workflow."
-
-
-demo-math-review: ## Demo math-review command
-	@echo "=== math-review Demo ==="
-	@echo ""
-	@echo "Command: /math-review"
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates math-review usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /math-review for full workflow."
-
-demo-shell-review: ## Demo shell-review command
-	@echo "=== shell-review Demo ==="
-	@echo ""
-	@echo "Command: /shell-review"
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates shell-review usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /shell-review for full workflow."
-
-
-demo-cli---fork-session: ## Demo CLI invocation: --fork-session --session-id "security-audit"
-	@echo "=== cli---fork-session Demo (informational) ==="
-	@echo ""
-	@echo "Command: --fork-session --session-id "security-audit""
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates cli---fork-session usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use --fork-session --session-id "security-audit" for full workflow."
-
-
-demo-cli-plugins: ## Demo CLI invocation: plugins install pensive
-	@echo "=== cli-plugins Demo (informational) ==="
-	@echo ""
-	@echo "Command: plugins install pensive"
-	@echo "Plugin: pensive"
-	@echo ""
-	@echo "This demonstrates cli-plugins usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use plugins install pensive for full workflow."
-
-
-demo-refine-code: ## Demo code refinement analysis (LIVE)
-	@echo "=== Pensive Code Refinement Demo (LIVE) ==="
+demo-refine-code: ## List the longest files and repeated function names
+	@echo "=== Pensive Code Refinement Candidates ==="
 	@echo ""
 	@echo "Analyzing pensive source for refinement candidates..."
 	@echo "Files by complexity (lines):"
@@ -304,18 +192,20 @@ demo-skill-review: ## Demo skill execution metrics from the local log store (LIV
 	@echo "=== Pensive Skill Review Demo (LIVE) ==="
 	@python3 scripts/skill_review.py --recommendations --top 10
 
-demo-pensive-commands: demo-full-review demo-api-review demo-architecture-review demo-bug-review demo-rust-review demo-test-review demo-math-review demo-makefile-review demo-shell-review demo-refine-code demo-skill-history demo-skill-review ## Run all pensive documented command demos
-	@echo ""
-	@echo "=== Pensive All Commands Demo Complete ==="
-	@echo "Ran 12 documented commands"
-	@echo ""
+demo-rust-review: ## Scan a small Rust file with the review pre-pass (LIVE)
+	@echo "=== Pensive rust-review Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	printf '%s\n' 'pub fn first(xs: &[u8]) -> u8 {' '    unsafe { *xs.as_ptr() }' '}' '' \
+		'pub fn parse(s: &str) -> u32 {' '    s.parse().unwrap()' '}' > "$$tmp/demo.rs"; \
+	cat "$$tmp/demo.rs"; echo ""; \
+	$(UV_RUN) python scripts/review_prepass.py rust "$$tmp/demo.rs" --root "$$tmp"
 
+demo-pensive-commands: demo-bug-review demo-makefile-review demo-performance-review demo-refine-code demo-rust-review demo-skill-history demo-skill-review ## Run every live command demo
+	@echo ""
+	@echo "=== Pensive command demos complete ==="
 
 test-full-review: ## Test full-review command (runs all review tests)
 	$(PYTEST) $(PYTEST_TARGETS) -v --tb=short
-
-test-api-review: ## Test api-review command (not applicable: playbook-only, no unit tests)
-	@echo "Not applicable: api-review is a playbook-only command with no unit tests"
 
 test-architecture-review: ## Test architecture-review command (runs its lens contract tests)
 	$(PYTEST) tests/skills/test_ceremony_audit.py -v
@@ -329,14 +219,8 @@ test-rust-review: ## Test rust-review command (runs Rust review tests)
 test-test-review: ## Test test-review command (runs test review tests)
 	$(PYTEST) tests/skills/test_test_review_content.py -v
 
-test-math-review: ## Test math-review command (not applicable: playbook-only, no unit tests)
-	@echo "Not applicable: math-review is a playbook-only command with no unit tests"
-
 test-makefile-review: ## Test makefile-review command (runs its skill contract tests)
 	$(PYTEST) tests/unit/skills/test_makefile_review.py -v
-
-test-shell-review: ## Test shell-review command (not applicable: routes to unified-review, no unit tests)
-	@echo "Not applicable: shell-review routes to unified-review and has no unit tests"
 
 test-refine-code: ## Test code refinement (runs refinement tests)
 	$(PYTEST) tests/test_code_refinement.py -v

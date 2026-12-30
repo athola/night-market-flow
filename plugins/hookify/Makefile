@@ -3,8 +3,9 @@
 #
 # Uses shared Make includes from abstract plugin
 
-.PHONY: help dev-setup clean status debug-variables \
-        demo-rules plugin-check test
+.PHONY: clean debug-variables demo-rules dev-setup help plugin-check status test test-from-hook \
+	test-help test-hookify test-install demo-from-hook demo-hookify demo-help demo-install \
+	demo-hookify-commands
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := core scripts tests
@@ -58,3 +59,46 @@ test: test-unit ## Run all tests
 # Include local overrides if they exist
 Makefile.local:;
 -include Makefile.local
+
+test-from-hook: ## Test /from-hook (runs the tests of hook_to_hookify.py)
+	$(UV_RUN) pytest tests/test_hook_to_hookify.py -v --no-cov
+
+test-help: ## Test /help (runs the tests of hookify_check.py)
+	$(UV_RUN) pytest tests/test_hookify_check.py -v --no-cov
+
+test-hookify: ## Test /hookify (runs the tests of hookify_check.py)
+	$(UV_RUN) pytest tests/test_hookify_check.py -v --no-cov
+
+test-install: ## Test /install (runs the tests of hookify_check.py, install_rule.py)
+	$(UV_RUN) pytest tests/test_hookify_check.py tests/test_install_rule.py -v --no-cov
+
+demo-from-hook: ## Convert a sample hook, then say why abstract's hooks stay hooks (LIVE)
+	@echo "=== Hookify from-hook Demo (LIVE) ==="
+	$(UV_RUN) python scripts/hook_to_hookify.py examples/pre_tool_dangerous_command.py
+	@echo ""
+	$(UV_RUN) python scripts/hook_to_hookify.py ../abstract/hooks --scan --output /dev/null
+
+demo-hookify: ## Check a safe and a dangerous command against the rules (LIVE)
+	@echo "=== Hookify hookify Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	for command in "git status" "git push --force origin main"; do \
+		echo "$$ $$command"; \
+		rc=0; $(UV_RUN) python scripts/hookify_check.py --project-dir "$$tmp" bash --command "$$command" || rc=$$?; \
+		case "$$rc:$$command" in \
+		  0:git\ status) echo "  allowed";; \
+		  2:git\ push*) echo "  blocked";; \
+		  *) echo "  [FAIL] unexpected exit $$rc"; exit 1;; \
+		esac; \
+	done
+
+demo-help: demo-hookify ## Run the check /help explains (LIVE)
+
+demo-install: ## Install the safe-defaults bundle in a temporary folder (LIVE)
+	@echo "=== Hookify install Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	$(UV_RUN) python scripts/install_rule.py --bundle safe-defaults --target "$$tmp"; \
+	echo ""; ls -1 "$$tmp"
+
+demo-hookify-commands: demo-from-hook demo-help demo-hookify demo-install ## Run every live command demo
+	@echo ""
+	@echo "=== Hookify command demos complete ==="

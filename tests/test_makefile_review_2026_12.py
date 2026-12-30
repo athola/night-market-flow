@@ -276,7 +276,6 @@ def test_pensive_has_no_targets_for_a_command_that_does_not_exist() -> None:
     """MK-B13: /fpf-review has no command or skill file in pensive."""
     text = (PLUGINS / "pensive" / "Makefile").read_text()
     assert "fpf-review" not in text
-    assert "Ran 12 documented commands" in text
 
 
 @pytest.mark.parametrize("target", ["deps-outdated", "install"])
@@ -366,7 +365,6 @@ def test_sanctum_has_no_demos_for_commands_it_does_not_ship() -> None:
     for target in ("demo-rename", "demo-resume", "test-rename", "test-resume"):
         assert f"{target}:" not in text
     assert not re.search(r"^demo-pr:", text, re.M)
-    assert "Ran 7 documented commands" in text
 
 
 def test_sanctum_demo_commit_does_not_pipe_into_head() -> None:
@@ -413,14 +411,15 @@ def test_egregore_test_loop_names_files_that_exist() -> None:
     assert "Parallel:" not in (PLUGINS / "egregore" / "Makefile").read_text()
 
 
-@pytest.mark.parametrize("command", ["create-issue", "close-issue"])
-def test_minister_command_tests_admit_there_are_none(command: str) -> None:
+def test_minister_command_tests_run_tests_or_fail() -> None:
     """MK-C4: the -k selections matched no test, so the target reported
     "No tests matched" and exited 0, which reads as a pass.
     """
-    result = _make(PLUGINS / "minister", f"test-{command}")
-    assert result.returncode != 0
-    assert f"No automated test for /{command}" in result.stdout
+    created = _make(PLUGINS / "minister", "test-create-issue")
+    assert created.returncode == 0, created.stdout
+    assert re.search(r"[1-9]\d* passed", created.stdout)
+    # /close-issue is a prompt, with nothing for a target to run.
+    assert _make(PLUGINS / "minister", "test-close-issue").returncode != 0
 
 
 # --- leyline -----------------------------------------------------------

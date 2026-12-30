@@ -10,13 +10,16 @@
 #     include config/make/common.mk
 #     include config/make/python.mk
 
-.PHONY: analyze-skill audit-all audit-skill check check-compliance ci-check clean \
-	debug-variables demo-analyzer demo-skills demo-tokens demo-validate-plugin demo-validation \
-	demo-verify dev-setup \
-	estimate-tokens eval-report help improve-skill install-hooks \
-	mutation-test plugin-check status test \
-	test-validate-plugin \
-	validate-plugin validate-self validate-skill-descriptions verify-install demo-abstract-commands
+.PHONY: analyze-skill audit-all audit-skill check check-compliance ci-check clean debug-variables \
+	demo-abstract-commands demo-analyzer demo-skills demo-tokens demo-validate-plugin demo-validation \
+	demo-verify dev-setup estimate-tokens eval-report help improve-skill install-hooks mutation-test \
+	plugin-check status test test-aggregate-logs test-analyze-skill test-context-report \
+	test-create-command test-create-hook test-create-skill test-hooks-eval test-make-dogfood \
+	test-plugin-review test-promote-discussions test-rules-eval test-self-improve test-validate-hook \
+	test-validate-plugin validate-plugin validate-self validate-skill-descriptions verify-install \
+	demo-aggregate-logs demo-analyze-skill demo-context-report demo-create-command demo-create-hook \
+	demo-create-skill demo-hooks-eval demo-make-dogfood demo-plugin-review demo-rules-eval \
+	demo-self-improve demo-validate-hook
 
 # Plugin-specific variables (must be before include)
 ABSTRACT_DIR := .
@@ -207,15 +210,97 @@ demo-validate-plugin: ## Demo validate-plugin command (LIVE)
 	@echo ""
 	@echo "Use /validate-plugin for full workflow."
 
-
-demo-abstract-commands: demo-validate-plugin ## Run all abstract documented command demos
-	@echo ""
-	@echo "=== Abstract All Commands Demo Complete ==="
-	@echo "Ran 1 documented commands"
-	@echo ""
-
-
 test-validate-plugin: ## Test validate-plugin command (runs plugin structure tests)
 	$(PYTEST) tests/ -v -k "plugin" --tb=short
 	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/validate_plugin.py .
 	@echo "[OK] validate-plugin works"
+
+test-aggregate-logs: ## Test /aggregate-logs (runs the tests of aggregate_skill_logs.py)
+	$(UV_RUN) pytest tests/scripts/test_aggregate_skill_logs.py -v --no-cov
+
+test-analyze-skill: ## Test /analyze-skill (runs the tests of skill_analyzer.py)
+	$(UV_RUN) pytest tests/scripts/test_skill_analyzer.py -v --no-cov
+
+test-context-report: ## Test /context-report (runs the tests of context_optimizer.py, token_estimator.py)
+	$(UV_RUN) pytest tests/scripts/test_context_optimizer.py tests/scripts/test_token_estimator.py tests/scripts/test_token_estimator_cli.py -v --no-cov
+
+test-create-command: ## Test /create-command (runs the tests of validate_plugin.py)
+	$(UV_RUN) pytest tests/unit/scripts/test_validate_plugin.py tests/unit/test_validate_plugin.py tests/unit/test_validate_plugin_agents.py -v --no-cov
+
+test-create-hook: ## Test /create-hook (runs the tests of hook_validator.py, validate_plugin.py)
+	$(UV_RUN) pytest tests/scripts/test_hook_validator.py tests/unit/scripts/test_validate_plugin.py tests/unit/test_validate_plugin.py tests/unit/test_validate_plugin_agents.py -v --no-cov
+
+test-create-skill: ## Test /create-skill (runs the tests of skill_analyzer.py, skill_validator.py)
+	$(UV_RUN) pytest tests/scripts/test_skill_analyzer.py tests/scripts/test_skill_validator.py -v --no-cov
+
+test-hooks-eval: ## Test /hooks-eval (runs the tests of hook_validator.py, validate_plugin.py)
+	$(UV_RUN) pytest tests/scripts/test_hook_validator.py tests/unit/scripts/test_validate_plugin.py tests/unit/test_validate_plugin.py tests/unit/test_validate_plugin_agents.py -v --no-cov
+
+test-make-dogfood: ## Test /make-dogfood (runs the tests of makefile_dogfooder.py)
+	$(UV_RUN) pytest tests/scripts/test_makefile_dogfooder_cli.py tests/test_makefile_dogfooder.py -v --no-cov
+
+test-plugin-review: ## Test /plugin-review (runs the tests of hook_validator.py)
+	$(UV_RUN) pytest tests/scripts/test_hook_validator.py -v --no-cov
+
+test-promote-discussions: ## Test /promote-discussions (runs the tests of promote_discussion_to_issue.py)
+	$(UV_RUN) pytest tests/scripts/test_promote_discussion_to_issue.py -v --no-cov
+
+test-rules-eval: ## Test /rules-eval (runs the tests of rules_validator.py)
+	$(UV_RUN) pytest tests/scripts/test_rules_validator.py -v --no-cov
+
+test-self-improve: ## Test /self-improve (runs the tests of self_improve.py)
+	$(UV_RUN) pytest tests/scripts/test_self_improve.py tests/test_self_improve_skill.py tests/test_self_improve_workflow.py -v --no-cov
+
+test-validate-hook: ## Test /validate-hook (runs the tests of hook_validator.py)
+	$(UV_RUN) pytest tests/scripts/test_hook_validator.py -v --no-cov
+
+demo-abstract-commands: demo-aggregate-logs demo-analyze-skill demo-context-report demo-create-command demo-create-hook demo-create-skill demo-hooks-eval demo-make-dogfood demo-plugin-review demo-rules-eval demo-self-improve demo-validate-hook demo-validate-plugin ## Run every live command demo
+	@echo ""
+	@echo "=== Abstract command demos complete ==="
+
+demo-aggregate-logs: ## Turn the sample skill logs into a LEARNINGS.md (LIVE)
+	@echo "=== aggregate-logs Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	cp -R examples/demo/skills "$$tmp/skills"; \
+	CLAUDE_CONFIG_DIR="$$tmp" $(UV_RUN_PYTHON) $(SCRIPTS_DIR)/aggregate_skill_logs.py 36500; \
+	echo ""; \
+	sed -n '1,40p' "$$tmp/skills/LEARNINGS.md"
+
+demo-analyze-skill: ## Measure one skill's size and suggest how to split it (LIVE)
+	@echo "=== analyze-skill Demo (LIVE) ==="
+	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/skill_analyzer.py --file $(SKILLS_DIR)/modular-skills/SKILL.md
+
+demo-context-report: ## Report the context cost of one skill folder (LIVE)
+	@echo "=== context-report Demo (LIVE) ==="
+	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/context_optimizer.py report $(SKILLS_DIR)/skill-authoring
+
+demo-create-command: demo-validate-plugin ## Run the check /create-command ends with (LIVE)
+
+demo-create-hook: demo-validate-hook demo-validate-plugin ## Run the checks /create-hook ends with (LIVE)
+
+demo-create-skill: demo-analyze-skill ## Run the checks /create-skill ends with (LIVE)
+	@echo "=== create-skill Demo (LIVE) ==="
+	@# Exit 1 means the skill passes with warnings. Exit 2 means errors.
+	@rc=0; $(UV_RUN_PYTHON) $(SCRIPTS_DIR)/skill_validator.py --path $(SKILLS_DIR)/skill-authoring/SKILL.md || rc=$$?; \
+	[ "$$rc" -le 1 ] || exit "$$rc"
+
+demo-hooks-eval: demo-validate-hook demo-validate-plugin ## Run the checks /hooks-eval starts from (LIVE)
+
+demo-make-dogfood: ## Find commands of this repository without a live demo (LIVE)
+	@echo "=== make-dogfood Demo (LIVE) ==="
+	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/makefile_dogfooder.py --root ../.. --mode analyze
+
+demo-plugin-review: demo-validate-hook ## Run the hook check /plugin-review includes (LIVE)
+
+demo-rules-eval: ## Score this repository's own rules (LIVE)
+	@echo "=== rules-eval Demo (LIVE) ==="
+	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/rules_validator.py ../../.claude/rules
+
+demo-self-improve: ## Mine a sample session for friction (LIVE)
+	@echo "=== self-improve Demo (LIVE) ==="
+	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/self_improve.py mine --transcript examples/demo/session.jsonl
+
+demo-validate-hook: ## Validate this plugin's hook manifest and one hook (LIVE)
+	@echo "=== validate-hook Demo (LIVE) ==="
+	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/hook_validator.py hooks/hooks.json -v
+	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/hook_validator.py hooks/agent_dispatch_guard.py -v

@@ -3,13 +3,13 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: check clean debug-variables delegate-antigravity delegate-auto delegate-codex delegate-doctor \
-	delegate-gemini delegate-glimmer delegate-glm delegate-install delegate-minimax delegate-muse \
-	delegate-opencode delegate-qwen delegate-setup \
-	delegate-status delegate-test delegate-usage delegate-verify demo-delegation demo-plugin \
-	demo-skills demo-status demo-token-estimate deps fix help install-hooks \
-	mutation-test plugin-check precommit quota-status spellcheck status test test-plugin \
-	test-status test-suite usage-report validate-all validate-delegation demo-conjure-commands
+.PHONY: check clean debug-variables delegate-antigravity delegate-auto delegate-codex \
+	delegate-doctor delegate-gemini delegate-glimmer delegate-glm delegate-install delegate-minimax \
+	delegate-muse delegate-opencode delegate-qwen delegate-setup delegate-status delegate-test \
+	delegate-usage delegate-verify demo-delegation demo-skills demo-token-estimate deps fix help \
+	install-hooks mutation-test plugin-check precommit quota-status spellcheck status test \
+	test-plugin test-status test-suite usage-report validate-all validate-delegation \
+	demo-conjure-commands
 
 # PROMPT and FILES reach the recipes as environment variables and are
 # expanded by the shell as data. Pasted into the recipe text, a prompt
@@ -153,7 +153,6 @@ delegate-usage: ## Show usage analytics across services
 	@echo "Showing delegation usage analytics..."
 	$(UV_RUN) python scripts/delegation_executor.py --usage
 
-
 # One rule for every provider: each recipe differed only in the name.
 PROVIDERS := gemini qwen minimax antigravity glm muse codex opencode glimmer auto
 DELEGATE_TARGETS := $(addprefix delegate-,$(PROVIDERS))
@@ -221,30 +220,7 @@ plugin-check: demo-delegation demo-skills status ## Run all demo workflows
 Makefile.local:;
 -include Makefile.local
 
-demo-plugin: ## Print how to install the plugin (informational, runs nothing)
-	@echo "=== plugin (informational) ==="
-	@echo ""
-	@echo "Command: /plugin install conjure@night-market-flow"
-	@echo "Plugin: conjure"
-	@echo ""
-	@echo "This demonstrates plugin usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /plugin install conjure@night-market-flow for full workflow."
-
-demo-status: ## Print how to reach /status (informational, runs nothing)
-	@echo "=== status (informational) ==="
-	@echo ""
-	@echo "Command: /status"
-	@echo "Plugin: conjure"
-	@echo ""
-	@echo "This demonstrates status usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /status for full workflow."
-
-
-demo-conjure-commands: demo-plugin demo-status delegate-setup ## Run all conjure documented command demos
+demo-conjure-commands: delegate-setup demo-delegation ## Run every live command demo
 	@echo ""
 	@echo "=== Conjure All Commands Demo Complete ==="
 	@echo ""

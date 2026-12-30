@@ -3,9 +3,8 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: ci clean debug-variables demo-skills demo-spec demo-tasks deps help \
-	install-hooks plugin-check status test test-integration \
-	validate-plugin demo-spec-kit-commands
+.PHONY: ci clean debug-variables demo-skills demo-spec demo-tasks deps help install-hooks \
+	plugin-check status test test-integration validate-plugin
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src tests
@@ -137,31 +136,3 @@ plugin-check: demo-spec demo-tasks demo-skills ## Run all demo workflows
 # Include local overrides if they exist (before catch-all rule)
 Makefile.local:;
 -include Makefile.local
-
-# One demo-* and one test-* per commands/*.md, so the lists cannot drift
-# from what ships.
-SPECKIT_COMMANDS := $(sort $(basename $(notdir $(wildcard commands/*.md))))
-SPECKIT_DEMOS := $(addprefix demo-,$(SPECKIT_COMMANDS))
-SPECKIT_TESTS := $(addprefix test-,$(SPECKIT_COMMANDS))
-.PHONY: $(SPECKIT_DEMOS) $(SPECKIT_TESTS)
-
-$(SPECKIT_DEMOS): demo-%:
-	@echo "=== $* Demo ==="
-	@echo ""
-	@echo "Command: /$*"
-	@echo "Plugin: spec-kit"
-	@echo ""
-	@echo "This demonstrates $* usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /$* for full workflow."
-
-demo-spec-kit-commands: $(SPECKIT_DEMOS) ## Run all spec-kit documented command demos
-	@echo ""
-	@echo "=== Spec-kit All Commands Demo Complete ==="
-	@echo "Ran $(words $(SPECKIT_DEMOS)) documented commands"
-	@echo ""
-
-$(SPECKIT_TESTS): test-%:
-	@echo "No automated test for /$*; run it by hand."
-	@exit 1

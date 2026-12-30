@@ -10,13 +10,38 @@
       "layout": {
         "districts": [],
         "buildings": [],
-        "rooms": [],
+        "rooms": [
+          {
+            "id": "workshop",
+            "name": "Workshop"
+          },
+          {
+            "id": "library",
+            "name": "Library"
+          }
+        ],
         "connections": []
       },
-      "associations": {},
-      "sensory_encoding": {},
+      "associations": {
+        "retry-backoff": {
+          "label": "Retry with backoff",
+          "location": "workshop",
+          "explanation": "A demo of waiting longer after each failed call"
+        },
+        "decorators": {
+          "label": "Python decorators",
+          "location": "library",
+          "explanation": "A function that wraps another function"
+        }
+      },
+      "sensory_encoding": {
+        "workshop": {
+          "visual": "a demo bench under a hanging lamp",
+          "auditory": "a slow metronome"
+        }
+      },
       "metadata": {
-        "concept_count": 0,
+        "concept_count": 2,
         "complexity_level": "basic",
         "access_patterns": []
       }

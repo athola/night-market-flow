@@ -1,14 +1,10 @@
 # Gauntlet Plugin Makefile
 # Codebase learning through knowledge extraction and spaced repetition
 
-.PHONY: help deps fix check clean \
-	status debug-variables \
-	test \
-	demo-gauntlet demo-gauntlet-extract demo-gauntlet-curate \
-	demo-gauntlet-graph demo-gauntlet-progress demo-gauntlet-onboard \
-	demo-all \
-	test-gauntlet test-gauntlet-extract test-gauntlet-curate \
-	test-gauntlet-graph test-gauntlet-progress test-gauntlet-onboard
+.PHONY: help deps fix check clean status debug-variables test demo-gauntlet demo-gauntlet-extract \
+	demo-gauntlet-curate demo-gauntlet-graph demo-gauntlet-progress demo-gauntlet-onboard demo-all \
+	test-gauntlet test-gauntlet-extract test-gauntlet-curate test-gauntlet-graph \
+	test-gauntlet-progress test-gauntlet-onboard
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src/gauntlet scripts hooks tests
@@ -67,21 +63,28 @@ demo-gauntlet-curate: ## Demo: read-only survey of the bundled problem bank (LIV
 		     echo "  [FAIL] curate_problems.py exited non-zero"; exit 1; }; \
 	printf '%s\n' "$$out" | sed -n '1,30p'
 
-demo-gauntlet-graph: ## Demo: show graph_query CLI surface and supported actions (LIVE)
-	@echo "=== gauntlet-graph Demo: graph_query CLI surface (LIVE) ==="
-	@$(UV_RUN) python scripts/graph_query.py --help
+demo-gauntlet-graph: ## Demo: build a graph of gauntlet's own source and search it (LIVE)
+	@echo "=== gauntlet-graph Demo: gauntlet's own source (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	cp -R src/gauntlet "$$tmp/gauntlet"; \
+	$(UV_RUN) python scripts/graph_build.py "$$tmp"; \
+	$(UV_RUN) python scripts/graph_query.py --db "$$tmp/.gauntlet/graph.db" --action search --query challenge --limit 3
 
-demo-gauntlet-progress: ## Demo: show progress_tracker CLI surface (LIVE)
-	@echo "=== gauntlet-progress Demo: progress_tracker CLI surface (LIVE) ==="
-	@$(UV_RUN) python scripts/progress_tracker.py --help
+demo-gauntlet-progress: ## Demo: record two answers and show the statistics (LIVE)
+	@echo "=== gauntlet-progress Demo: two recorded answers (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	for result in pass fail; do \
+		$(UV_RUN) python scripts/progress_tracker.py "$$tmp" --developer demo \
+			--record "{\"challenge_id\": \"demo-$$result\", \"knowledge_entry_id\": \"demo\", \"challenge_type\": \"trace\", \"category\": \"data_flow\", \"difficulty\": 2, \"result\": \"$$result\"}"; \
+	done; \
+	$(UV_RUN) python scripts/progress_tracker.py "$$tmp" --developer demo
 
-demo-gauntlet: ## Demo: show challenge_engine CLI surface (LIVE)
-	@echo "=== gauntlet Demo: challenge_engine CLI surface (LIVE) ==="
-	@$(UV_RUN) python scripts/challenge_engine.py --help
+demo-gauntlet: ## Demo: print one challenge from the bundled problem bank (LIVE)
+	@echo "=== gauntlet Demo: one bank challenge (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	$(UV_RUN) python scripts/challenge_engine.py "$$tmp" --source bank
 
-demo-gauntlet-onboard: ## Demo: print the onboard skill's actual workflow steps (LIVE)
-	@echo "=== gauntlet-onboard Demo: skill workflow excerpt (LIVE) ==="
-	@head -40 skills/onboard/SKILL.md
+demo-gauntlet-onboard: demo-gauntlet demo-gauntlet-progress ## Run the two steps of a stage: a challenge, then the progress check (LIVE)
 
 demo-all: demo-gauntlet demo-gauntlet-extract demo-gauntlet-curate \
           demo-gauntlet-graph demo-gauntlet-progress \

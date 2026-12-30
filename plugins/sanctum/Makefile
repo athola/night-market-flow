@@ -3,17 +3,12 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: ci-build ci-test clean debug-variables demo-commit demo-commit-msg demo-create-tag \
-	demo-do-issue demo-fix-pr demo-fix-workflow demo-git-catchup demo-git-workspace demo-merge-docs \
-	demo-pr-prep demo-pr-review demo-prepare-pr demo-resolve-threads \
-	demo-skills demo-update-dependencies demo-update-docs demo-update-plugins demo-update-readme \
-	demo-update-tests demo-update-tutorial demo-update-version deps docs help install \
+.PHONY: ci-build ci-test clean debug-variables demo-commit demo-git-workspace demo-merge-docs \
+	demo-pr-prep demo-skills demo-update-plugins demo-update-version deps docs help install \
 	install-hooks plugin-check profile-test qa quick-check status test test-all test-bdd \
-	test-commit-msg test-cov test-create-tag test-do-issue test-fix-pr test-fix-workflow test-git \
-	test-git-catchup test-integration test-merge-docs test-pr test-pr-review test-prepare-pr \
-	test-resolve-threads test-update-dependencies test-update-docs \
-	test-update-plugins test-update-readme test-update-tests test-update-tutorial test-update-version \
-	watch-test demo-sanctum-commands validate-structure
+	test-commit-msg test-cov test-do-issue test-fix-pr test-git test-git-catchup test-integration \
+	test-merge-docs test-pr test-pr-review test-prepare-pr test-update-docs test-update-plugins \
+	test-update-readme test-update-version watch-test demo-sanctum-commands validate-structure
 
 # Plugin-specific variables
 SRC_DIRS ?= src tests
@@ -204,99 +199,31 @@ plugin-check: demo-commit demo-pr-prep demo-git-workspace demo-skills ## Run all
 Makefile.local:;
 -include Makefile.local
 
+demo-merge-docs: ## Plan where the parts of a sample report would go (LIVE)
+	@echo "=== Sanctum merge-docs Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	mkdir "$$tmp/docs"; \
+	printf '%s\n' '# Cache Guide' '' 'How the cache stores entries.' > "$$tmp/docs/cache-guide.md"; \
+	printf '%s\n' '# Audit' '' '## Cache findings' '' \
+		'The cache stores entries without an expiry, and three callers rely on it.' \
+		'- `cache.py:40` never evicts' '- `api.py:12` reads a stale entry' '' \
+		'## Action items' '' '- [ ] Add an expiry to every cache entry' \
+		'- [ ] Log each eviction' > "$$tmp/AUDIT_REPORT.md"; \
+	cd "$$tmp" && python3 "$(CURDIR)/scripts/consolidation_planner.py" plan AUDIT_REPORT.md --docs-dir docs
 
+demo-update-plugins: ## Compare sanctum's registrations with its files (LIVE)
+	@echo "=== Sanctum update-plugins Demo (LIVE) ==="
+	@# No such store: the audit would also list the captures waiting in yours.
+	@MEMORY_PALACE_DATA_DIR=/nonexistent CLAUDE_CONFIG_DIR=/nonexistent \
+		$(UV_RUN) python scripts/update_plugin_registrations.py --plugins-root .. sanctum
 
-demo-git-catchup: ## Demo git-catchup command
-	@echo "=== git-catchup Demo ==="
-	@echo ""
-	@echo "Command: /git-catchup"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates git-catchup usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /git-catchup for full workflow."
+demo-update-version: ## Preview a version bump of this plugin (LIVE)
+	@echo "=== Sanctum update-version Demo (LIVE) ==="
+	$(UV_RUN) python scripts/update_versions.py 99.0.0 --dry-run --root .
 
-
-demo-commit-msg: ## Demo commit-msg command (LIVE)
-	@echo "=== commit-msg Demo (LIVE) ==="
+demo-sanctum-commands: demo-merge-docs demo-update-plugins demo-update-version ## Run every live command demo
 	@echo ""
-	@echo "Running commit-msg on sanctum plugin..."
-	@echo ""
-	@out=$$(git log --oneline -1 2>/dev/null) \
-		|| out='Commit-msg: Generates conventional commit messages'; \
-	printf '%s\n' "$$out" | sed -n '1p'
-	@echo ""
-	@echo "Use /commit-msg for full workflow."
-
-
-demo-do-issue: ## Demo do-issue command
-	@echo "=== do-issue Demo ==="
-	@echo ""
-	@echo "Command: /do-issue"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates do-issue usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /do-issue for full workflow."
-
-
-demo-fix-workflow: ## Demo fix-workflow command
-	@echo "=== fix-workflow Demo ==="
-	@echo ""
-	@echo "Command: /fix-workflow"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates fix-workflow usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /fix-workflow for full workflow."
-
-
-demo-fix-pr: ## Demo fix-pr command
-	@echo "=== fix-pr Demo ==="
-	@echo ""
-	@echo "Command: /fix-pr"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates fix-pr usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /fix-pr for full workflow."
-
-
-
-demo-update-docs: ## Demo update-docs command
-	@echo "=== update-docs Demo ==="
-	@echo ""
-	@echo "Command: /update-docs"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates update-docs usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /update-docs for full workflow."
-
-
-demo-update-readme: ## Demo update-readme command
-	@echo "=== update-readme Demo ==="
-	@echo ""
-	@echo "Command: /update-readme"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates update-readme usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /update-readme for full workflow."
-
-
-demo-sanctum-commands: demo-git-catchup demo-commit-msg demo-do-issue demo-fix-workflow demo-fix-pr demo-update-docs demo-update-readme ## Run all sanctum documented command demos
-	@echo ""
-	@echo "=== Sanctum All Commands Demo Complete ==="
-	@echo "Ran 7 documented commands"
-	@echo ""
-
+	@echo "=== Sanctum command demos complete ==="
 
 test-git-catchup: ## Test git-catchup command (runs git workspace tests)
 	$(PYTEST) tests/test_git_workspace_review.py -v
@@ -306,9 +233,6 @@ test-commit-msg: ## Test commit-msg command (runs commit message tests)
 
 test-do-issue: ## Test do-issue command (runs do-issue tests)
 	$(PYTEST) tests/test_do_issue.py -v
-
-test-fix-workflow: ## Test fix-workflow command (not applicable: skill-only, no unit tests)
-	@echo "Not applicable: fix-workflow is a skill-only command with no unit tests"
 
 test-fix-pr: ## Test fix-pr command (runs fix-pr war room tests)
 	$(PYTEST) tests/test_fix_pr_war_room.py -v
@@ -331,133 +255,8 @@ test-prepare-pr: ## Test prepare-pr command (runs PR prep tests)
 test-merge-docs: ## Test merge-docs command (runs doc-consolidation tests)
 	$(PYTEST) tests/test_consolidation_planner.py -v
 
-test-resolve-threads: ## Test resolve-threads command (not applicable: skill-only)
-	@echo "Not applicable: resolve-threads is a skill-only command with no unit tests"
-
-test-create-tag: ## Test create-tag command (not applicable: skill-only, runs against live git)
-	@echo "Not applicable: create-tag operates on live git tags and has no unit tests"
-
 test-update-plugins: ## Test update-plugins command (runs plugin registration tests)
 	$(PYTEST) tests/test_update_plugin_registrations_*.py -v
 
-test-update-tests: ## Test update-tests command (not applicable: skill-only)
-	@echo "Not applicable: update-tests is a skill-only command with no unit tests"
-
-test-update-tutorial: ## Test update-tutorial command (not applicable: skill-only)
-	@echo "Not applicable: update-tutorial is a skill-only command with no unit tests"
-
 test-update-version: ## Test update-version command (runs version update tests)
 	$(PYTEST) tests/test_update_versions.py -v
-
-test-update-dependencies: ## Test update-dependencies command (not applicable: skill-only)
-	@echo "Not applicable: update-dependencies is a skill-only command with no unit tests"
-
-demo-create-tag: ## Demo create-tag command
-	@echo "=== create-tag Demo ==="
-	@echo ""
-	@echo "Command: /create-tag"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates create-tag usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /create-tag for full workflow."
-
-demo-merge-docs: ## Demo merge-docs command
-	@echo "=== merge-docs Demo ==="
-	@echo ""
-	@echo "Command: /merge-docs"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates merge-docs usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /merge-docs for full workflow."
-
-demo-pr-review: ## Demo pr-review command
-	@echo "=== pr-review Demo ==="
-	@echo ""
-	@echo "Command: /pr-review"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates pr-review usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /pr-review for full workflow."
-
-demo-prepare-pr: ## Demo prepare-pr command
-	@echo "=== prepare-pr Demo ==="
-	@echo ""
-	@echo "Command: /prepare-pr"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates prepare-pr usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /prepare-pr for full workflow."
-
-demo-resolve-threads: ## Demo resolve-threads command
-	@echo "=== resolve-threads Demo ==="
-	@echo ""
-	@echo "Command: /resolve-threads"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates resolve-threads usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /resolve-threads for full workflow."
-
-demo-update-dependencies: ## Demo update-dependencies command
-	@echo "=== update-dependencies Demo ==="
-	@echo ""
-	@echo "Command: /update-dependencies"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates update-dependencies usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /update-dependencies for full workflow."
-
-demo-update-plugins: ## Demo update-plugins command
-	@echo "=== update-plugins Demo ==="
-	@echo ""
-	@echo "Command: /update-plugins"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates update-plugins usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /update-plugins for full workflow."
-
-demo-update-tests: ## Demo update-tests command
-	@echo "=== update-tests Demo ==="
-	@echo ""
-	@echo "Command: /update-tests"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates update-tests usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /update-tests for full workflow."
-
-demo-update-tutorial: ## Demo update-tutorial command
-	@echo "=== update-tutorial Demo ==="
-	@echo ""
-	@echo "Command: /update-tutorial"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates update-tutorial usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /update-tutorial for full workflow."
-
-demo-update-version: ## Demo update-version command
-	@echo "=== update-version Demo ==="
-	@echo ""
-	@echo "Command: /update-version"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates update-version usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /update-version for full workflow."

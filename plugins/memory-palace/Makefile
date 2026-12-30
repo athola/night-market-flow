@@ -3,13 +3,12 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: check clean create debug-variables delete demo-export demo-garden \
-	demo-import demo-index demo-memory demo-memory-palace-commands demo-navigate demo-palace \
-	demo-list demo-reset demo-review-room demo-search demo-status deps disable enable export fix \
-	garden-metrics garden-tend help import install skills install-hooks list manager \
-	mutation-test plugin-check precommit search skills spellcheck status \
-	test test-garden test-memory test-navigate test-palace test-review-room \
-	demo-keyword-index
+.PHONY: check clean create debug-variables delete demo-export demo-garden demo-import demo-index \
+	demo-memory demo-memory-palace-commands demo-navigate demo-palace demo-list demo-reset \
+	demo-review-room demo-search demo-status deps disable enable export fix garden-metrics \
+	garden-tend help import install skills install-hooks list manager mutation-test plugin-check \
+	precommit search spellcheck status test test-garden test-memory test-navigate test-palace \
+	test-review-room demo-keyword-index
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts src
@@ -39,7 +38,7 @@ EXPORT_DEST     ?= reports/palaces-export.json
 NAME            ?= Demo-Palace
 DOMAIN          ?= demo
 METAPHOR        ?= building
-QUERY           ?= concept
+QUERY           ?= retry with backoff
 
 # ---------- Help ----------
 help: ## Show this help message
@@ -152,19 +151,19 @@ demo-reset: ## Recreate the demo palace store (never the user's own)
 demo-import: demo-reset ## Import the sample bundle into the demo store
 	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) import --source "$(IMPORT_SRC)" --overwrite
 
-demo-export: ## Export the demo store to EXPORT_DEST
+demo-export: demo-import ## Export the demo store to EXPORT_DEST
 	@mkdir -p $(dir $(EXPORT_DEST))
 	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) export --destination "$(EXPORT_DEST)"
 
-demo-list: ## List palaces in the demo store
+demo-list: demo-import ## List palaces in the demo store
 	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) list
 
-demo-search: ## Search the demo store for QUERY
+demo-search: demo-import ## Search the demo store for QUERY
 # No `|| true`: `plugin-check` runs this, and the suffix hid a crash.
 # examples/palaces-sample.json holds a palace so the demo store is indexed.
 	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) search "$(QUERY)"
 
-demo-status: ## Show status of the demo store
+demo-status: demo-import ## Show status of the demo store
 	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) status
 
 plugin-check: demo-import garden-metrics demo-list demo-search demo-export ## Run the demo/dogfood chain
@@ -174,64 +173,29 @@ plugin-check: demo-import garden-metrics demo-list demo-search demo-export ## Ru
 Makefile.local:;
 -include Makefile.local
 
-demo-palace: ## Demo palace command
-	@echo "=== palace Demo ==="
-	@echo ""
-	@echo "Command: /palace"
-	@echo "Plugin: memory-palace"
-	@echo ""
-	@echo "This demonstrates palace usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /palace for full workflow."
+demo-palace: demo-import ## Create a palace in the demo store and list it (LIVE)
+	@echo "=== Memory Palace palace Demo (LIVE) ==="
+	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) create "Demo Library" programming
+	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) list
 
+demo-garden: garden-metrics ## Measure the sample garden (LIVE)
 
-demo-garden: ## Demo garden command
-	@echo "=== garden Demo ==="
-	@echo ""
-	@echo "Command: /garden"
-	@echo "Plugin: memory-palace"
-	@echo ""
-	@echo "This demonstrates garden usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /garden for full workflow."
+demo-navigate: demo-import ## Search the demo store three ways (LIVE)
+	@echo "=== Memory Palace navigate Demo (LIVE) ==="
+	@for kind in semantic exact fuzzy; do \
+		echo "--- --type $$kind"; \
+		PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) search "$(QUERY)" --type "$$kind" || exit 1; \
+	done
 
+demo-review-room: demo-import ## File a sample review finding, then count and export it (LIVE)
+	@echo "=== Memory Palace review-room Demo (LIVE) ==="
+	@set -e; export PALACES_DIR="$(DEMO_PALACES_DIR)"; \
+	$(UV) run python examples/file_review_finding.py; \
+	id=$$($(CLI) review-room palaces | python3 -c "import json, sys; print(json.load(sys.stdin)[0]['id'])"); \
+	$(CLI) review-room stats --palace "$$id"; \
+	$(CLI) review-room export --palace "$$id"
 
-demo-navigate: ## Demo navigate command
-	@echo "=== navigate Demo ==="
-	@echo ""
-	@echo "Command: /navigate"
-	@echo "Plugin: memory-palace"
-	@echo ""
-	@echo "This demonstrates navigate usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /navigate for full workflow."
-
-
-demo-review-room: ## Demo review-room command
-	@echo "=== review-room Demo ==="
-	@echo ""
-	@echo "Command: /review-room"
-	@echo "Plugin: memory-palace"
-	@echo ""
-	@echo "This demonstrates review-room usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /review-room for full workflow."
-
-demo-memory: ## Demo memory command (LIVE)
-	@echo "=== Memory Palace Memory Demo (LIVE) ==="
-	@echo ""
-	@echo "Memory palace infrastructure:"
-	@echo "  CLI: $$(test -f scripts/memory_palace_cli.py && echo 'OK' || echo 'MISSING')"
-	@echo "  Palaces dir: $(PALACES_DIR)"
-	@echo ""
-	@echo "Source modules:"
-	@find src/ -name "*.py" -not -name "__init__.py" 2>/dev/null | sort | sed 's/^/  /'
-	@echo ""
-	@echo "Use /memory-palace for full memory management."
+demo-memory: demo-list ## Show what the demo store holds (LIVE)
 
 demo-keyword-index: ## Demo corpus keyword-index rebuild, dry-run (LIVE)
 	@echo "=== Corpus Keyword-Index Rebuild Demo (LIVE) ==="

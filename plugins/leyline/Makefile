@@ -3,11 +3,10 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: help deps test clean \
-        install-hooks status ci mutation-test demo-tokens demo-quota \
-        demo-skills demo-formatting demo-reinstall-all-plugins demo-update-all-plugins \
-        demo-verify-plugin test-reinstall-all-plugins test-update-all-plugins test-verify-plugin \
-        plugin-check debug-variables
+.PHONY: demo-leyline-commands ci clean debug-variables demo-formatting demo-quota demo-reinstall-all-plugins demo-skills \
+	demo-tokens demo-update-all-plugins demo-verify-plugin deps help install-hooks mutation-test \
+	plugin-check status test test-migrate-marketplace test-reinstall-all-plugins \
+	test-update-all-plugins test-verify-plugin demo-migrate-marketplace
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src tests scripts
@@ -73,17 +72,13 @@ demo-tokens: ## Demo token estimation on leyline source
 	@echo ""
 	@echo "Token demo complete."
 
-demo-quota: ## Demo quota tracking
-	@echo "=== Leyline Quota Demo ==="
-	@echo "Demonstrating quota tracking capabilities..."
-	@echo ""
-	@echo "Step 1: Quota tracker check"
-	@$(UV_RUN) python -c "from leyline.quota_tracker import QuotaTracker; print('QuotaTracker available')"
-	@echo ""
-	@echo "Step 2: MECW module check"
-	@$(UV_RUN) python -c "from leyline.mecw import *; print('MECW utilities available')"
-	@echo ""
-	@echo "Quota demo complete."
+demo-quota: ## Check a quota and estimate a task's tokens, with a temporary store (LIVE)
+	@echo "=== Leyline Quota Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	export CLAUDE_CONFIG_DIR="$$tmp"; \
+	quota="$(UV_RUN) python -W ignore::RuntimeWarning -m leyline.quota_tracker demo"; \
+	$$quota --check; \
+	$$quota --estimate src/leyline/*.py
 
 demo-skills: ## Validate leyline skill structure
 	@echo "=== Leyline Skills Demo ==="
@@ -121,19 +116,15 @@ demo-formatting: ## Validate markdown-formatting skill structure
 	@echo ""
 	@echo "Formatting skill demo complete."
 
-demo-reinstall-all-plugins: ## Demo reinstall-all-plugins command (LIVE)
+demo-reinstall-all-plugins: ## List what a reinstall would run, for a sample setup (LIVE)
 	@echo "=== Leyline Reinstall All Plugins Demo (LIVE) ==="
-	@echo ""
-	@echo "Scanning installed plugins..."
-	@for manifest in ../../plugins/*/.claude-plugin/plugin.json; do \
-		dir=$${manifest%/.claude-plugin/plugin.json}; \
-		echo "  $${dir##*/}: manifest=OK"; \
-	done
-	@echo ""
-	@echo "Use /leyline:reinstall-all-plugins for full reinstall workflow."
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	mkdir "$$tmp/plugins"; \
+	cp examples/demo/installed_plugins.json "$$tmp/plugins/"; \
+	CLAUDE_CONFIG_DIR="$$tmp" python3 scripts/reinstall_all_plugins.py --list-only
 
-demo-update-all-plugins: ## Demo update-all-plugins command (LIVE)
-	@echo "=== Leyline Update All Plugins Demo (LIVE) ==="
+demo-update-all-plugins: ## List the plugin versions in this checkout
+	@echo "=== Leyline Plugin Versions ==="
 	@echo ""
 	@echo "Plugin versions:"
 	@for dir in ../../plugins/*/; do \
@@ -145,8 +136,8 @@ demo-update-all-plugins: ## Demo update-all-plugins command (LIVE)
 	@echo ""
 	@echo "Use /leyline:update-all-plugins for full update workflow."
 
-demo-verify-plugin: ## Demo verify-plugin attestation check (LIVE)
-	@echo "=== Leyline Verify Plugin Demo (LIVE) ==="
+demo-verify-plugin: ## Check that leyline has the parts a plugin needs
+	@echo "=== Leyline Structure Check ==="
 	@echo ""
 	@echo "Verifying leyline plugin structure..."
 	@fail=0; \
@@ -174,3 +165,20 @@ plugin-check: demo-tokens demo-quota demo-skills demo-formatting demo-reinstall-
 # Include local overrides if they exist (before catch-all rule)
 Makefile.local:;
 -include Makefile.local
+
+test-migrate-marketplace: ## Test /migrate-marketplace (runs the tests of migrate_marketplace.py)
+	$(UV_RUN) pytest tests/test_migrate_marketplace.py -v --no-cov
+
+demo-migrate-marketplace: ## Preview the marketplace rename for a sample setup (LIVE)
+	@echo "=== Leyline migrate-marketplace Demo (LIVE) ==="
+	@# A stand-in answers "claude plugin list", so no real install is read.
+	@set -e; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	mkdir -p "$$tmp/bin" "$$tmp/.claude/plugins"; \
+	cp examples/demo/installed_plugins.json "$$tmp/.claude/plugins/"; \
+	sed "s|@CHECKOUT@|$$(cd ../.. && pwd)|" examples/demo/known_marketplaces.json \
+		> "$$tmp/.claude/plugins/known_marketplaces.json"; \
+	cp examples/demo/claude-stand-in.sh "$$tmp/bin/claude"; chmod +x "$$tmp/bin/claude"; \
+	env -u CLAUDE_CONFIG_DIR -u XDG_STATE_HOME HOME="$$tmp" PATH="$$tmp/bin:$$PATH" \
+		python3 scripts/migrate_marketplace.py
+
+demo-leyline-commands: demo-reinstall-all-plugins demo-migrate-marketplace ## Run every live command demo

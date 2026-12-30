@@ -3,11 +3,11 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: check clean debug-variables demo-ai-hygiene-audit \
-	coverage demo-bloat demo-bloat-scan demo-ccr demo-context demo-skills demo-tokens demo-unbloat deps deps-report fix \
-	fix-apply help install-hooks mutation-test perf-check plugin-check \
-	spellcheck status test test-ai-hygiene-audit test-bloat-scan test-context test-skills \
-	test-unbloat token-estimate validate-all validate-skills demo-conserve-commands
+.PHONY: check clean debug-variables demo-ai-hygiene-audit coverage demo-bloat demo-bloat-scan \
+	demo-ccr demo-context demo-skills demo-tokens deps deps-report fix fix-apply help install-hooks \
+	mutation-test perf-check plugin-check spellcheck status test test-ai-hygiene-audit \
+	test-bloat-scan test-context test-skills test-unbloat token-estimate validate-all validate-skills \
+	demo-conserve-commands
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts
@@ -212,31 +212,11 @@ demo-bloat-scan: ## Demo bloat-scan command (LIVE)
 	@echo ""
 	@echo "Use /bloat-scan for full workflow."
 
-
-demo-unbloat: ## Demo unbloat command
-	@echo "=== unbloat Demo ==="
-	@echo ""
-	@echo "Command: /unbloat"
-	@echo "Plugin: conserve"
-	@echo ""
-	@echo "This demonstrates unbloat usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /unbloat for full workflow."
-
-demo-ai-hygiene-audit: ## Demo ai-hygiene-audit command (LIVE)
+demo-ai-hygiene-audit: ## Find duplicated blocks of 5 lines or more in this plugin (LIVE)
 	@echo "=== ai-hygiene-audit Demo (LIVE) ==="
-	@echo ""
-	@echo "Running ai-hygiene-audit on conserve plugin..."
-	@echo ""
-	@if [ -d skills ]; then \
-		count=$$({ grep -r 'TODO\|FIXME' skills/ || true; } | wc -l | tr -d ' '); \
-		echo "Found $$count TODO/FIXME items"; \
-	else echo "  [INFO] No skills/ directory found"; fi
-	@echo ""
-	@echo "Use /ai-hygiene-audit for full workflow."
+	$(UV_RUN) python scripts/detect_duplicates.py . --min-lines 5
 
-demo-conserve-commands: demo-bloat-scan demo-unbloat demo-ai-hygiene-audit ## Run all conserve documented command demos
+demo-conserve-commands: demo-bloat-scan demo-ai-hygiene-audit ## Run all conserve documented command demos
 	@echo ""
 	@echo "=== Conserve All Commands Demo Complete ==="
 	@echo ""

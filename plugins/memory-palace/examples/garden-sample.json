@@ -1,1 +1,24 @@
-{"entries": [], "metadata": {"version": "1.0"}}
+{
+  "garden": {
+    "plots": [
+      {
+        "name": "retry-with-backoff",
+        "inbound_links": ["idempotent-writes"],
+        "outbound_links": ["idempotent-writes", "circuit-breaker"],
+        "last_tended": "2026-01-10T09:00:00+00:00"
+      },
+      {
+        "name": "idempotent-writes",
+        "inbound_links": ["retry-with-backoff"],
+        "outbound_links": ["retry-with-backoff"],
+        "last_tended": "2026-02-01T09:00:00+00:00"
+      },
+      {
+        "name": "circuit-breaker",
+        "inbound_links": ["retry-with-backoff"],
+        "outbound_links": [],
+        "last_tended": "2025-11-20T09:00:00+00:00"
+      }
+    ]
+  }
+}

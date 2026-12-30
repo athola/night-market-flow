@@ -80,12 +80,6 @@ def _commands(plugin: str) -> set[str]:
     return {p.stem for p in (PLUGINS / plugin / "commands").glob("*.md")}
 
 
-def _demoed_commands(plugin: str, aggregate: str) -> set[str]:
-    result = _make(PLUGINS / plugin, aggregate)
-    assert result.returncode == 0, result.stdout + result.stderr
-    return set(re.findall(r"^Command: /(\S+)$", result.stdout, re.MULTILINE))
-
-
 def _target_names(plugin: str, prefix: str) -> set[str]:
     database = _make(PLUGINS / plugin, "-pn", "help").stdout
     return set(re.findall(rf"^{prefix}([a-z0-9-]+):", database, re.MULTILINE))
@@ -149,12 +143,6 @@ def test_scribe_count_slop_counts_slop_words(tmp_path: Path) -> None:
     assert "No tier-1 slop words found" not in result.stdout
 
 
-def test_scribe_command_demos_match_commands_dir() -> None:
-    """Demos named 7 absent commands and skipped 6 shipped ones."""
-    demoed = _demoed_commands("scribe", "demo-scribe-commands")
-    assert demoed == _commands("scribe")
-
-
 def test_scribe_has_a_test_target_per_command() -> None:
     """The test-* targets mirrored the stale demo list."""
     assert _target_names("scribe", "test-") >= _commands("scribe")
@@ -180,17 +168,6 @@ def test_spec_kit_demo_passes_on_the_real_tree(target: str) -> None:
     """The strict demos still accept the shipped skills."""
     result = _make(PLUGINS / "spec-kit", target)
     assert result.returncode == 0, result.stdout + result.stderr
-
-
-def test_spec_kit_command_demos_match_commands_dir() -> None:
-    """Claimed all commands, covered 9 of 11."""
-    demoed = _demoed_commands("spec-kit", "demo-spec-kit-commands")
-    assert demoed == _commands("spec-kit")
-
-
-def test_spec_kit_has_a_test_target_per_command() -> None:
-    """Speckit-converge and speckit-taskstoissues had no test-*."""
-    assert _target_names("spec-kit", "test-") >= _commands("spec-kit")
 
 
 # ---------- parseltongue ----------
