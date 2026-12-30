@@ -160,7 +160,17 @@ after 7 days, firing once more before they are deleted.
 For each active work item, execute this loop:
 
 1. **Read current state.** Check `pipeline_stage` and
-   `pipeline_step` on the work item.
+   `pipeline_step` on the work item. Then check for a
+   cooldown:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" status
+   ```
+
+   If `cooldown_active` is true, exit with code 0. The
+   watchdog relaunches after the cooldown. "No budget file"
+   means no rate limit has been recorded, so continue. On
+   any other error, alert the overseer and exit.
 
 2. **Map step to skill.** Use the Pipeline-to-Skill table:
 
@@ -267,11 +277,13 @@ continuation agent picks up the same manifest.
 
 When you encounter a rate limit error:
 
-1. **Record it** in `budget.json`:
-   - Set `rate_limited: true`
-   - Set `cooldown_until` to the timestamp when the
-     cooldown expires
-   - Increment `rate_limit_count`
+1. **Record it.** The minutes are the retry-after time plus
+   `config.budget.cooldown_padding_minutes`:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" record-rate-limit \
+     --minutes <minutes>
+   ```
 
 2. **Alert the overseer** with a `rate_limit` event.
 

@@ -3,7 +3,8 @@
 Tracks token usage within budget windows and manages cooldown
 periods after rate limits.
 
-``python3 budget.py status`` prints the status the summon loop checks.
+``python3 budget.py status`` prints the status the summon loop checks, and
+``record-rate-limit --minutes N`` starts the cooldown it looks for.
 """
 
 from __future__ import annotations
@@ -33,7 +34,10 @@ class Budget:
     cooldown_until: str | None = None
 
     def record_rate_limit(self, cooldown_minutes: int) -> None:
-        """Record a rate limit event and set cooldown.
+        """Record a rate limit event and extend the cooldown.
+
+        A later cooldown already on record is kept. One that does not parse
+        gives way to the new one.
 
         Args:
             cooldown_minutes: Number of minutes to stay in cooldown.
@@ -41,7 +45,10 @@ class Budget:
         """
         now = datetime.now(timezone.utc)
         self.last_rate_limit_at = now.isoformat()
-        self.cooldown_until = (now + timedelta(minutes=cooldown_minutes)).isoformat()
+        until = now + timedelta(minutes=cooldown_minutes)
+        recorded = parse_rfc3339(self.cooldown_until) if self.cooldown_until else None
+        if recorded is None or recorded < until:
+            self.cooldown_until = until.isoformat()
 
 
 #: Share of a token limit, in percent, at which each status begins.
@@ -150,7 +157,7 @@ def _positive(value: str) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Print the status of a budget file as JSON."""
+    """Print the status of a budget file as JSON, recording a limit if asked."""
     parser = argparse.ArgumentParser(prog="budget.py")
     sub = parser.add_subparsers(dest="command", required=True)
     status = sub.add_parser("status", help="print the current budget status")
@@ -158,7 +165,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         "path", nargs="?", type=Path, default=Path(".egregore/budget.json")
     )
     status.add_argument("--token-limit", type=_positive)
+    record = sub.add_parser("record-rate-limit", help="start or extend a cooldown")
+    record.add_argument(
+        "path", nargs="?", type=Path, default=Path(".egregore/budget.json")
+    )
+    record.add_argument("--minutes", type=_positive, required=True)
     args = parser.parse_args(argv)
+    if args.command == "record-rate-limit":
+        budget = load_budget(args.path)
+        budget.record_rate_limit(args.minutes)
+        save_budget(budget, args.path)
+        print(json.dumps(budget_status(budget), indent=2))
+        return 0
     if not args.path.exists():
         print(f"no budget file at {args.path}", file=sys.stderr)
         return 1

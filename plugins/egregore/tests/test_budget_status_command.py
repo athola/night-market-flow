@@ -17,9 +17,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from budget import Budget, budget_status, main, save_budget
+from budget import Budget, budget_status, load_budget, main, save_budget
 
 ROOT = Path(__file__).parents[1]
+PLAYBOOK = (
+    "skills/summon-playbook/SKILL.md",
+    "skills/summon-playbook/modules/budget.md",
+)
 NOW = datetime(2026, 12, 28, 12, tzinfo=timezone.utc)
 
 
@@ -107,3 +111,39 @@ def test_the_loop_checks_the_cooldown_before_it_invokes_a_skill() -> None:
     assert "cooldown_active" in named
     assert "no budget file" in step
     assert named <= set(budget_status(Budget(), now=NOW))
+
+
+@pytest.mark.parametrize("doc", ["agents/orchestrator.md", *PLAYBOOK])
+def test_a_rate_limit_is_recorded_by_a_command(doc) -> None:
+    """The docs named fields and a Python call that no session could use."""
+    text = (ROOT / doc).read_text(encoding="utf-8")
+    assert 'scripts/budget.py" record-rate-limit' in text
+    assert "record_rate_limit(" not in text
+    assert "rate_limit_count" not in text
+
+
+def test_the_orchestrator_checks_the_cooldown_in_its_loop() -> None:
+    text = (ROOT / "agents/orchestrator.md").read_text(encoding="utf-8")
+    loop = text.split("## Orchestration Loop\n", 1)[1].split("\n## ", 1)[0]
+    check = loop.index('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" status')
+    assert check < loop.index("**Map step to skill.**")
+
+
+def test_recording_a_rate_limit_starts_a_cooldown(tmp_path, capsys) -> None:
+    path = tmp_path / ".egregore/budget.json"
+    assert main(["record-rate-limit", str(path), "--minutes", "40"]) == 0
+    assert json.loads(capsys.readouterr().out)["cooldown_active"] is True
+    left = datetime.fromisoformat(load_budget(path).cooldown_until) - datetime.now(
+        timezone.utc
+    )
+    assert timedelta(minutes=39) < left <= timedelta(minutes=40)
+
+
+@pytest.mark.parametrize(
+    ("recorded", "kept"),
+    [("2999-01-01T00:00:00+00:00", True), (_at(-9999), False), ("soon", False)],
+)
+def test_a_new_rate_limit_never_shortens_a_cooldown(recorded, kept) -> None:
+    budget = Budget(cooldown_until=recorded)
+    budget.record_rate_limit(10)
+    assert (budget.cooldown_until == recorded) is kept

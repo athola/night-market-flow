@@ -22,8 +22,8 @@ format rules. The other ten had never been run against a check.
    command that prints it. It does not work it out from prose.
 3. **A command written in an agent file is run by a test.** Three of the ten
    agents named code that could not run, or data they could not see. Tests
-   in `tome` and `memory-palace` enforce this. Other plugins have no such
-   test yet.
+   in `tome`, `memory-palace` and `conjure` enforce this. Other plugins have
+   no such test yet.
 
 ## What the screen found
 
@@ -82,6 +82,8 @@ line even when other instructions ask for one.
 ## The sentinel agent was removed
 
 `egregore:sentinel` had no caller, and its work had become one command,
-`budget.py status`. Step 4 of the summon loop now runs that command before
-each skill call. The loop's protocol already asked for the check, and its
-numbered steps had left it out.
+`budget.py status`. The summon loop now runs that command before each skill
+call. Its protocol already asked for the check, and its numbered steps had
+left it out. Recording a limit had the same defect as the agent: the
+instructions named fields the budget file does not have. `budget.py
+record-rate-limit` replaces them.

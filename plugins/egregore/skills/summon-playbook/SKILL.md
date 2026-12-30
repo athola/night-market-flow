@@ -205,8 +205,9 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" status
   watchdog relaunches after the cooldown.
 - If it reports no budget file, no rate limit has been
   recorded. Continue.
-- On any other error, the cooldown is unknown. Exit with
-  code 0.
+- On any other error, the cooldown is unknown and the
+  watchdog will not relaunch. Run `notify.py --event crash
+  --detail "<error>"` and exit with code 0.
 
 Call `Skill()` or execute the mapped action.
 Pass any required context (branch name, issue ref, etc.)
@@ -244,19 +245,23 @@ If usage exceeds 80%:
 
 If the last skill call returned a rate limit error:
 
-1. Record the rate limit in `budget.json` via
-   `budget.record_rate_limit(cooldown_minutes)`.
-2. Save `budget.json`.
-3. Alert the overseer with `notify.py --event rate_limit
+1. Record the rate limit, which saves `budget.json`:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" record-rate-limit \
+     --minutes <minutes>
+   ```
+
+2. Alert the overseer with `notify.py --event rate_limit
    --detail "<reset time>"`. It prints the alert and posts
    nothing unless the environment sets
    `EGREGORE_ALERTS_SEND=1`.
-4. **Schedule in-session recovery** (attended sessions
+3. **Schedule in-session recovery** (attended sessions
    only): use `CronCreate` for a one-shot resume at the
    cooldown expiry. Its jobs live only in the running
    session, so this works only when that session is still
    alive and idle when the window renews.
-5. **Otherwise exit gracefully**, which is the default for
+4. **Otherwise exit gracefully**, which is the default for
    an unattended run. The watchdog reads the recorded
    cooldown and relaunches after the window renews. Call
    `window.plan_resume()` rather than choosing by hand.
@@ -382,8 +387,7 @@ The budget protocol prevents runaway spending:
 
 1. **Before each skill call**, step 4 runs `budget.py
    status` and exits when `cooldown_active` is true.
-2. **On rate limit error**, record the event via
-   `budget.record_rate_limit(cooldown_minutes)`.
+2. **On rate limit error**, step 7 records the event.
    The cooldown duration equals the API retry-after header
    plus `config.budget.cooldown_padding_minutes`.
 3. **Save and exit.** Write `budget.json`, alert the

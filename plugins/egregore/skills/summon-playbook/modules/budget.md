@@ -64,12 +64,16 @@ When a rate limit is detected:
 
 1. **Save manifest**: write the current pipeline state to
    `.egregore/manifest.json` so no progress is lost.
-2. **Record rate limit**: call
-   `budget.record_rate_limit(cooldown_minutes)` to update
-   the budget state.
-3. **Save budget**: write `.egregore/budget.json` with the
-   updated cooldown timestamp.
-4. **Alert overseer**: run `scripts/notify.py --event
+2. **Record rate limit**: this updates
+   `.egregore/budget.json`, and never shortens a cooldown
+   already on record.
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" record-rate-limit \
+     --minutes <minutes>
+   ```
+
+3. **Alert overseer**: run `scripts/notify.py --event
    rate_limit --detail "<expected resume time>"`. It posts
    through the configured channel only when
    `EGREGORE_ALERTS_SEND=1` is set.
@@ -121,7 +125,7 @@ whenever the session will not survive the wait, whenever
 the reset is more than a day out, and whenever the run is
 unattended:
 
-5. **Exit cleanly**: exit with code 0. A non-zero exit
+4. **Exit cleanly**: exit with code 0. A non-zero exit
    would trigger the watchdog's crash handler instead of
    the cooldown-aware restart path.
 

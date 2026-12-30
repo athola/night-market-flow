@@ -162,7 +162,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **sanctum**: `git-workspace-agent` could swap ahead and behind.
   - **conserve**: `context-optimizer` counts files with a command.
 - **egregore**: the summon loop checks for a cooldown before each skill
-  call. Its protocol asked for this and its steps left it out.
+  call. Its protocol asked for this and its steps left it out. The new
+  `budget.py record-rate-limit --minutes N` records a limit, where the
+  instructions named fields the budget file does not have.
 - **conjure**: the commands in the delegation skills run from any folder.
   They named `scripts/` in the user's project, and
   `delegation_executor.py` needed an installed package to start.
@@ -225,7 +227,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **egregore**: the `sentinel` agent. No command or skill started it. Run
+- **egregore (breaking)**: the `sentinel` agent. No command or skill started it. Run
   `scripts/budget.py status` for the same answer.
 
 ## [2.0.0] - 2026-12-23
