@@ -29,11 +29,14 @@ def graph_build_argv(uv: str, root: Path, *extra: str) -> list[str]:
 
     ``--with-editable`` builds the environment in uv's cache. ``--project``
     would write a ``.venv`` with the test tools into the installed plugin.
+    ``uv tool run`` ignores the ``.venv`` and ``uv.toml`` of the repository
+    the hook runs in. ``uv run`` starts that ``.venv``'s python, which a
+    cloned repository could have planted.
     """
     return [
         uv,
+        "tool",
         "run",
-        "--no-project",
         "--with-editable",
         str(PLUGIN_ROOT),
         "python",

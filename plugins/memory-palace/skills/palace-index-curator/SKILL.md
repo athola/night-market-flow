@@ -51,7 +51,7 @@ SessionStart surfacing hook.
 ### 1. Analyze (read-only)
 
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index report
 ```
 
@@ -63,11 +63,11 @@ top promotion candidates. Writes nothing.
 
 ```bash
 # Dry run: prints promote/archive proposals, writes nothing.
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index promote
 
 # Apply: backs up the index under data/backups/, then persists.
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index promote --apply
 ```
 
@@ -140,11 +140,11 @@ fresh checkout has none at all. Rebuild it with:
 
 ```bash
 # Report what would be indexed, writing nothing.
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/build_indexes.py" --dry-run
 
 # Write data/indexes/keyword-index.yaml.
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/build_indexes.py"
 ```
 
@@ -168,11 +168,11 @@ captures written before that fix and no others.
 
 ```bash
 # Report which captures cannot be parsed, writing nothing.
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/repair_capture_frontmatter.py"
 
 # Re-quote them, backing the originals up under data/backups/.
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/repair_capture_frontmatter.py" --apply
 ```
 

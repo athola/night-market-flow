@@ -144,10 +144,10 @@ The `compliance_checker.py` script checks:
 
 ```bash
 # Run compliance check on all skills
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" plugins/abstract/skills
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" plugins/abstract/skills
 
 # Generate report
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" plugins/abstract/skills --format json
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" plugins/abstract/skills --format json
 ```
 
 ## Integration with Other Modules

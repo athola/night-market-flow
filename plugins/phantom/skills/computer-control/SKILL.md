@@ -66,7 +66,7 @@ Display (X11 / Xvfb / WSLg)
 
 ```bash
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
-  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli --check
+  uv tool run --with "anthropic>=0.125.0" python -m phantom.cli --check
 ```
 
 ### Run a task
@@ -74,7 +74,7 @@ PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
-  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli "Open Firefox and search for cats"
+  uv tool run --with "anthropic>=0.125.0" python -m phantom.cli "Open Firefox and search for cats"
 ```
 
 On another model, name the provider, endpoint and model. The key
@@ -84,7 +84,7 @@ the endpoint when `--base-url` is left out:
 
 ```bash
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
-  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli --provider openai-compatible \
+  uv tool run --with "anthropic>=0.125.0" python -m phantom.cli --provider openai-compatible \
   --base-url http://localhost:11434/v1 --model qwen3-vl \
   "Open Firefox and search for cats"
 ```

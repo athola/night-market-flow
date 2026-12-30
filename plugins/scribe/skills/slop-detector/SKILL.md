@@ -62,7 +62,7 @@ ban words. It flags concentrations.
 **Start by locating the findings, then read them.**
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/slop_score.py" --audit <files>
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/slop_score.py" --audit <files>
 ```
 
 One command over files or directories, one line per finding

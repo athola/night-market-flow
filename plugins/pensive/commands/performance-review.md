@@ -101,7 +101,7 @@ Name tree-sitter when building the graph, since a system `python3`
 may lack it and then builds nothing:
 
 ```bash
-uv run --no-project --with "tree-sitter>=0.23,<1" \
+uv tool run --with "tree-sitter>=0.23,<1" \
   --with "tree-sitter-language-pack>=0.3,<3" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
   gauntlet scripts/graph_build.py <root>

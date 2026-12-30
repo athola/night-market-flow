@@ -98,7 +98,7 @@ directory. If a script fails:
 
 1. Check the exit code and stderr output first.
 2. If you see `ModuleNotFoundError` for `yaml`, use the
-   `uv run --no-project --with pyyaml` form above.
+   `uv tool run --with pyyaml` form above.
 3. If you see `SyntaxError`, verify Python >= 3.9.
 4. If a script fails, skip it and continue with the
    remaining scripts. Report partial results without

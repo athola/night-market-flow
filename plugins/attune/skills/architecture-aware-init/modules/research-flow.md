@@ -89,7 +89,7 @@ and hand the file to the script:
 ```
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
   --research-file research.json
 ```
 

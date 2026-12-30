@@ -22,7 +22,7 @@ from memory_palace.palace_manager import MemoryPalaceManager
 ROOT = Path(__file__).parents[1]
 CLI = "scripts/memory_palace_cli.py"
 SCRIPT = re.compile(r"scripts/\w+\.py")
-RUNNER = 'uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python'
+RUNNER = 'uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python'
 DOCS = sorted(
     p
     for folder in ("agents", "commands", "skills")

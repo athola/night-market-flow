@@ -80,23 +80,23 @@ service, goes under `no_live_demo` in
 # SAFE WORKFLOW (Recommended)
 
 # 1. Analyze all plugins to see what's missing
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode analyze
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode analyze
 
 # 2. Generate for a single plugin (see what would be created)
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode generate
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode generate
 
 # 3. Dry-run to preview changes
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode apply --dry-run
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode apply --dry-run
 
 # 4. Apply for real
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode apply
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --plugin sanctum --mode apply
 
 # 5. Generate Makefiles for plugins missing them
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --generate-makefiles --mode analyze
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --generate-makefiles --mode analyze
 
 # 6. Bulk workflow with safety
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode apply --dry-run  # Test all
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode apply  # Apply all
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode apply --dry-run  # Test all
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/makefile_dogfooder.py" --mode apply  # Apply all
 ```
 
 ## Safety

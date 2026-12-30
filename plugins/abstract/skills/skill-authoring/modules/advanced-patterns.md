@@ -230,7 +230,7 @@ wc -l plugins/<plugin>/skills/<skill>/SKILL.md
 # output for rank and load order.
 
 # Confirm the auditor sees no shared/ regressions
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
   plugins/<plugin>/skills/<skill>
 ```
 

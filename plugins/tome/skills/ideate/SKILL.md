@@ -59,7 +59,7 @@ the plugin source on the path.
    method's category, evidence grade, and reasoning prompt:
 
    ```bash
-   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" uv run --no-project --with pyyaml python -m tome.channels.ideation select --n 4
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" uv tool run --with pyyaml python -m tome.channels.ideation select --n 4
    ```
 
 3. Apply each method's `prompt` to the problem. Generate ideas freely.
@@ -68,14 +68,14 @@ the plugin source on the path.
    exhausted. Exclude the ids already used, or plan every pass up front:
 
    ```bash
-   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" uv run --no-project --with pyyaml python -m tome.channels.ideation select --n 4 --exclude scamper,inversion
-   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" uv run --no-project --with pyyaml python -m tome.channels.ideation plan --passes 3 --n 3
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" uv tool run --with pyyaml python -m tome.channels.ideation select --n 4 --exclude scamper,inversion
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" uv tool run --with pyyaml python -m tome.channels.ideation plan --passes 3 --n 3
    ```
 
 5. Score each candidate from 0 to 10 per criterion, then weight it:
 
    ```bash
-   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" uv run --no-project --with pyyaml python -m tome.channels.ideation score --scores '{"novelty": 8, "fit": 7, "feasibility": 6, "simplicity": 7, "reversibility": 5, "impact": 6}'
+   PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" uv tool run --with pyyaml python -m tome.channels.ideation score --scores '{"novelty": 8, "fit": 7, "feasibility": 6, "simplicity": 7, "reversibility": 5, "impact": 6}'
    ```
 
 6. Report the final set with rationale and scores.

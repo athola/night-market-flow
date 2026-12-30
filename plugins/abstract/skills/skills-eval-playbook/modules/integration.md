@@ -11,9 +11,9 @@
 
 ```bash
 # Combined workflow, run from plugins/abstract
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file skills/skills-eval-playbook/SKILL.md
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file skills/skills-eval-playbook/SKILL.md
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
 ```
 
 ### subagent-testing
@@ -31,12 +31,12 @@ uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvem
 ### Development Pipeline
 ```bash
 # Pre-commit gate: exits 1 on a non-compliant report
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" \
   abstract-skills check skills/
 
 # Post-development analysis
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
 ```
 
 `scripts/compliance_checker.py` reports the same findings but exits 0

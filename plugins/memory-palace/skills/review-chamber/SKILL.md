@@ -197,7 +197,7 @@ The palace search does not read project palaces. Read a chamber with
 `review-room export` and search its markdown:
 
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" review-room export \
   --palace <project-palace-id> --room decisions | grep -i authentication
 ```

@@ -513,6 +513,8 @@ class TestTheHookRunsOnlyInstalledGauntletCode:
     @pytest.mark.parametrize(
         "command",
         [
+            'uv tool run --with-editable "/opt/my plugin" python scripts/graph_build.py .',
+            'uv tool run --with "tree-sitter>=0.23,<1" python scripts/graph_build.py .',
             "uv run --with pyyaml python scripts/graph_build.py .",
             "uv run python scripts/graph_build.py .",
             "FOO=1 python3 scripts/graph_build.py .",

@@ -45,7 +45,7 @@ Avoid this command if:
 ## Implementation
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/rules_validator.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/rules_validator.py" \
   "${1:-.claude/rules}" \
   ${2:+--detailed}
 ```

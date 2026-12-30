@@ -62,7 +62,7 @@ class TestGraphVersionRebuild:
         popen.assert_called_once()
         argv = popen.call_args.args[0]
         script = " ".join(argv)
-        assert "uv run --no-project --with-editable" in script
+        assert "uv tool run --with-editable" in script
         assert "graph_build.py" in script
         assert "--incremental" not in script
         assert popen.call_args.kwargs["start_new_session"] is True

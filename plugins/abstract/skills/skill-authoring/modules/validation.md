@@ -33,7 +33,7 @@ The minimum required artifacts:
 ### Run the validator
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" \
   plugins/<plugin>/skills/<skill>/SKILL.md
 ```
 
@@ -149,7 +149,7 @@ without-skill response is absent in the with-skill response.
 ### Run the auditor for cross-skill consistency
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
   plugins/<plugin>/skills/<skill>
 ```
 
@@ -160,7 +160,7 @@ Output is a numeric score and a list of fixes.
 ### Compliance check
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" \
   plugins/<plugin>/skills/<skill>
 ```
 
@@ -241,7 +241,7 @@ overlap with a newer skill. Re-validate periodically:
 
 ```bash
 # Audit all skills in a plugin
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" plugins/<plugin>/skills
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" plugins/<plugin>/skills
 ```
 
 The output is a per-skill score. Skills that dropped below

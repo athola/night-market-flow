@@ -65,7 +65,7 @@ def test_auto_update_runs_in_the_plugin_environment(
 
     argv = popen.call_args.args[0]
     assert argv[:2] == ["sh", "-c"]
-    assert argv[2].startswith("/bin/uv run --no-project --with-editable ")
+    assert argv[2].startswith("/bin/uv tool run --with-editable ")
     assert str(tmp_path) in argv[2]
     assert "--incremental" in argv[2]
     assert "background" in output["hookSpecificOutput"]["additionalContext"]

@@ -185,7 +185,7 @@ Before shipping a skill, verify with skills-eval:
 
 ```bash
 # Check trigger isolation compliance
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" path/to/skill
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" path/to/skill
 ```
 
 Expected output:

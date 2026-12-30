@@ -9,13 +9,13 @@ holds your skills. `uv` supplies PyYAML, which the scripts need.
 
 ```bash
 # Score every skill under a directory
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
 
 # Improvement plan for one skill (its directory or SKILL.md)
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
 
 # Compliance gate: exits 1 on a non-compliant report
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" \
   abstract-skills check skills/
 ```
 

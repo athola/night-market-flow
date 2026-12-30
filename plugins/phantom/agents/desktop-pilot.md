@@ -32,7 +32,7 @@ Check environment before proceeding:
 
 ```bash
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
-  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli --check
+  uv tool run --with "anthropic>=0.125.0" python -m phantom.cli --check
 ```
 
 Required tools: `xdotool`, `scrot` (or `imagemagick`), `xclip`

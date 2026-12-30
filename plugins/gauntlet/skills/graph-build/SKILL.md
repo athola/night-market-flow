@@ -21,13 +21,13 @@ for the current codebase.
 
    For full build:
    ```bash
-   uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+   uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
      "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py" <dir>
    ```
 
    For incremental update:
    ```bash
-   uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+   uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
      "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py" <dir> --incremental
    ```
 

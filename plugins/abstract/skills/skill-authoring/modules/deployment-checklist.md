@@ -151,7 +151,7 @@ Skills must pass ALL gates before deployment. No exceptions.
 
 ```bash
 # Run skill validator
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py"
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py"
 
 # Expected: Exit code 0 (success)
 # Acceptable: Exit code 1 (warnings only)
@@ -255,7 +255,7 @@ Validation results:
 make validate-skills
 
 # Or manually:
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path /path/to/skill/SKILL.md --strict
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path /path/to/skill/SKILL.md --strict
 ```
 
 ## Validation Script Output

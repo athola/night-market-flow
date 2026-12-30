@@ -5,7 +5,7 @@
 Commands run from `plugins/abstract`.
 
 ### Phase 1: Discovery and Assessment
-1. **Inventory and scan**: Run `uv run --no-project --with pyyaml python
+1. **Inventory and scan**: Run `uv tool run --with pyyaml python
    "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/` to list and
    score every skill under the directory
 2. **Identify patterns**: Look for common issues and improvement opportunities
@@ -13,19 +13,19 @@ Commands run from `plugins/abstract`.
 
 ### Phase 2: Detailed Analysis
 1. **Deep analysis**: Run
-   `uv run --no-project --with pyyaml python
+   `uv tool run --with pyyaml python
    "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file <skill>/SKILL.md
    --verbose`
 2. **Token evaluation**: Run
-   `uv run --no-project --with pyyaml python
+   `uv tool run --with pyyaml python
    "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file <skill>/SKILL.md`
-3. **Compliance checking**: Run `uv run --no-project --with pyyaml python
+3. **Compliance checking**: Run `uv tool run --with pyyaml python
    "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/`
 4. **Gap analysis**: Compare against best practices and standards
 
 ### Phase 3: Improvement Planning
 1. **Generate recommendations**: Run
-   `uv run --no-project --with pyyaml python
+   `uv tool run --with pyyaml python
    "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" <skill>/SKILL.md`
 2. **Prioritize improvements**: Focus on critical and high-priority items first
 3. **Create action plans**: Break improvements into manageable tasks

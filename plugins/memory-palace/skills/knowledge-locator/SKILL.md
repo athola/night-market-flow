@@ -40,13 +40,13 @@ The Knowledge Locator provides efficient information retrieval across your memor
 
 ### Search Palaces
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" search "authentication" --type semantic
 ```
 
 ### List All Palaces
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" list
 ```
 
@@ -108,7 +108,7 @@ palace name in the output, or use `Skill(memory-palace:review-chamber)`,
 which owns the chamber's own retrieval.
 
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" search "authentication"
 ```
 
@@ -129,7 +129,7 @@ There is no `context-search` command. Search for the area's own
 words instead:
 
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" search "auth"
 ```
 

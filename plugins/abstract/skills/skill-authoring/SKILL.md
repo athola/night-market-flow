@@ -67,19 +67,19 @@ We categorize skills into three types: **Technique** skills for specific methods
 ### Skill Analysis
 \`\`\`bash
 # Analyze skill complexity
-uv run --no-project --with pyyaml python
+uv tool run --with pyyaml python
 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" --file
 skills/<name>/SKILL.md
 
 # Estimate tokens
-uv run --no-project --with pyyaml python
+uv tool run --with pyyaml python
 "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" --file
 skills/<name>/SKILL.md \`\`\`
 
 ### Validation
 \`\`\`bash
 # Validate skill structure
-uv run --no-project --with pyyaml python
+uv tool run --with pyyaml python
 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path
 skills/<name>/SKILL.md \`\`\`
 
@@ -229,7 +229,7 @@ Verify module paths in SKILL.md are correct
   required `name` field) that loads without error in your coding agent.
 - [ ] REFACTOR phase documents at least one discovered rationalization pattern and adds an
   explicit counter to the skill (exception table, red-flag list, or banned excuse list).
-- [ ] `uv run --no-project --with pyyaml python
+- [ ] `uv tool run --with pyyaml python
   "${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py" --path SKILL.md` exits 0
   and SKILL.md is under 500 lines.
 - [ ] The hub serves one declared reader tier, and material for a

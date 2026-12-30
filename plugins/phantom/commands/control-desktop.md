@@ -42,5 +42,5 @@ API by default, or any OpenAI-compatible endpoint.
 
 ```bash
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
-  uv run --no-project --with "anthropic>=0.125.0" python -m phantom.cli "$ARGS"
+  uv tool run --with "anthropic>=0.125.0" python -m phantom.cli "$ARGS"
 ```

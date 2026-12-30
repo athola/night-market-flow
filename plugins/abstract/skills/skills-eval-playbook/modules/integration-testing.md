@@ -216,7 +216,7 @@ subagent with `Skill(abstract:subagent-testing)`. For the structural
 part, run from `plugins/abstract`:
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/ --format json --output results.json
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/ --format json --output results.json
 ```
 
 ### Integration with CI/CD

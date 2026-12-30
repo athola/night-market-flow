@@ -41,6 +41,11 @@ KEPT = {
     "docs/adr/0034-renamed-marketplace-migrates-itself.md": "decides the move",
     "plugins/leyline/README.md": "documents the move",
     "plugins/leyline/commands/migrate-marketplace.md": "moves an install",
+    "plugins/leyline/examples/demo/claude-stand-in.sh": "sample of an old install",
+    "plugins/leyline/examples/demo/installed_plugins.json": "sample of an old install",
+    "plugins/leyline/examples/demo/known_marketplaces.json": (
+        "sample of an old install"
+    ),
     "plugins/leyline/hooks/marketplace_move.py": "moves an install",
     "plugins/leyline/scripts/migrate_marketplace.py": "moves an install",
     "plugins/leyline/tests/test_migrate_marketplace.py": "moves an install",

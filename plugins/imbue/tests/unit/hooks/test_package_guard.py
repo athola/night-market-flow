@@ -707,6 +707,11 @@ def test_every_spelling_that_fetches_a_package_is_parsed(
         "cargo install --path .",
         "cargo install --git https://github.com/x/y",
         "uvx --version",
+        # uv reads these words as an interpreter, never as a package.
+        "uvx python x.py",
+        "uvx python3.12 x.py",
+        "uvx python@3.12 x.py",
+        "uv tool run --with-editable /opt/plugin python x.py",
     ],
 )
 def test_text_and_local_commands_fetch_nothing(pg, command: str) -> None:
@@ -717,6 +722,15 @@ def test_text_and_local_commands_fetch_nothing(pg, command: str) -> None:
 def test_a_uvx_extra_is_checked_beside_the_tool(pg) -> None:
     command = "uvx --with reqeusts pytest tests/"
     assert pg.parse_packages(command) == [("pypi", "reqeusts"), ("pypi", "pytest")]
+
+
+@pytest.mark.unit
+def test_an_extra_beside_the_interpreter_is_still_checked(pg) -> None:
+    command = "uv tool run --with reqeusts python x.py"
+    assert pg.parse_packages(command) == [("pypi", "reqeusts")]
+    # Only uv has the interpreter form; a longer name is a package.
+    assert pg.parse_packages("pipx run python") == [("pypi", "python")]
+    assert pg.parse_packages("uvx python-dotenv") == [("pypi", "python-dotenv")]
 
 
 @pytest.mark.unit

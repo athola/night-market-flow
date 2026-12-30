@@ -99,7 +99,7 @@ replaced.
    reads, under the plugin's data root:
 
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" handoff stage <<'UNITS'
 {"units": [{"thread": "...", "type": "decision", "date": "2026-08-13",
             "state": "...", "why": "...", "open": "", "ref": "...",

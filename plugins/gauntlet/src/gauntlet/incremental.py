@@ -173,7 +173,7 @@ def full_build(root_dir: str, graph: GraphStore) -> dict[str, Any]:
         # file's rows: the build would erase the graph it meant to refresh.
         return _no_work_report(
             error="tree-sitter parser unavailable in this interpreter; "
-            "run with the gauntlet environment (uv run --no-project --with-editable <plugin>)"
+            "run with the gauntlet environment (uv tool run --with-editable <plugin>)"
         )
     start = time.monotonic()
     files = collect_files(root_dir)
@@ -281,7 +281,7 @@ def incremental_update(
         # files, so a stale graph would read as freshly updated.
         return _no_work_report(
             error="tree-sitter parser unavailable in this interpreter; "
-            "run with the gauntlet environment (uv run --no-project --with-editable <plugin>)"
+            "run with the gauntlet environment (uv tool run --with-editable <plugin>)"
         )
 
     # Hash-based skip: a reported file whose content the graph already

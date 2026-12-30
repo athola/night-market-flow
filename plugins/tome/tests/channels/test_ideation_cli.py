@@ -102,6 +102,5 @@ def test_skill_names_the_commands() -> None:
     for sub in ("select --n", "plan --passes", "score --scores"):
         # The catalogue loader imports yaml, which a bare python3 may lack.
         assert (
-            f"uv run --no-project --with pyyaml python -m tome.channels.ideation {sub}"
-            in text
+            f"uv tool run --with pyyaml python -m tome.channels.ideation {sub}" in text
         ), sub

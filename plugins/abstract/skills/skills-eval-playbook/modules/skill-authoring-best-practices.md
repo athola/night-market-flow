@@ -160,7 +160,7 @@ the tests") score worse than skills with literal commands
 ## Quick Start
 
 \`\`\`bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
   plugins/<plugin>/skills
 \`\`\`
 
@@ -285,7 +285,7 @@ script (`plugins/abstract/scripts/improvement_suggester.py`)
 ranks issues by impact:
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" \
   plugins/<plugin>/skills/<skill>/SKILL.md
 ```
 
@@ -302,11 +302,11 @@ To confirm a skill follows these practices:
 
 ```bash
 # Score against the full rubric
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" \
   plugins/<plugin>/skills
 
 # Check compliance with project standards
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" \
   plugins/<plugin>/skills/<skill>
 ```
 

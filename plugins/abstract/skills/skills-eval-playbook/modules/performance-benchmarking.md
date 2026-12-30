@@ -380,7 +380,7 @@ measure part of it. Run them from `plugins/abstract`:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/token_usage_tracker.py" skills/ --optimal-limit 1500
 
 # Run time of each executable under a directory (runs them with --help)
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/tool_performance_analyzer.py" skills/skills-eval-playbook
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/tool_performance_analyzer.py" skills/skills-eval-playbook
 ```
 
 ### Integration with Monitoring

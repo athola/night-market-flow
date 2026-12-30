@@ -5,8 +5,8 @@ folder there, and ``plugins/<name>/`` exists only in a checkout of this
 repository. ``${CLAUDE_PLUGIN_ROOT}`` is the one path that holds in both.
 
 A script that needs PyYAML names it, because a plain ``python3`` may not
-have it: ``uv run --no-project --with pyyaml python``. Without
-``--no-project``, uv would build the user's project first.
+have it: ``uv tool run --with pyyaml python``. ``uv run``
+would build the user's project first and start its python.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ SHIPPED = {"skills", "commands", "agents", "workflows", "shared-modules"}
 
 GAP = r"(?:[ \t]|\\?\n)+"
 OPTION = rf"--[\w-]+{GAP}(?:\"[^\"\n]+\"{GAP}|(?!-|python)\S+{GAP})?"
-INTERPRETER = rf"(?:uv run{GAP}(?:{OPTION})*)?\b(?:python3?|bash)"
+INTERPRETER = rf"(?:uv (?:tool )?run{GAP}(?:{OPTION})*)?\b(?:python3?|bash)"
 COMMAND = re.compile(
     rf"({INTERPRETER}){GAP}(?!-)"
     r"(\"?(?:\$\{\w+\}/)?(?:[\w.-]+/)*scripts/[\w/.-]+\.(?:py|sh)\"?)"

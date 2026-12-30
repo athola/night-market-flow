@@ -147,7 +147,7 @@ Research captured during sessions is automatically queued. Run `/palace sync` (o
 Uses `memory_palace_cli.py` from the plugin's scripts directory:
 
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" <command> [args]
 
 # Available commands: enable, disable, status, skills, install,
@@ -162,10 +162,10 @@ uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
 **First-Time Setup**:
 ```bash
 # 1. Enable the plugin (creates config)
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" enable
 
 # 2. Now you can list/create palaces
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" list
 ```

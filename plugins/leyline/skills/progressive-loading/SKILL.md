@@ -80,7 +80,7 @@ this for leyline's folded skills.
 | Listing cost | `plugins/abstract/scripts/validate_budget.py` and `tests/test_listing_word_budget.py` | a description over 160 characters, or listing words above the ratchet |
 
 Run the validator on one skill with
-`uv run --no-project --with pyyaml python
+`uv tool run --with pyyaml python
 "${CLAUDE_PLUGIN_ROOT}/src/leyline/sibling_plugins.py" abstract
 scripts/skill_validator.py --path <skill-dir>/SKILL.md`. The other `plugins/`
 and `scripts/` paths in this table exist only in a night-market checkout.
@@ -117,7 +117,7 @@ tiktoken when it is installed and a size heuristic when it is not.
 
 - [ ] Every file under `modules/` appears in the frontmatter `modules:`
   list and is named in the hub body with its load condition
-- [ ] `uv run --no-project --with pyyaml python
+- [ ] `uv tool run --with pyyaml python
   "${CLAUDE_PLUGIN_ROOT}/src/leyline/sibling_plugins.py" abstract
   scripts/skill_validator.py --path <skill-dir>/SKILL.md` reports no module
   errors, or the reply says that abstract is not installed

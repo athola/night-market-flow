@@ -53,7 +53,7 @@ Returns search results with:
 Run every search through the plugin CLI:
 
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" search "<query>" --type semantic
 ```
 

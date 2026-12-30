@@ -16,8 +16,8 @@ accepts `text` (the default) or `json`.
 Scores every skill under a directory and lists the ones that need work.
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/ --format json --output audit.json
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/ --format json --output audit.json
 ```
 
 ### compliance_checker.py
@@ -28,13 +28,13 @@ To gate on the result, use `abstract-skills check`, which exits 1 on a
 non-compliant report:
 
 ```bash
-uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" \
+uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" \
   abstract-skills check skills/
 ```
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/ --format json
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/compliance_checker.py" skills/ --format json
 ```
 
 ### improvement_suggester.py
@@ -43,8 +43,8 @@ Builds an improvement plan for one skill. Pass the skill directory or its
 `SKILL.md`.
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook/SKILL.md --format json
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook/SKILL.md --format json
 ```
 
 ### token_usage_tracker.py
@@ -52,8 +52,8 @@ uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvem
 Estimates tokens per skill against a per-skill limit (default 2000).
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_usage_tracker.py" skills/
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_usage_tracker.py" skills/ --optimal-limit 1500
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_usage_tracker.py" skills/
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_usage_tracker.py" skills/ --optimal-limit 1500
 ```
 
 ### tool_performance_analyzer.py
@@ -62,7 +62,7 @@ Times each executable file under the directory by running it with
 `--help`. Point it only at code you trust: it executes what it finds.
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/tool_performance_analyzer.py" skills/skills-eval-playbook
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/tool_performance_analyzer.py" skills/skills-eval-playbook
 ```
 
 ## Shared helpers

@@ -31,9 +31,7 @@ try:
     import yaml
 except ImportError:
     # Exit 2 alone would read as "this skill has errors".
-    sys.exit(
-        "skill_validator.py needs PyYAML: uv run --no-project --with pyyaml python"
-    )
+    sys.exit("skill_validator.py needs PyYAML: uv tool run --with pyyaml python")
 
 
 class ValidationResult:

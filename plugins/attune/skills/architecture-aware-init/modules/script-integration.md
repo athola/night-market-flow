@@ -13,7 +13,7 @@ scripts under `plugins/attune/scripts/` for automation and reuse.
 ## Architecture Research Script
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/architecture_researcher.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/architecture_researcher.py" \
   --project-type web-api \
   --complexity complex \
   --team-size 5-15
@@ -29,7 +29,7 @@ Returns a recommendation with:
 ## Template Customizer Script
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/template_customizer.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/template_customizer.py" \
   --paradigm hexagonal \
   --module my_project \
   --language python
@@ -44,11 +44,11 @@ paradigm raises `Unknown paradigm`.
 
 ```bash
 # Interactive
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
   --name my-project
 
 # Non-interactive with explicit architecture
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
   --name my-project \
   --project-type web-api \
   --domain-complexity moderate \

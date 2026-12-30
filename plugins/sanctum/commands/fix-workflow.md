@@ -214,7 +214,7 @@ it. For each `SKILL.md` this run changed, record the change. If it reports
 that abstract is not installed, skip this step and say so:
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
   abstract scripts/record_skill_improvement.py \
   "$PWD/plugins/<plugin>/skills/<skill>/SKILL.md" \
   --summary "<what the change did>"

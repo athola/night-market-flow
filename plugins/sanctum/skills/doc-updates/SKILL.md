@@ -159,7 +159,7 @@ and low-confidence categories included. If it reports that scribe is not
 installed, check the list above by hand and say the scorer did not run:
 
 ```bash
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
   scribe scripts/slop_score.py --audit <edited-files>
 ```
 

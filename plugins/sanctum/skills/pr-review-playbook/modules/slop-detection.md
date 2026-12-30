@@ -31,7 +31,7 @@ reports that scribe is not installed, skip the audit and say so:
 DEFAULT=$(git symbolic-ref --short refs/remotes/origin/HEAD)
 git diff --name-only --diff-filter=AM "$DEFAULT"...HEAD -- \
   '*.py' '*.rs' '*.kt' '*.ts' '*.tsx' '*.js' '*.go' '*.java' '*.swift' \
-  | xargs -r uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  | xargs -r uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
     scribe scripts/slop_score.py --audit
 ```
 

@@ -98,7 +98,7 @@ Skill(attune:architecture-aware-init)
 #    - Create ADR
 
 # 3. After architecture selected, initializes project
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
   --name my-project \
   --project-type web-api \
   --domain-complexity moderate \

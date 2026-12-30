@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   catalog lists with a reason. `make demo-<plugin>-commands` runs them.
 - **attune**: `attune_arch_init.py` takes `--project-type`,
   `--domain-complexity`, `--team-size` and `--language`, so it runs without
-  a terminal. Without them and without a terminal it exits 2. Before, it
-  waited for an answer.
+  a terminal. Without them and without a terminal it exits 2, so answers
+  piped to it are no longer read.
 - **abstract**: `record_skill_improvement.py --pairs FILE` judges an edit on
   the same tasks run with the old and the new skill. Tasks the edit was
   written from do not count, and every task it broke is named. The script
@@ -179,6 +179,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Security**: shipped commands and gauntlet's graph hooks used
+  `uv run --no-project`, which starts `.venv/bin/python` from the project
+  they run in. A cloned repository could plant one. They use
+  `uv tool run`, which ignores the project's `.venv` and `uv.toml`.
+- **imbue**: the package guard read `python` in `uvx python x.py` as a
+  package to look up. uv starts an interpreter there.
 - **hookify**: a converted hook with two independent checks becomes two
   rules. It became one rule that needed both, which almost never matched.
   A negated or nested check is reported as not convertible. Reading stdin

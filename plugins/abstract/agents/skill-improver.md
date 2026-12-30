@@ -372,7 +372,7 @@ Run this once the edit is final. Do not write a frontmatter
 `version:` key by hand.
 
 ```bash
-uv run --no-project --with pyyaml python \
+uv tool run --with pyyaml python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/record_skill_improvement.py" \
   "$PWD/$skill_file" \
   --summary "${improvement_summary}"
@@ -520,10 +520,10 @@ print('✓ Frontmatter valid')
 "
 
 # 2. Check token count
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" "$skill_file"
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/token_estimator.py" "$skill_file"
 
 # 3. Run skill auditor
-uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" "$skill_file"
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py" "$skill_file"
 ```
 
 #### E. Commit Changes

@@ -337,7 +337,7 @@ processed → [Archive] → queue/archive/
 
 ## Automation
 
-- Run `uv run --no-project --with pyyaml python
+- Run `uv tool run --with pyyaml python
   "${CLAUDE_PLUGIN_ROOT}/scripts/intake_cli.py" --candidate
   path/to/intake_candidate.json --auto-accept`
 - The CLI runs marginal value filter, creates palace entries (`docs/knowledge-corpus/*.md`),

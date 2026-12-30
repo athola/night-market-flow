@@ -33,7 +33,7 @@ is what the `/gauntlet-curate` command invokes.
    Run the analysis script:
 
    ```bash
-   uv run --no-project --with pyyaml python \
+   uv tool run --with pyyaml python \
      "${CLAUDE_PLUGIN_ROOT}/scripts/curate_problems.py" \
      --output /tmp/problem-bank-report.md
    ```
@@ -54,7 +54,7 @@ is what the `/gauntlet-curate` command invokes.
 
    ```bash
    PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
-     uv run --no-project --with pyyaml python -c "
+     uv tool run --with pyyaml python -c "
    import yaml
    from gauntlet.models import BankProblem
    proposals = yaml.safe_load(open('proposals.yaml'))

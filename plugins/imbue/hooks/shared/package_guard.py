@@ -103,6 +103,9 @@ _SOURCE_FLAGS = {
     "pypi": frozenset({"--from", "--spec"}),
 }
 _EXTRA_FLAGS = frozenset({"--with"})
+_UV_RUN_VALUE_FLAGS = frozenset({"--with-editable", "--with-requirements"})
+# `uvx python` and `uvx python3.12` start an interpreter, not a package.
+_UV_INTERPRETER_RE = re.compile(r"python[0-9.]*(?:@.*)?")
 
 # Tokens that are flags, not package names.
 _FLAG_RE = re.compile(r"^-")
@@ -424,7 +427,7 @@ def _parse_run_segment(text: str) -> list[tuple[str, str]]:
     """
     head = next(
         (
-            (match.end(), ecosystem, prefers_local)
+            (match.group(0), ecosystem, prefers_local)
             for pattern, ecosystem, prefers_local in _RUN_HEADS
             if (match := pattern.match(text))
         ),
@@ -432,12 +435,13 @@ def _parse_run_segment(text: str) -> list[tuple[str, str]]:
     )
     if head is None:
         return []
-    end, ecosystem, prefers_local = head
+    runner, ecosystem, prefers_local = head
+    is_uv = ecosystem == "pypi" and "pipx" not in runner
     source_flags = _SOURCE_FLAGS[ecosystem]
-    value_flags = _VALUE_FLAGS[ecosystem] | _UV_VALUE_FLAGS
+    value_flags = _VALUE_FLAGS[ecosystem] | _UV_VALUE_FLAGS | _UV_RUN_VALUE_FLAGS
     names: list[str] = []
     named_source = asked_to_fetch = False
-    words = iter(shlex.split(text[end:]))
+    words = iter(shlex.split(text[len(runner) :]))
     for word in words:
         option, _, value = word.partition("=")
         if option in source_flags or option in _EXTRA_FLAGS:
@@ -447,6 +451,8 @@ def _parse_run_segment(text: str) -> list[tuple[str, str]]:
             asked_to_fetch = True
         elif word in value_flags:
             next(words, None)
+        elif is_uv and _UV_INTERPRETER_RE.fullmatch(word):
+            break
         elif not _FLAG_RE.match(word):
             pinned = "@" in word[1:]
             if not named_source and (pinned or asked_to_fetch or not prefers_local):

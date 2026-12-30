@@ -117,7 +117,7 @@ routine slop sweep never runs them:
 
 ```bash
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
-  uv run --no-project --with pyyaml python -c "
+  uv tool run --with pyyaml python -c "
 from scribe.pattern_loader import get_ste_patterns, load_language_patterns
 for e in get_ste_patterns(load_language_patterns('en'), include_optional=True):
     print(e['category'], e['confidence'], len(e['patterns']), 'patterns')
