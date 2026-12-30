@@ -78,6 +78,64 @@ def test_implementation_first_branch_is_a_violation(repo: Path) -> None:
     assert result.returncode == 1, result.stdout + result.stderr
 
 
+def _on_main(repo: Path, *paths: str) -> None:
+    """Commit *paths* to main, then restart the feature branch from there."""
+    _git(repo, "checkout", "-q", "main")
+    for path in paths:
+        _commit(repo, path, f"existing {path}")
+    _git(repo, "checkout", "-q", "-B", "feature")
+
+
+def test_editing_old_code_before_its_old_test_is_not_a_violation(repo: Path) -> None:
+    """Both files predate the branch, so neither edit says which came first.
+
+    All 66 violations reported for one real branch were this case.
+    """
+    _on_main(repo, "src/widget.py", "tests/test_widget.py")
+    _commit(repo, "src/widget.py", "edit the code")
+    _commit(repo, "tests/test_widget.py", "edit the test")
+    result = _run(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_editing_old_code_without_touching_a_test_is_not_judged(repo: Path) -> None:
+    _on_main(repo, "src/widget.py")
+    _commit(repo, "src/widget.py", "edit the code")
+    result = _run(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_new_code_under_a_test_from_before_the_branch_passes(repo: Path) -> None:
+    _on_main(repo, "tests/test_widget.py")
+    _commit(repo, "src/widget.py", "new code")
+    _commit(repo, "tests/test_widget.py", "edit the test")
+    result = _run(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_moved_file_is_not_new_code(repo: Path) -> None:
+    _on_main(repo, "src/widget.py", "tests/test_widget.py")
+    for old, new in (
+        ("src/widget.py", "src/gadget.py"),
+        ("tests/test_widget.py", "tests/test_gadget.py"),
+    ):
+        _git(repo, "mv", old, new)
+        _git(repo, "commit", "-q", "-m", f"move {old}")
+    result = _run(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_new_code_beside_edited_code_is_still_caught(repo: Path) -> None:
+    _on_main(repo, "src/widget.py", "tests/test_widget.py")
+    _commit(repo, "src/widget.py", "edit the code")
+    _commit(repo, "src/gadget.py", "new code first")
+    _commit(repo, "tests/test_gadget.py", "its test after")
+    result = _run(repo)
+    assert result.returncode == 1, result.stdout + result.stderr
+    evidence = json.loads(result.stdout)["evidence"]
+    assert [row["impl_file"] for row in evidence] == ["src/gadget.py"]
+
+
 @pytest.mark.parametrize(
     ("first", "second", "expected"),
     [

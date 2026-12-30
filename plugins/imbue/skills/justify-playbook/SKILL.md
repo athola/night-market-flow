@@ -131,8 +131,9 @@ cannot tell whether it failed for the reason its name gives. A refactor or
 a removal has no red test to show. Pass `--declared "REASON"` and put the
 reason in the report.
 
-Commit order. The validator pairs each implementation file with its test
-and reports one committed before the other:
+Commit order. The validator pairs each implementation file the branch adds
+with its test, and reports one added before its test. It does not judge
+files that existed before the branch:
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh" --base "$base"

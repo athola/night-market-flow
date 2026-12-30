@@ -11,7 +11,7 @@
 #
 # Exit codes:
 #   0 - pass
-#   1 - violation: an implementation file committed before its test
+#   1 - violation: an implementation file added before its test
 #   2 - inconclusive, including a base that cannot be resolved, because
 #       git then lists no commits and an empty audit proves nothing
 
@@ -46,7 +46,7 @@ main() {
     exit 2
   fi
 
-  if ! log="$(git log --reverse --no-renames --format='%x1e%H %ct' --name-only "${base}..HEAD")"; then
+  if ! log="$(git log --reverse --find-renames --format='%x1e%H %ct' --name-status "${base}..HEAD")"; then
     echo "[iron-law] git log failed" >&2
     exit 2
   fi

@@ -29,7 +29,7 @@ it writes "done".
 | SessionStart | `sanctum/hooks/post_implementation_policy.py` | Prints the branch measurement and a pointer to proof-of-work, only past 500 changed lines or with no test file touched |
 | Stop | `sanctum/hooks/verify_workflow_complete.py` | One line when the turn edited code and ran no test after the last edit; never blocks |
 | SessionStart | `imbue/hooks/session-start.sh` | Routes to `Skill(imbue:proof-of-work)` and names the Iron Law |
-| On demand | `validators/iron_law.py --git-log`, fed `git log` for the branch | Reports any implementation file committed before its test (run by `/justify`) |
+| On demand | `validators/iron_law.py --git-log`, fed `git log` for the branch | Reports any implementation file the branch adds before its test (run by `/justify`) |
 | On demand | `validators/proof_of_work.py` | Checks a report for `[E1]` references, a status line, and unsupported claim phrases |
 
 ## Self-Check Before a Completion Claim

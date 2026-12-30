@@ -299,6 +299,20 @@ class TestGitLogMode:
         assert json.loads(result.stdout)["verdict"] == "violation"
 
     @pytest.mark.unit
+    def test_a_log_without_file_statuses_is_inconclusive(self):
+        """``--name-only`` output cannot tell new code from an edit."""
+        script = Path(__file__).resolve().parents[3] / "validators" / "iron_law.py"
+        result = subprocess.run(
+            [sys.executable, str(script), "--git-log"],
+            input="\x1eabc 1700000000\n\nsrc/x.py\n",
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 2
+        assert "--name-status" in json.loads(result.stdout)["recommendation"]
+
+    @pytest.mark.unit
     def test_unreadable_git_log_is_inconclusive(self):
         script = Path(__file__).resolve().parents[3] / "validators" / "iron_law.py"
         result = subprocess.run(

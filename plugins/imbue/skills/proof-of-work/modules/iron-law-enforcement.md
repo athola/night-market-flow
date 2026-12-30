@@ -236,8 +236,8 @@ at `already_passed` when a control you expected to fail is listed there.
 
 **Git History Audit:**
 
-The validator pairs each Python implementation file with its test and
-reports one committed before it. Exit 0 is pass, 1 is a violation, 2 is
+The validator pairs each Python file the branch adds with its test and
+reports one added before its test. Exit 0 is pass, 1 is a violation, 2 is
 inconclusive (no matching test in the range):
 
 ```bash

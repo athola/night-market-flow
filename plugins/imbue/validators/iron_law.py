@@ -14,13 +14,19 @@ Verdict rules:
 - ``inconclusive``: one or more implementation files have no
   matching test in the audited range.
 
+A file that existed before the range is not judged. An edit to it does not
+say when it was first written, or whether its test came before it.
+
 Contract:
 
     input  (stdin JSON):
       {"commits": [
-         {"sha": "...", "ts": <unix-seconds>, "files": ["...", ...]},
+         {"sha": "...", "ts": <unix-seconds>, "files": ["...", ...],
+          "edited": ["...", ...]},
          ...
       ]}
+      ``edited`` is optional: the ``files`` this commit changed, moved or
+      removed rather than added.
 
     output (stdout JSON):
       {
@@ -38,7 +44,7 @@ Contract:
       0 = pass, 1 = violation, 2 = inconclusive
 
     git mode:
-      ``git log --reverse --no-renames --format='%x1e%H %ct' --name-only
+      ``git log --reverse --find-renames --format='%x1e%H %ct' --name-status
       <base>..HEAD | iron_law.py --git-log`` reads the commit list from
       git log output, so the audit runs on a real branch without
       hand-written JSON. ``<base>`` is the branch the work forked from:
@@ -111,21 +117,27 @@ _INCONCLUSIVE_ADVICE = (
 )
 
 
+# The commit position of a file that was there before the range.
+_BEFORE_RANGE = -1
+
+
 def _first_touches(
     commits: list[dict[str, Any]],
 ) -> tuple[dict[str, tuple[str, int]], dict[str, int]]:
     """Return each file's first-touch (sha, ts) and its commit position.
 
-    *commits* are oldest first.
+    *commits* are oldest first. A file whose first touch is an edit gets
+    the position :data:`_BEFORE_RANGE`.
     """
     first_touch: dict[str, tuple[str, int]] = {}
     position: dict[str, int] = {}
     for index, c in enumerate(commits):
         sha = str(c.get("sha", ""))
         ts = int(c.get("ts", 0))
+        edited = set(c.get("edited", ()))
         for f in c.get("files", []):
             first_touch.setdefault(f, (sha, ts))
-            position.setdefault(f, index)
+            position.setdefault(f, _BEFORE_RANGE if f in edited else index)
     return first_touch, position
 
 
@@ -164,7 +176,11 @@ def analyze_commit_order(
     if not in_order:
         commits = sorted(commits, key=lambda c: c.get("ts", 0))
     first_touch, position = _first_touches(commits)
-    impl_files = [f for f in first_touch if not _is_test_path(f) and f.endswith(".py")]
+    impl_files = [
+        f
+        for f in first_touch
+        if not _is_test_path(f) and f.endswith(".py") and position[f] != _BEFORE_RANGE
+    ]
 
     violations: list[dict[str, Any]] = []
     inconclusive: list[dict[str, Any]] = []
@@ -216,23 +232,35 @@ _COMMIT_MARK = "\x1e"
 GIT_LOG_ARGS = (
     "log",
     "--reverse",
-    "--no-renames",
+    "--find-renames",
     "--format=%x1e%H %ct",
-    "--name-only",
+    "--name-status",
 )
 
 
 def parse_git_log(text: str) -> list[dict[str, Any]]:
-    """Return ``{sha, ts, files}`` records from ``git log`` output.
+    """Return ``{sha, ts, files, edited}`` records from ``git log`` output.
 
     *text* is the output of ``git`` with :data:`GIT_LOG_ARGS` and a range.
     Records keep git's order, oldest first. ``ts`` is the committer time.
+    A line without a status raises ``ValueError``. A rename line names two
+    paths, and the new one is an edit of the old.
     """
     commits: list[dict[str, Any]] = []
     for block in text.split(_COMMIT_MARK)[1:]:
         lines = [line for line in block.splitlines() if line.strip()]
         sha, ts = lines[0].split()
-        commits.append({"sha": sha, "ts": int(ts), "files": lines[1:]})
+        files: list[str] = []
+        edited: list[str] = []
+        for line in lines[1:]:
+            status, tab, paths = line.partition("\t")
+            if not tab:
+                raise ValueError(f"no file status in {line!r}")
+            path = paths.split("\t")[-1]
+            files.append(path)
+            if status != "A":
+                edited.append(path)
+        commits.append({"sha": sha, "ts": int(ts), "files": files, "edited": edited})
     return commits
 
 
@@ -275,8 +303,8 @@ def main(argv: list[str] | None = None) -> None:
         except (ValueError, IndexError) as exc:
             _inconclusive(
                 f"unreadable git log output: {exc}",
-                "Pipe git log --reverse --no-renames "
-                "--format='%x1e%H %ct' --name-only <range>.",
+                "Pipe git log --reverse --find-renames "
+                "--format='%x1e%H %ct' --name-status <range>.",
             )
         if not commits:
             # git writes a bad range to stderr and nothing to stdout, so
