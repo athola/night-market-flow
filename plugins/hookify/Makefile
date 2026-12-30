@@ -76,7 +76,7 @@ demo-from-hook: ## Convert a sample hook, then say why abstract's hooks stay hoo
 	@echo "=== Hookify from-hook Demo (LIVE) ==="
 	$(UV_RUN) python scripts/hook_to_hookify.py examples/pre_tool_dangerous_command.py
 	@echo ""
-	$(UV_RUN) python scripts/hook_to_hookify.py ../abstract/hooks --scan --output /dev/null
+	$(UV_RUN) python scripts/hook_to_hookify.py ../abstract/hooks --scan --output /dev/null || [ $$? -eq 1 ]
 
 demo-hookify: ## Check a safe and a dangerous command against the rules (LIVE)
 	@echo "=== Hookify hookify Demo (LIVE) ==="

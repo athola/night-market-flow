@@ -5,6 +5,7 @@ import ast
 import subprocess
 import sys
 import tempfile
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -1498,6 +1499,86 @@ class TestSeveralChecks:
         analysis = _analyze_source(tmp_path, f"import re\n{body}")
         assert not analysis.convertible
         assert "combines its checks" in analysis.reason
+
+    @pytest.mark.parametrize(
+        "allow",
+        [
+            "return 0",
+            "return",
+            "return None",
+            "return {}",
+            "sys.exit(0)",
+            "sys.exit()",
+            "print(json.dumps({}))\n    sys.exit(0)",
+            'return {"decision": "approve"}',
+            'print(json.dumps({"permissionDecision": "allow"}))\n    return 0',
+        ],
+    )
+    def test_a_check_that_allows_is_not_a_warning(
+        self, tmp_path: Path, allow: str
+    ) -> None:
+        """An allowlist entry became a rule that warned about what it allows."""
+        source = f'if "git status" in command:\n    {allow}\nif "mkfs" in command:\n    deny()\n'
+        analysis = _analyze_source(
+            tmp_path, "def hook(command):\n" + textwrap.indent(source, "    ")
+        )
+        assert not analysis.convertible
+        assert "allows" in analysis.reason
+
+    def test_a_message_before_a_zero_exit_is_still_a_warning(
+        self, tmp_path: Path
+    ) -> None:
+        body = 'if "mkfs" in command:\n    print("careful")\n    sys.exit(0)\n'
+        assert self._conditions(tmp_path, body) == [["mkfs"]]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            'if "command" in payload and "mkfs" in payload["command"]:\n    x()\n',
+            'if "command" in payload:\n    if "mkfs" in payload["command"]:\n        x()\n',
+            'payload.get("x")\nif "command" in payload and "mkfs" in command:\n    x()\n',
+            'if "a" in data.get("tool_input", {}) and "mkfs" in command:\n    x()\n',
+            'if "a" in data.keys() and "mkfs" in command:\n    x()\n',
+        ],
+        ids=["and", "nested", "read by get", "default is a dict", "keys"],
+    )
+    def test_looking_for_a_key_is_not_a_check_on_the_text(
+        self, tmp_path: Path, body: str
+    ) -> None:
+        """``"command" in payload`` became a rule for commands saying command."""
+        assert self._conditions(tmp_path, body) == [["mkfs"]]
+
+    def test_a_guard_on_a_key_alone_is_reported(self, tmp_path: Path) -> None:
+        """No rule can ask whether an option was given at all."""
+        body = (
+            'if "force" in payload:\n    x()\n'
+            'if "mkfs" in payload["command"]:\n    x()\n'
+        )
+        analysis = _analyze_source(tmp_path, body)
+        assert not analysis.convertible
+        assert "combines its checks" in analysis.reason
+
+    @pytest.mark.parametrize(
+        ("verdict", "blocks"),
+        [
+            ("return 2", True),
+            ("sys.exit(2)", True),
+            ('return {"action": "block"}', True),
+            ('return {"permissionDecision": "deny"}', True),
+            ('print("careful")', False),
+        ],
+    )
+    def test_the_rule_says_when_the_hook_blocked(
+        self, tmp_path: Path, verdict: str, blocks: bool
+    ) -> None:
+        """Every rule starts as a warning, so a lost block has to be named."""
+        analysis = _analyze_source(
+            tmp_path,
+            f'def hook(command):\n    if "mkfs" in command:\n        {verdict}\n',
+        )
+        rule, message = _parse_generated_rule(generate_hookify_rule(analysis))
+        assert rule["action"] == "warn"
+        assert ("The original hook blocks here" in message) is blocks
 
     def test_the_sample_hook_becomes_two_rules(self) -> None:
         sample = Path(__file__).parent.parent / "examples/pre_tool_dangerous_command.py"

@@ -53,6 +53,13 @@ FILE_METHODS = frozenset(
 # Reading the payload and printing the verdict is how every hook works.
 STANDARD_STREAMS = frozenset({"stdin", "stdout", "stderr"})
 
+ALLOW_WORDS = frozenset({"allow", "approve"})
+BLOCK_WORDS = frozenset({"block", "deny"})
+# An allow that carries one of these still has something to tell the session.
+MESSAGE_KEYS = frozenset({"additionalContext", "systemMessage"})
+# Exit status with which a hook refuses the tool call.
+BLOCKING_STATUS = 2
+
 
 @dataclass
 class ExtractedPattern:
@@ -80,10 +87,119 @@ class HookAnalysis:
     complexity_score: int = 0  # Higher = harder to convert
 
 
+def _exit_argument(node: ast.expr) -> ast.expr | None:
+    """Return what an ``exit`` call exits with, or None for any other node."""
+    if not isinstance(node, ast.Call):
+        return None
+    name = node.func.attr if isinstance(node.func, ast.Attribute) else ""
+    if isinstance(node.func, ast.Name):
+        name = node.func.id
+    if name not in ("exit", "SystemExit"):
+        return None
+    return node.args[0] if node.args else ast.Constant(value=None)
+
+
+def _is_status(node: ast.expr | None, status: int) -> bool:
+    """Tell whether *node* is that number. ``False`` equals 0 and is none."""
+    return (
+        isinstance(node, ast.Constant)
+        and type(node.value) is int
+        and node.value == status
+    )
+
+
+def _strings(node: ast.AST) -> set[str]:
+    return {
+        child.value
+        for child in ast.walk(node)
+        if isinstance(child, ast.Constant) and isinstance(child.value, str)
+    }
+
+
+def _is_allow_value(node: ast.expr | None) -> bool:
+    """Tell whether returning or printing *node* lets the call through."""
+    if node is None or _is_status(node, 0):
+        return True
+    if isinstance(node, ast.Constant):
+        return node.value is None
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "dumps"
+        and node.args
+    ):
+        node = node.args[0]
+    if not isinstance(node, ast.Dict):
+        return False
+    words = _strings(node)
+    if words & (BLOCK_WORDS | MESSAGE_KEYS):
+        return False
+    return not node.keys or bool(words & ALLOW_WORDS)
+
+
+def _is_allow_statement(node: ast.stmt) -> bool:
+    if isinstance(node, (ast.Pass, ast.Continue)):
+        return True
+    if isinstance(node, ast.Return):
+        return _is_allow_value(node.value)
+    value = node.exc if isinstance(node, ast.Raise) else None
+    if isinstance(node, ast.Expr):
+        value = node.value
+    if value is None:
+        return False
+    status = _exit_argument(value)
+    if status is not None:
+        return _is_allow_value(status)
+    return (
+        isinstance(value, ast.Call)
+        and isinstance(value.func, ast.Name)
+        and value.func.id == "print"
+        and len(value.args) == 1
+        and _is_allow_value(value.args[0])
+    )
+
+
+def _blocks(body: list[ast.stmt]) -> bool:
+    """Tell whether *body* refuses the tool call in a way that can be read."""
+    for statement in body:
+        for node in ast.walk(statement):
+            if isinstance(node, ast.Return) and _is_status(node.value, BLOCKING_STATUS):
+                return True
+            if isinstance(node, ast.Call) and _is_status(
+                _exit_argument(node), BLOCKING_STATUS
+            ):
+                return True
+            if isinstance(node, ast.Dict) and any(
+                isinstance(value, ast.Constant) and value.value in BLOCK_WORDS
+                for value in node.values
+            ):
+                return True
+    return False
+
+
+def _names_used_as_dicts(tree: ast.AST) -> frozenset[str]:
+    """Collect the variables a hook reads by key."""
+    names = set()
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Subscript)
+            and isinstance(node.slice, ast.Constant)
+            and isinstance(node.slice.value, str)
+        ) or (
+            isinstance(node, ast.Attribute) and node.attr in ("get", "items", "keys")
+        ):
+            if isinstance(node.value, ast.Name):
+                names.add(node.value.id)
+    return frozenset(names)
+
+
 class HookAnalyzer(ast.NodeVisitor):
     """AST visitor to extract patterns from Python hooks."""
 
-    def __init__(self) -> None:
+    def __init__(self, dict_names: frozenset[str] = frozenset()) -> None:
+        self._dict_names = dict_names
+        self._key_checks = 0
+        self.allows_a_match = False
         self.patterns: list[ExtractedPattern] = []
         self.complexity = 0
         self.has_file_io = False
@@ -103,9 +219,10 @@ class HookAnalyzer(ast.NodeVisitor):
     def visit_BoolOp(self, node: ast.BoolOp) -> None:
         """Group the patterns of an ``and``. An ``or`` inside one has no rule."""
         if isinstance(node.op, ast.Or):
-            before = len(self.patterns)
+            before, keys = len(self.patterns), self._key_checks
             self.generic_visit(node)
-            if self._inside_and and len(self.patterns) > before:
+            matched = len(self.patterns) > before
+            if matched and (self._inside_and or self._key_checks > keys):
                 self.unsupported_logic = True
             return
         outer, self._inside_and = self._inside_and, True
@@ -116,19 +233,30 @@ class HookAnalyzer(ast.NodeVisitor):
 
     def visit_UnaryOp(self, node: ast.UnaryOp) -> None:
         """Note a negated check, which would convert to its opposite."""
-        before = len(self.patterns)
+        before, keys = len(self.patterns), self._key_checks
         self.generic_visit(node)
-        if isinstance(node.op, ast.Not) and len(self.patterns) > before:
-            self.unsupported_logic = True
+        if isinstance(node.op, ast.Not):
+            self._key_checks = keys  # A missing key means there is nothing to check
+            if len(self.patterns) > before:
+                self.unsupported_logic = True
 
     def visit_If(self, node: ast.If) -> None:
-        """Note a check that only runs when another one matched."""
-        before = len(self.patterns)
+        """Note what a match leads to, and a check that depends on another."""
+        before, keys = len(self.patterns), self._key_checks
         self.visit(node.test)
         tested = len(self.patterns)
+        asks_for_key = self._key_checks > keys
+        if tested > before:
+            if all(_is_allow_statement(statement) for statement in node.body):
+                self.allows_a_match = True
+            elif _blocks(node.body):
+                for pattern in self.patterns[before:tested]:
+                    pattern.action = "block"
         for statement in node.body:
             self.visit(statement)
         if before < tested < len(self.patterns):
+            self.unsupported_logic = True
+        if asks_for_key and len(self.patterns) == before:
             self.unsupported_logic = True
         for statement in node.orelse:
             self.visit(statement)
@@ -182,12 +310,32 @@ class HookAnalyzer(ast.NodeVisitor):
         if {"__name__", "tool_name"} & set(self._collect_names(node)):
             return node
         for op, comparator in zip(node.ops, node.comparators):
-            if isinstance(op, ast.In):
+            if isinstance(op, ast.In) and self._holds_keys(comparator):
+                self._key_checks += 1
+            elif isinstance(op, ast.In):
                 self._extract_contains_pattern(node, comparator)
             elif isinstance(op, ast.Eq):
                 self._extract_equals_pattern(node, comparator)
         self.generic_visit(node)
         return node
+
+    def _holds_keys(self, node: ast.expr) -> bool:
+        """Tell whether ``in`` asks *node* for a key and not for some text."""
+        if isinstance(node, ast.Name):
+            return node.id in self._dict_names
+        if isinstance(node, ast.Subscript):
+            return (
+                isinstance(node.slice, ast.Constant)
+                and node.slice.value == "tool_input"
+            )
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr == "keys":
+                return True
+            return node.func.attr == "get" and (
+                any("tool_input" in _strings(argument) for argument in node.args[:1])
+                or any(isinstance(argument, ast.Dict) for argument in node.args[1:])
+            )
+        return isinstance(node, ast.Dict)
 
     def _extract_regex_pattern(self, node: ast.Call) -> None:
         """Extract regex pattern from re.search/match call."""
@@ -332,7 +480,7 @@ def analyze_hook(
         return analysis
 
     # Run AST analysis
-    analyzer = HookAnalyzer()
+    analyzer = HookAnalyzer(_names_used_as_dicts(tree))
     analyzer.visit(tree)
 
     # Filter patterns by confidence threshold
@@ -349,6 +497,9 @@ def analyze_hook(
     elif analyzer.has_file_io:
         analysis.convertible = False
         analysis.reason = "Contains file I/O - requires full Python hook"
+    elif analyzer.allows_a_match:
+        analysis.convertible = False
+        analysis.reason = "A check allows what it matches - a rule only warns or blocks"
     elif analyzer.unsupported_logic:
         analysis.convertible = False
         analysis.reason = "Negates, nests or combines its checks in a way no rule can"
@@ -534,6 +685,14 @@ def _render_rule(analysis: HookAnalysis, name: str) -> str:
             "**Review this rule before using.** Automated conversion may miss nuances.",
         ]
     )
+    if any(pattern.action == "block" for pattern in analysis.patterns):
+        lines.extend(
+            [
+                "",
+                "The original hook blocks here. This rule only warns until",
+                "`action` is changed to `block`.",
+            ]
+        )
 
     return "\n".join(lines)
 

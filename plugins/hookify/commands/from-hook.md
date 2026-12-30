@@ -58,15 +58,22 @@ action: warn
 ```
 
 Every generated rule is `action: warn`. Review it, then change it to
-`block` by hand where the original hook blocked.
+`block` by hand where the original hook blocked. The converter adds a
+line to the rule where it can read the block in the hook: exit status 2,
+or a `block` or `deny` decision.
 
 ## Limitations
 
 Cannot convert hooks with:
 - An import of a network library or `subprocess`
 - File I/O. Reading the payload from stdin is fine
+- A check that allows what it matches, such as an allowlist entry. A rule
+  can only warn or block
 - A negated check, a check nested inside another, or an `or` inside an
   `and`
+- A guard that only asks whether a key is present, such as
+  `"force" in payload`. Joined by `and` to a check on the text, the key
+  is left out of the rule
 
 ## See Also
 
