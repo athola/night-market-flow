@@ -177,8 +177,11 @@ class QuotaTracker:
         """Reset counters if time periods have passed."""
         now = time.time()
 
-        # Reset minute counters once the current minute window has closed
-        if now - self.usage.minute_window_start >= SECONDS_PER_MINUTE:
+        # Reset minute counters once the current minute window has closed.
+        # The distance is absolute because the wall clock can step back: a
+        # start an hour ahead would otherwise refuse work for that hour,
+        # while a few seconds of correction must keep the count.
+        if abs(now - self.usage.minute_window_start) >= SECONDS_PER_MINUTE:
             self.usage.requests_this_minute = 0
             self.usage.tokens_this_minute = 0
             self.usage.minute_window_start = now

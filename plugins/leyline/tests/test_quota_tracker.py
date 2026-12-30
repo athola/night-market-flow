@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -584,6 +585,37 @@ class TestMinuteWindowAndDailyTokens:
 
 class TestAClosedMinuteWindowStopsCounting:
     """A tracker kept alive past its window must not refuse new work."""
+
+    @pytest.fixture(autouse=True)
+    def clock(self, monkeypatch) -> SimpleNamespace:
+        """Hold the tracker's clock still: WSL2 steps the real one back seconds."""
+        clock = SimpleNamespace(now=1_800_000_000.0)
+        monkeypatch.setattr(
+            quota_tracker, "time", SimpleNamespace(time=lambda: clock.now)
+        )
+        return clock
+
+    def test_a_large_backward_clock_step_does_not_hold_the_window_open(
+        self, tmp_path: Path, clock: SimpleNamespace
+    ) -> None:
+        """A window that opened an hour in the future is not this minute's."""
+        config = QuotaConfig(requests_per_minute=1)
+        tracker = QuotaTracker(service="back", config=config, storage_dir=tmp_path)
+        tracker.record_request()
+        clock.now -= 3600
+
+        assert tracker.can_handle_task(0)[1] == []
+
+    def test_a_small_backward_clock_step_keeps_the_count(
+        self, tmp_path: Path, clock: SimpleNamespace
+    ) -> None:
+        """A few seconds of clock correction must not hand out a fresh minute."""
+        config = QuotaConfig(requests_per_minute=1)
+        tracker = QuotaTracker(service="skew", config=config, storage_dir=tmp_path)
+        tracker.record_request()
+        clock.now -= 4
+
+        assert tracker.can_handle_task(0)[1] == ["RPM limit reached"]
 
     @staticmethod
     def _full_minute(tmp_path: Path) -> QuotaTracker:
