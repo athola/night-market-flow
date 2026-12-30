@@ -176,6 +176,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   long for the capture index and were dropped. The index is now written as
   JSON, which YAML readers also accept, and an update takes about a sixth of
   the CPU time. An existing index converts on its next capture.
+- **memory-palace**: a title or URL holding a line separator, a noncharacter
+  or half an emoji no longer makes the capture index unreadable, and the
+  index is read as UTF-8 under any locale. The maintenance commands refuse
+  to write over an index they cannot read.
 - **parseltongue**, **scry**: the `python-linter` line-length example shows a
   fix, and `media-recorder` says how to type a double quote.
 - **gauntlet**: the test that forbids walking excluded directories passed on

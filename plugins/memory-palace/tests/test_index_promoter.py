@@ -28,6 +28,7 @@ from web_research_handler import (  # noqa: E402 - needs the sys.path line above
     detect_null_capture,
 )
 
+from memory_palace.corpus.index_analytics import load_capture_index
 from memory_palace.corpus.index_promoter import (
     CorpusUnavailableError,
     Proposal,
@@ -950,3 +951,22 @@ def test_apply_orphan_prunes_waits_for_index_lock(tmp_path: Path) -> None:
         fcntl.flock(held, fcntl.LOCK_UN)
     worker.join(5)
     assert done.is_set()
+
+
+class TestAnUnreadableIndexIsNeverReplaced:
+    """Read as empty and then written back, it lost every entry."""
+
+    @pytest.mark.parametrize(
+        "body", [b"entries: }\n", b"entries: {}\n# \xe9\n", b"- a\n- b\n"]
+    )
+    def test_apply_refuses_and_leaves_the_file_alone(
+        self, body: bytes, tmp_path: Path
+    ) -> None:
+        """The three cases do not parse, are not UTF-8, and are not a mapping."""
+        index_path = tmp_path / "index.yaml"
+        index_path.write_bytes(body)
+        assert load_capture_index(index_path) == {"entries": {}, "hashes": {}}
+        for apply in (apply_promotions, apply_title_repairs, apply_orphan_prunes):
+            with pytest.raises((yaml.YAMLError, UnicodeDecodeError)):
+                apply([], index_path, backup_dir=tmp_path / "b")
+            assert index_path.read_bytes() == body

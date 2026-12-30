@@ -62,7 +62,7 @@ class QueryTemplateManager:
 
         try:
             if content is None:
-                content = entry_path.read_text()
+                content = entry_path.read_text(encoding="utf-8")
 
             # Parse frontmatter for query templates
             metadata = parse_entry_frontmatter(content)
@@ -180,7 +180,7 @@ class QueryTemplateManager:
 
             # Read the file once. Pass content to both query extraction and
             # frontmatter parsing to avoid a second disk read.
-            file_content = md_file.read_text()
+            file_content = md_file.read_text(encoding="utf-8")
             queries = self.extract_queries(md_file, content=file_content)
 
             title = entry_id

@@ -40,8 +40,8 @@ from memory_palace._vendored_leyline_atomic_file import file_lock, write_atomic
 from memory_palace.corpus.index_analytics import (
     INERT_ROUTING_TYPE,
     _parse_timestamp,
-    load_capture_index,
     rank_promotion_candidates,
+    read_capture_index,
 )
 from memory_palace.corpus.titles import (
     TITLE_MAX_CHARS,
@@ -273,7 +273,7 @@ def _backup_and_load(
     backup_path = backup_dir / name.format(timestamp)
     if index_path.exists():
         shutil.copyfile(index_path, backup_path)
-    return backup_path, load_capture_index(index_path)
+    return backup_path, read_capture_index(index_path)
 
 
 def _update_entries(

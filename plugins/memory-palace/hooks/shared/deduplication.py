@@ -33,8 +33,12 @@ if TYPE_CHECKING:
 # about 1.2 s of CPU in pure-Python YAML, 0.25 s with libyaml and 0.02 s as
 # JSON. Callers reach these only once yaml imported.
 
-# YAML rejects or folds these characters, which JSON leaves as they are.
-_NOT_YAML = re.compile(r"[\x7f-\x9f]")
+# Written as \uXXXX, which JSON and YAML read alike. As they are, YAML folds
+# U+2028 and rejects U+FFFE. Above U+FFFF the two escapes differ and the plain
+# character is safe in both.
+_ESCAPED = re.compile("[\x7f-\uffff]")
+# Half of a character pair, as in a title cut mid-emoji. libyaml rejects it.
+_SURROGATE = re.compile("[\ud800-\udfff]")
 # YAML allows 1024 characters in an inline key, escapes included.
 _MAX_INLINE_KEY = 500
 
@@ -69,15 +73,28 @@ def _keys_suit_json(index: dict[str, Any]) -> bool:
     )
 
 
+def _without_surrogates(value: Any) -> Any:
+    if isinstance(value, str):
+        return _SURROGATE.sub("\ufffd", value)
+    if isinstance(value, dict):
+        return {
+            _without_surrogates(key): _without_surrogates(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_without_surrogates(item) for item in value]
+    return value
+
+
 def _dump_index(index: dict[str, Any]) -> str:
     """Return the index as JSON that is also YAML, or as YAML where they differ."""
     yaml = _require_yaml()
+    index = _without_surrogates(index)
     if _keys_suit_json(index):
         # A date in a hand-edited file raises TypeError.
         with contextlib.suppress(TypeError):
             as_json = json.dumps(index, ensure_ascii=False, indent=1)
-            if not _NOT_YAML.search(as_json):
-                return as_json + "\n"
+            return _ESCAPED.sub(lambda m: f"\\u{ord(m[0]):04x}", as_json) + "\n"
     dumper = yaml.CSafeDumper if yaml.__with_libyaml__ else yaml.SafeDumper
     text: str = yaml.dump(
         index, Dumper=dumper, default_flow_style=False, sort_keys=False
@@ -245,7 +262,7 @@ def _load_index() -> dict[str, Any]:
 
         _index_load_failed = False
         try:
-            with open(index_path) as f:
+            with open(index_path, encoding="utf-8") as f:
                 _index_cache = _parse_index(f) or {
                     "entries": {},
                     "hashes": {},
@@ -259,7 +276,7 @@ def _load_index() -> dict[str, Any]:
                 # and every caller then raised on `.items()` or `.get()`.
                 if not isinstance(_index_cache.get(section, {}), dict):
                     raise yaml.YAMLError(f"index {section} is not a mapping")
-        except yaml.YAMLError as exc:
+        except (yaml.YAMLError, UnicodeDecodeError) as exc:
             # Issue #528: a corrupt index file must not take down web-research
             # store calls. Reads proceed on an empty index and leave the file
             # alone. The next update_index moves the file aside before writing,

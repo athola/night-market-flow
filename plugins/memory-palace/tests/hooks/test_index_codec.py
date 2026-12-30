@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 import yaml
@@ -18,6 +22,12 @@ AWKWARD = {
     "a key longer than YAML allows inline": {"https://e.org/" + "a" * 1100: {"n": 1}},
     "a control character YAML rejects": {"https://e.org/": {"title": "x\x7fy\x9f"}},
     "a next-line character YAML folds": {"https://e.org/": {"title": "x\x85y"}},
+    "line and paragraph separators YAML folds": {
+        "https://e.org/\u2028": {"title": "x\u2028y\u2029z"}
+    },
+    "a byte-order mark and noncharacters": {
+        "https://e.org/": {"title": "\ufeffx\ufffe\uffff"}
+    },
     "a date, which JSON has no type for": {
         "https://e.org/": {"at": dt.date(2026, 7, 2)}
     },
@@ -54,3 +64,56 @@ def test_a_cut_off_json_index_is_reported_as_corrupt() -> None:
     """The loader sets a file aside on ``YAMLError``, so that is what it needs."""
     with pytest.raises(yaml.YAMLError):
         dedup._parse_index(dedup._dump_index(PLAIN)[:-10])
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("key", ["https://e.org/", "https://e.org/" + "a" * 1100])
+def test_half_an_emoji_is_replaced_so_every_reader_can_open_the_index(key: str) -> None:
+    """A title cut mid-emoji holds a lone surrogate, which libyaml rejects."""
+    text = dedup._dump_index({"entries": {key: {"title": "cut \ud83d"}}, "hashes": {}})
+    text.encode("utf-8")
+    assert yaml.load(text, Loader=yaml.CSafeLoader)["entries"][key] == {
+        "title": "cut \ufffd"
+    }
+
+
+@pytest.fixture
+def index_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    path = tmp_path / "memory-palace-index.yaml"
+    monkeypatch.setattr(dedup, "_get_index_path", lambda: path)
+    monkeypatch.setattr(dedup, "_index_cache", None)
+    monkeypatch.setattr(dedup, "_index_load_failed", False)
+    return path
+
+
+@pytest.mark.unit
+def test_the_index_is_read_as_utf8_whatever_the_locale(index_file: Path) -> None:
+    """Python 3.9 to 3.14 opens text in the locale's encoding by default."""
+    index_file.write_text(dedup._dump_index(PLAIN), encoding="utf-8")
+    code = (
+        "import json, pathlib, sys; sys.path.insert(0, sys.argv[1]);"
+        "import shared.deduplication as d;"
+        "d._get_index_path = lambda: pathlib.Path(sys.argv[2]);"
+        "print(json.dumps(d._load_index()))"
+    )
+    hooks = Path(dedup.__file__).resolve().parents[1]
+    done = subprocess.run(
+        [sys.executable, "-X", "utf8=0", "-c", code, str(hooks), str(index_file)],
+        env={**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0"},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(done.stdout) == PLAIN
+
+
+@pytest.mark.unit
+def test_an_index_that_is_not_utf8_is_set_aside_on_the_next_capture(
+    index_file: Path,
+) -> None:
+    original = "entries: {}\n# \u00e9\n".encode("cp1252")
+    index_file.write_bytes(original)
+    dedup.update_index("sha256:1", "a.md", 10, url="https://e.org/a")
+    (aside,) = index_file.parent.glob("*.corrupt-*")
+    assert aside.read_bytes() == original
+    assert "https://e.org/a" in yaml.safe_load(index_file.read_text("utf-8"))["entries"]

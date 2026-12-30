@@ -90,23 +90,34 @@ class PromotionCandidate:
     reasons: list[str]
 
 
-def load_capture_index(index_path: Path) -> dict[str, Any]:
-    """Load the YAML capture index from disk.
+def read_capture_index(index_path: Path) -> dict[str, Any]:
+    """Load the capture index, for a caller that will write it back.
 
-    A missing or unreadable file yields the empty-index sentinel rather
-    than raising, mirroring the resilience of the hook-side loader.
+    A missing file is an empty index. One that exists and cannot be read
+    raises, because writing back an empty substitute would lose its entries.
     """
     if not index_path.exists() or yaml is None:
         return {"entries": {}, "hashes": {}}
-    try:
-        with index_path.open(encoding="utf-8") as handle:
-            data = yaml.safe_load(handle) or {}
-    except (OSError, yaml.YAMLError):  # type: ignore[union-attr]  # yaml non-None when reached
-        logger.warning("Could not read capture index at %s", index_path)
-        return {"entries": {}, "hashes": {}}
+    with index_path.open(encoding="utf-8") as handle:
+        data = yaml.safe_load(handle) or {}
+    if not isinstance(data, dict):
+        raise yaml.YAMLError(f"{index_path} is not a mapping")
     data.setdefault("entries", {})
     data.setdefault("hashes", {})
     return data
+
+
+def load_capture_index(index_path: Path) -> dict[str, Any]:
+    """Load the capture index for reading only.
+
+    An unreadable file yields the empty-index sentinel rather than raising,
+    mirroring the resilience of the hook-side loader.
+    """
+    try:
+        return read_capture_index(index_path)
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):  # type: ignore[union-attr]  # raised only where yaml is not None
+        logger.warning("Could not read capture index at %s", index_path)
+        return {"entries": {}, "hashes": {}}
 
 
 def _domain(url: str | None) -> str:
