@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **ci**: `plugin-mods.yml` runs `make test-mods` with a pinned `claude`
+  CLI when a hook, a mod test or a manifest changes. The target fails when
+  it finds no mod. `REQUIRE_CLAUDE=1` makes a missing CLI a failure.
+  `check_pinned_versions.py` reports outdated npm pins as advice.
+- **herald**: `/herald:notify` sends one alert to GitHub, a webhook or both
+  and reports each channel. `--dry-run` shows it and sends nothing.
+  `/herald:release-countdown` runs the countdown script.
 - **sanctum**: `/update-ci` looks for ways to improve the pipeline on every
   run, or alone with `--scope improvements`. It reports workflow
   weaknesses, jobs that keep failing or run long, and 42 known checking
@@ -107,6 +114,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **abstract**: the skill-authoring skill passes its own validator. Its
+  modules are under 400 lines and no longer teach the rationalization
+  tables and red-flag lists that `bounded-autonomy.md` retired. The
+  description advice is a 100-character floor and the shortest text that
+  names the task, in place of 200 to 400 characters.
+- The issue template is a valid issue form with the current plugins and
+  labels.
+- `.claude/rules/plan-before-large-dispatch.md` holds no hookify settings.
+  They are in the catalog copy, the one hookify installs.
 - **memory-palace**, **gauntlet**, **parseltongue**: commands no longer
   build a Python environment inside the installed plugin. uv keeps it in its
   own cache, without the test tools. These runs resolve versions from the
@@ -197,6 +213,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **hookify**: `/hookify:from-hook` turned an allowlist check into a rule
+  that warned about what it allows, and `"key" in payload` into a rule for
+  commands containing that word. It now reports the first as not
+  convertible and leaves the second out. A rule whose hook blocks says so.
+- **imbue**: the Iron Law audit counted an edited file as a new one and a
+  renamed file as added. On this branch that was 64 of its 66 reports.
+- **abstract**: `skill_validator.py` missed "When To Use" with a capital T
+  and warned about every skill. The compliance check found "Use when" only
+  with a colon after it, so all 206 skills failed. It now accepts a body
+  section when the description names the trigger.
+- **spec-kit**: a cache entry stamped ahead of the clock never expired.
+- **leyline**: the recent-discussions hook measures its time budget on a
+  clock that cannot be set back.
+- **attune**: the pre-commit scripts in `precommit-setup` stopped with an
+  error when copied: every `$` was escaped and `local` stood outside a
+  function. They ignored `--all`, so the CI check passed without checking
+  anything, and they skipped `components/`.
+- Nine skill files showed their commands as plain text because the code
+  fences were escaped.
+- Tests in nine plugins failed when the system clock was corrected during
+  a run.
 - **leyline**: the quota tracker no longer reports "RPM limit reached" until
   the clock catches up when the system clock is set back. A step back of a
   minute or more opens a new window, and a smaller one keeps the count.
