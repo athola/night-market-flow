@@ -1,0 +1,95 @@
+# An issue form, so GitHub reads it only as .yml. GitHub cannot turn an
+# answer into a label: whoever triages the issue adds the matching one.
+name: Task
+description: A bug, a feature or other work on Night Market
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      description: Each option is the name of a label.
+      options:
+        - bugfix
+        - feature
+        - refactor
+        - docs
+        - test
+        - research
+    validations:
+      required: true
+
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      multiple: true
+      options:
+        - abstract
+        - archetypes
+        - attune
+        - cartograph
+        - conjure
+        - conserve
+        - egregore
+        - gauntlet
+        - herald
+        - hookify
+        - imbue
+        - leyline
+        - memory-palace
+        - minister
+        - oracle
+        - parseltongue
+        - pensive
+        - phantom
+        - sanctum
+        - scribe
+        - scry
+        - spec-kit
+        - tome
+        - None (repository, CI or docs)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is wrong or missing, and why it matters. For a bug, include the command and its output.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: What someone else can check when the work is done.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - high
+        - medium
+        - low
+
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Effort
+      options:
+        - small (under 2 hours)
+        - medium (2 to 8 hours)
+        - large (over a day)
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Dependencies and notes
+      description: Blocking issues, links, and anything a reader would otherwise ask for.

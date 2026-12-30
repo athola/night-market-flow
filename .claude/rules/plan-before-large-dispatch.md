@@ -1,14 +1,3 @@
----
-name: plan-before-large-dispatch
-enabled: true
-event: prompt
-action: warn
-conditions:
-  - field: user_prompt
-    operator: regex_match
-    pattern: (?i)(audit|analyze|research|review|comprehensive|deep.?dive|full.?scan|evaluate).*(codebase|plugin|skill|architecture|system|repo)
----
-
 **Plan mode required for large agent dispatch!**
 
 Tasks involving codebase-wide analysis, audits, or
