@@ -22,9 +22,12 @@ try-imports to module-level sentinels:
 
 ```python
 try:
-    from tree_sitter_language_pack import get_parser as _ts_get_parser
-except (ImportError, ModuleNotFoundError):
-    _ts_get_parser = None
+    _ts = importlib.import_module("tree_sitter")
+    _ts_pack = importlib.import_module("tree_sitter_language_pack")
+except ImportError:
+    _ts = _ts_pack = None
+
+_ts_get_parser = _build_parser if _ts_pack is not None else None
 
 try:
     from gauntlet.treesitter_parser import detect_language as _gt_detect_language
@@ -130,7 +133,7 @@ created":
 
 ```bash
 uv run --no-project --with "tree-sitter>=0.23,<1" \
-  --with "tree-sitter-language-pack>=0.3,<2" python \
+  --with "tree-sitter-language-pack>=0.3,<3" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
   gauntlet scripts/graph_build.py <root>
 ```

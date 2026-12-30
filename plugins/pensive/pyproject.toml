@@ -55,7 +55,7 @@ dev = [
 ]
 
 [tool.uv]
-# 1.17+ downloads grammars on first get_parser() call. 1.16.x ships them in
+# 1.17+ downloads grammars on first use. 1.16.x ships them in
 # the wheel, which keeps Tier 2 and its tests working offline.
 constraint-dependencies = ["tree-sitter-language-pack<1.17"]
 

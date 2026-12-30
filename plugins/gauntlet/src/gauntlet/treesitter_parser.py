@@ -9,10 +9,13 @@ from typing import Any, NamedTuple
 
 from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind
 
+# The parser is built here because language-pack 2.x has no ``get_parser``,
+# while ``get_language`` exists in every release the declared range allows.
 try:
-    from tree_sitter_language_pack import get_parser
+    from tree_sitter import Parser
+    from tree_sitter_language_pack import get_language
 except ImportError:  # pragma: no cover
-    get_parser = None  # type: ignore[assignment]  # sentinel for missing optional dep
+    get_language = None  # type: ignore[assignment]  # sentinel for missing optional dep
 
 # ---------------------------------------------------------------------------
 # Extension -> language mapping
@@ -32,7 +35,7 @@ _EXT_TO_LANG: dict[str, str] = {
     ".cpp": "cpp",
     ".cc": "cpp",
     ".hpp": "cpp",
-    ".cs": "c_sharp",
+    ".cs": "csharp",
     ".rb": "ruby",
     ".php": "php",
     ".kt": "kotlin",
@@ -51,7 +54,7 @@ _CLASS_TYPES: dict[str, set[str]] = {
     "go": {"type_declaration"},
     "rust": {"struct_item", "enum_item", "impl_item"},
     "java": {"class_declaration", "interface_declaration"},
-    "c_sharp": {"class_declaration", "interface_declaration"},
+    "csharp": {"class_declaration", "interface_declaration"},
     "ruby": {"class", "module"},
     "php": {"class_declaration", "interface_declaration"},
     "kotlin": {"class_declaration", "object_declaration"},
@@ -68,7 +71,7 @@ _FUNCTION_TYPES: dict[str, set[str]] = {
     "go": {"function_declaration", "method_declaration"},
     "rust": {"function_item"},
     "java": {"method_declaration", "constructor_declaration"},
-    "c_sharp": {"method_declaration", "constructor_declaration"},
+    "csharp": {"method_declaration", "constructor_declaration"},
     "ruby": {"method", "singleton_method"},
     "php": {"function_definition", "method_declaration"},
     "kotlin": {"function_declaration"},
@@ -85,7 +88,7 @@ _IMPORT_TYPES: dict[str, set[str]] = {
     "go": {"import_declaration"},
     "rust": {"use_declaration"},
     "java": {"import_declaration"},
-    "c_sharp": {"using_directive"},
+    "csharp": {"using_directive"},
     "ruby": {"call"},  # require/require_relative
     "php": {"namespace_use_declaration"},
     "kotlin": {"import_header"},
@@ -123,7 +126,7 @@ def parser_available() -> bool:
     ``parse_file`` returns empty lists without it, which a caller cannot
     tell apart from a file with nothing to extract.
     """
-    return get_parser is not None
+    return get_language is not None
 
 
 def parse_file(file_path: str) -> tuple[list[GraphNode], list[GraphEdge]]:
@@ -132,7 +135,7 @@ def parse_file(file_path: str) -> tuple[list[GraphNode], list[GraphEdge]]:
     Returns empty lists for unsupported languages or parse errors.
     """
     language = detect_language(file_path)
-    if not language or get_parser is None:
+    if not language or get_language is None:
         return [], []
 
     path = Path(file_path)
@@ -146,7 +149,7 @@ def parse_file(file_path: str) -> tuple[list[GraphNode], list[GraphEdge]]:
         return [], []
 
     try:
-        parser = get_parser(language)  # type: ignore[arg-type]  # str from detect_language
+        parser = Parser(get_language(language))  # type: ignore[arg-type]  # str from detect_language
         tree = parser.parse(source)
     except Exception as exc:  # noqa: BLE001 - catch-all for parse errors in unknown grammars
         logging.getLogger(__name__).debug(

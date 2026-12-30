@@ -25,7 +25,7 @@ class TestParserAvailable:
         assert parser_available() is True
 
     def test_reports_false_when_language_pack_missing(self) -> None:
-        with patch("gauntlet.treesitter_parser.get_parser", None):
+        with patch("gauntlet.treesitter_parser.get_language", None):
             assert parser_available() is False
 
 
@@ -315,7 +315,7 @@ class TestParsePythonFile:
         """A tree-sitter grammar that raises yields no nodes, not a crash."""
         fp = _write_fixture(fixtures_dir, "ok.py", "x = 1\n")
         with patch(
-            "gauntlet.treesitter_parser.get_parser",
+            "gauntlet.treesitter_parser.get_language",
             side_effect=LookupError("no grammar"),
         ):
             assert parse_file(str(fp)) == ([], [])
@@ -496,3 +496,27 @@ class TestGoExtraction:
             if edge.kind == EdgeKind.CALLS and edge.source_qn.endswith("::Greet")
         }
         assert "fmt.Sprintf" in from_greet
+
+
+class TestParseCSharpFile:
+    """The grammar pack names this language ``csharp``."""
+
+    @pytest.mark.unit
+    def test_extracts_a_class_and_its_method(self, fixtures_dir: Path) -> None:
+        """
+        Scenario: A C# file is parsed
+        Given a class with one method
+        When I parse it
+        Then the class and the method are recorded
+
+        The map asked for ``c_sharp``, which no pack release ships. The
+        lookup error was logged at debug level and every C# file came back
+        empty, without even a file node.
+        """
+        fp = _write_fixture(
+            fixtures_dir, "svc.cs", "using System;\nclass Svc { void Run() { } }\n"
+        )
+        nodes, _ = parse_file(str(fp))
+        found = {(n.kind, n.qualified_name.split("::")[-1]) for n in nodes}
+        assert (NodeKind.CLASS, "Svc") in found
+        assert (NodeKind.FUNCTION, "Svc.Run") in found

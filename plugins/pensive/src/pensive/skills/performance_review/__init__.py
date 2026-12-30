@@ -28,15 +28,29 @@ if TYPE_CHECKING:
 # Optional cross-plugin enrichment. These imports are best-effort:
 # when the `tiers` extra is not installed the sentinels stay None and the
 # relevant tier helpers no-op. Tier 1 (Python AST) always runs.
+_ts: ModuleType | None
 _ts_pack: ModuleType | None
 try:
+    _ts = importlib.import_module("tree_sitter")
     _ts_pack = importlib.import_module("tree_sitter_language_pack")
 except ImportError:  # pragma: no cover
-    _ts_pack = None
+    _ts = _ts_pack = None
+
+
+def _build_parser(language: str) -> Any:
+    """Build a parser for ``language``.
+
+    Pack 2.x has no ``get_parser``. The ``tiers`` extra stays below that,
+    but gauntlet allows 2.x and can share this interpreter.
+    """
+    assert _ts is not None and _ts_pack is not None  # nosec B101 - set together
+    return _ts.Parser(_ts_pack.get_language(language))
+
+
 # None marks the extra as absent. The pack exports ``Error`` from 1.8, and
 # 1.x needs Python 3.10. Python 3.9 resolves 0.9.x, which has no ``Error``
-# and whose get_parser raises LookupError, a class the parse handler catches.
-_ts_get_parser = getattr(_ts_pack, "get_parser", None)
+# and whose get_language raises LookupError, a class the parse handler catches.
+_ts_get_parser = _build_parser if _ts_pack is not None else None
 _TsPackError: type[Exception] = getattr(_ts_pack, "Error", LookupError)
 
 try:

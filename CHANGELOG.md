@@ -79,6 +79,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependency refresh.** All 21 `uv.lock` files moved to the newest
+  releases their declared ranges allow. gauntlet now allows
+  `tree-sitter-language-pack` 2.x, which has no `get_parser`, and gauntlet
+  and pensive build the parser from `get_language`. The `mypy<2` pins and
+  pensive's `tree-sitter-language-pack<1.17` stay, for the reasons in
+  TR-003 and in the comments beside them. The vitality workflow runs uv
+  0.14.0.
 - **tome**: the `papers` skill and `literature-reviewer` agent fetch a paper
   themselves and ask for a file only when no open copy exists. They used
   WebFetch, which summarizes and cannot retry.
@@ -158,6 +165,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **gauntlet**: C# files are in the code graph. The parser asked for
+  `c_sharp`, a name no grammar pack ships, so each one came back empty.
 - Ten agents that pin the small model were run against scripted checks for
   the first time, and eight gave wrong answers (ADR-0044).
   - **tome**: `code-searcher` and `discourse-scanner` could not run the code

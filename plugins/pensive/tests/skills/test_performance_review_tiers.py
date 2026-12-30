@@ -293,16 +293,17 @@ class TestTier2Warnings:
         """Python 3.9 resolves the 0.9.x pack, which exports no ``Error``.
 
         The parser must still load, with LookupError standing in for the
-        pack's own error class.
+        pack's own error class. The fake has no ``get_parser`` either, which
+        is the shape of a 2.x pack.
         """
         fake = tmp_path / "tree_sitter_language_pack"
         fake.mkdir()
-        (fake / "__init__.py").write_text("def get_parser(language):\n    pass\n")
+        (fake / "__init__.py").write_text("def get_language(language):\n    pass\n")
         probe = (
             "import sys\n"
             f"sys.path.insert(0, {str(tmp_path)!r})\n"
             "from pensive.skills import performance_review as m\n"
-            "print(m._ts_get_parser.__module__, m._TsPackError.__name__)\n"
+            "print(m._ts_get_parser is not None, m._TsPackError.__name__)\n"
         )
         result = subprocess.run(
             [sys.executable, "-c", probe],
@@ -310,7 +311,7 @@ class TestTier2Warnings:
             text=True,
             check=True,
         )
-        assert result.stdout.split() == ["tree_sitter_language_pack", "LookupError"]
+        assert result.stdout.split() == ["True", "LookupError"]
 
     def test_local_extension_map_used_when_gauntlet_detect_missing(
         self, tmp_path, monkeypatch
