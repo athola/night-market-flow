@@ -463,6 +463,7 @@ class TestCollectPinsErrorHandling:
         monkeypatch.setattr(cpv, "PRECOMMIT_CONFIG", str(config))
         monkeypatch.setattr(cpv, "WORKFLOWS_DIR", str(empty_workflows))
 
+        monkeypatch.setattr(cpv, "TEMPLATES_DIR", str(tmp_path / "none"))
         real_read_text = Path.read_text
 
         def boom(self, *args, **kwargs):
@@ -496,6 +497,7 @@ class TestCollectPinsErrorHandling:
         (workflows / "bad.yml").write_text(WORKFLOW_SAMPLE, encoding="utf-8")
         monkeypatch.setattr(cpv, "PRECOMMIT_CONFIG", str(missing_config))
         monkeypatch.setattr(cpv, "WORKFLOWS_DIR", str(workflows))
+        monkeypatch.setattr(cpv, "TEMPLATES_DIR", str(tmp_path / "none"))
 
         real_read_text = Path.read_text
 
@@ -718,3 +720,46 @@ class TestLatestGithubTagIntegration:
         assert cpv.latest_github_tag("owner/repo") is None
         assert len(rest.requests) == 1
         assert rest.closed == 1
+
+
+class TestToolPins:
+    """Scenario: tools a workflow installs from PyPI are watched as well."""
+
+    @pytest.mark.unit
+    def test_reads_exact_pins_and_not_comparisons(self):
+        text = """
+          uv tool install ruff==0.17.8
+          uv tool run --from actionlint-py==1.7.12.25 actionlint
+          # was bandit==1.0.0
+          if: github.event_name == 'push' && x=='1'
+        """
+        assert cpv.workflow_pypi_pins(text) == [
+            ("pypi:ruff", "0.17.8"),
+            ("pypi:actionlint-py", "1.7.12.25"),
+        ]
+
+    @pytest.mark.unit
+    def test_asks_pypi_for_a_package(self, monkeypatch):
+        _serve(monkeypatch, payload={"info": {"version": "2.0.0"}})
+        assert cpv.latest_release("pypi:ruff") == "2.0.0"
+
+    @pytest.mark.unit
+    def test_an_old_tool_pin_is_reported_and_does_not_block(self, monkeypatch, capsys):
+        pins = [("pypi:semgrep", "1.0.0", "ci")]
+        monkeypatch.setattr(cpv, "collect_pins", lambda: pins)
+        monkeypatch.setattr(cpv, "latest_release", lambda _name: "1.0.1")
+        assert cpv.main() == 0
+        assert "pypi:semgrep: 1.0.0 -> 1.0.1" in capsys.readouterr().out
+
+    @pytest.mark.unit
+    def test_an_unreachable_pypi_skips_the_pin(self, monkeypatch):
+        _serve(monkeypatch, error=OSError("network unreachable"))
+        assert cpv.latest_release("pypi:ruff") is None
+
+    @pytest.mark.unit
+    def test_collects_from_the_templates_new_projects_get(self, tmp_path, monkeypatch):
+        folder = tmp_path / "python" / "workflows"
+        folder.mkdir(parents=True)
+        (folder / "lint.yml.template").write_text("- uses: actions/checkout@v4\n")
+        monkeypatch.setattr(cpv, "TEMPLATES_DIR", str(tmp_path))
+        assert ("actions/checkout", "v4", "template") in cpv.collect_pins()

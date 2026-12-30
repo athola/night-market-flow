@@ -7,8 +7,11 @@ uv-managed ruff). This hook covers the other half of our pinned tooling:
 * CI action pins: ``uses: owner/repo@ref`` in ``.github/workflows/*``
 * Pre-commit hook pins: external ``rev:`` pins in
   ``.pre-commit-config.yaml`` (e.g. pre-commit-hooks, bandit)
+* CI tool pins: ``name==version`` in a workflow, which Dependabot does not
+  read, checked against PyPI and reported without blocking
+* Both kinds in the workflow templates attune hands to new projects
 
-For each pin it asks GitHub for the latest release tag and compares at the
+For each pin it asks GitHub or PyPI for the latest release and compares at the
 *granularity of the pin*: a major-only pin like ``@v4`` is flagged only
 when a newer major exists. An exact pin like ``v6.0.0`` is flagged on any
 newer release. This avoids false positives on actions that pin to a
@@ -47,9 +50,11 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 PRECOMMIT_CONFIG = ".pre-commit-config.yaml"
 WORKFLOWS_DIR = ".github/workflows"
+TEMPLATES_DIR = "plugins/attune/templates"
 OUTDATED_IS_BLOCKING = True
 
 # Operator escape hatch. Set to an on value to downgrade a confirmed
@@ -65,6 +70,9 @@ HELD_BACK = {
         "1.9.0+ requires Python >=3.10; the supported interpreter floor is "
         "3.9.6 (see .pre-commit-config.yaml)"
     ),
+    "pypi:pytest": "8.4.2 is the last release for Python 3.9 (python39-compat.yml)",
+    "pypi:pyyaml": "6.0.3 is the last release for Python 3.9 (python39-compat.yml)",
+    "pypi:mutmut": "3.x dropped the options mutation-testing.yml passes",
 }
 
 # uses: owner/repo[/subpath]@ref. Skips ./local and docker:// actions.
@@ -114,6 +122,22 @@ def workflow_action_pins(text: str) -> list[tuple[str, str]]:
         if pin not in pins:
             pins.append(pin)
     return pins
+
+
+# name==1.2.3 in a `run:` step. A shell or expression comparison has a space
+# or a quote after the ``==``, so it does not match.
+_PYPI_RE = re.compile(r"(?<![\w.-])(?P<name>[A-Za-z][\w.-]*)==(?P<version>\d[\w.]*)")
+PYPI_PREFIX = "pypi:"
+
+
+def workflow_pypi_pins(text: str) -> list[tuple[str, str]]:
+    """Return unique (``pypi:name``, version) tool pins from workflow text."""
+    code = "\n".join(line for line in text.splitlines() if line.lstrip()[:1] != "#")
+    found = [
+        (PYPI_PREFIX + m.group("name").lower(), m.group("version"))
+        for m in _PYPI_RE.finditer(code)
+    ]
+    return list(dict.fromkeys(found))
 
 
 def _as_tuple(version: str) -> tuple[int, ...]:
@@ -187,17 +211,28 @@ def _rest_latest(repo: str) -> str | None:
     this does not follow it, so the pin is skipped until it names the
     new repo.
     """
-    conn = http.client.HTTPSConnection("api.github.com", timeout=5)
+    reply = _get_json("api.github.com", f"/repos/{repo}/releases/latest")
+    return reply.get("tag_name") or None if reply else None
+
+
+def latest_release(name: str) -> str | None:
+    """Return the newest version of a GitHub repo or a ``pypi:`` package."""
+    if not name.startswith(PYPI_PREFIX):
+        return latest_github_tag(name)
+    reply = _get_json("pypi.org", f"/pypi/{name[len(PYPI_PREFIX) :]}/json")
+    return reply["info"]["version"] if reply else None
+
+
+def _get_json(host: str, path: str) -> dict[str, Any] | None:
+    """GET a JSON object, or None when the host cannot give one."""
+    conn = http.client.HTTPSConnection(host, timeout=5)
     try:
-        conn.request(
-            "GET",
-            f"/repos/{repo}/releases/latest",
-            headers={"User-Agent": _USER_AGENT},
-        )
+        conn.request("GET", path, headers={"User-Agent": _USER_AGENT})
         response = conn.getresponse()
         if not 200 <= response.status < 300:
             return None
-        return json.load(response).get("tag_name") or None
+        reply: dict[str, Any] = json.load(response)
+        return reply
     except Exception:
         return None
     finally:
@@ -225,18 +260,20 @@ def collect_pins() -> list[tuple[str, str, str]]:
                 seen.add((repo, rev))
                 pins.append((repo, rev, "pre-commit"))
 
-    workflows = Path(WORKFLOWS_DIR)
-    if workflows.is_dir():
-        for path in sorted(workflows.glob("*.y*ml")):
+    for folder, pattern, source in (
+        (WORKFLOWS_DIR, "*.y*ml", "ci"),
+        (TEMPLATES_DIR, "*/workflows/*.y*ml.template", "template"),
+    ):
+        for path in sorted(Path(folder).glob(pattern)):
             try:
                 text = path.read_text(encoding="utf-8")
             except OSError as exc:
                 sys.stderr.write(f"check_pinned_versions: skip {path}: {exc}\n")
                 continue
-            for repo, ref in workflow_action_pins(text):
+            for repo, ref in workflow_action_pins(text) + workflow_pypi_pins(text):
                 if (repo, ref) not in seen:
                     seen.add((repo, ref))
-                    pins.append((repo, ref, "ci"))
+                    pins.append((repo, ref, source))
     return pins
 
 
@@ -257,13 +294,13 @@ def is_blocking() -> bool:
 def main() -> int:
     pins = collect_pins()
     if not pins:
-        print("check_pinned_versions: no GitHub-sourced pins found; skipping")
+        print("check_pinned_versions: no pins found; skipping")
         return 0
 
     behind: list[tuple[str, str, str, str]] = []
     skipped = 0
     for repo, pinned, source in pins:
-        latest = latest_github_tag(repo)
+        latest = latest_release(repo)
         if not latest:
             skipped += 1
             continue
@@ -272,6 +309,12 @@ def main() -> int:
 
     held = [item for item in behind if item[0] in HELD_BACK]
     behind = [item for item in behind if item[0] not in HELD_BACK]
+    # Reported and never blocking: some of these tools release every week, and
+    # ci-improvements.yml shows the list on its summary page.
+    for repo, pinned, latest, source in behind:
+        if repo.startswith(PYPI_PREFIX):
+            print(f"check_pinned_versions: [{source}] {repo}: {pinned} -> {latest}")
+    behind = [item for item in behind if not item[0].startswith(PYPI_PREFIX)]
     for repo, pinned, latest, _source in held:
         print(
             f"check_pinned_versions: holding {repo} at {pinned} "
@@ -288,7 +331,7 @@ def main() -> int:
     for repo, pinned, latest, source in behind:
         lines.append(f"  [{source}] {repo}: {pinned} -> {latest}")
     lines.append("  Bump pre-commit pins with: uv run pre-commit autoupdate")
-    lines.append("  Bump CI actions by editing the uses: pins in .github/workflows/.")
+    lines.append("  Bump CI actions by editing the uses: pins in the workflow.")
     lines.append(f"  To report without blocking, set {ADVISORY_ENV_VAR}=1 for the run.")
     print("\n".join(lines), file=sys.stderr)
     return 1 if is_blocking() else 0

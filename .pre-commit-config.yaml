@@ -407,7 +407,7 @@ repos:
         entry: python3 scripts/check_pinned_versions.py
         language: system
         pass_filenames: false
-        files: ^(\.pre-commit-config\.yaml|\.github/workflows/.*\.ya?ml)$
+        files: ^(\.pre-commit-config\.yaml|\.github/workflows/.*\.ya?ml|plugins/attune/templates/.*/workflows/.*)$
 
   # Strict type checking is handled by the local `run-plugin-typecheck`
   # hook above (and the typecheck.yml CI gate), which runs each plugin's

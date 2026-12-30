@@ -58,8 +58,6 @@ Set up GitHub Actions workflows for continuous integration and deployment.
 ```bash
 ls -la .github/workflows/
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
-
 ### 2. Identify Missing Workflows
 
 ```bash
@@ -89,28 +87,33 @@ that it lists the new files.
 ### 4. Validate Workflows
 
 ```bash
-# Syntax check (requires act or gh CLI)
-gh workflow list
+# Syntax, expressions, and shellcheck over each `run:` step
+uv tool run --from actionlint-py --with shellcheck-py actionlint
 
-# Or manually check YAML syntax
-python3 -c "import yaml; yaml.safe_load(open('.github/workflows/test.yml'))"
+# Script injection, broad tokens, unpinned actions
+uv tool run zizmor --offline .github/workflows
 ```
-**Verification:** Run `pytest -v` to verify tests pass.
+
+Both exit nonzero on a finding. zizmor asks for a commit pin on every
+action by default. `.github/zizmor.yml` can allow version tags for the
+owners you trust.
 
 ## Workflow Best Practices
 
-### Use Latest Action Versions
+### Action Versions
 
-```yaml
-# Good - pinned to major version
-- uses: actions/checkout@v4
-- uses: actions/setup-python@v5
+The rendered templates carry the current versions, so copy from them. Pin
+an action from outside GitHub to a commit and name the version in a
+comment, because its owner can move a tag to different code. The templates
+pin setup-uv that way. They leave the Codecov, Rust and cargo-deny actions
+on tags, which zizmor reports, so pin those after rendering.
 
-# Avoid - unpinned or outdated
-- uses: actions/checkout@v2
-- uses: actions/setup-python@latest
-```
-**Verification:** Run `pytest -v` to verify tests pass.
+### Limits on Every Workflow
+
+- `permissions: contents: read` at the top, widened per job
+- `timeout-minutes` on each job, or a hung one runs for 6 hours
+- `concurrency` with `cancel-in-progress` for pull requests
+- An exact version on every tool a step installs
 
 ### Matrix Testing (Python)
 
@@ -120,17 +123,15 @@ strategy:
     python-version: ["3.10", "3.11", "3.12"]
     os: [ubuntu-latest, macos-latest, windows-latest]
 ```
-**Verification:** Run `pytest -v` to verify tests pass.
 
 ### Caching Dependencies
 
 ```yaml
-- uses: actions/setup-python@v5
+- uses: actions/setup-python@v7
   with:
     python-version: '3.10'
     cache: 'pip'  # Cache pip dependencies
 ```
-**Verification:** Run `python --version` to verify Python environment.
 
 ### Shell Script Safety in Workflows
 
@@ -163,7 +164,10 @@ To update workflows to latest versions:
 ```bash
 /attune:upgrade-project --component workflows
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
+
+To find what an existing pipeline is missing, such as a limit, a cache or a
+checking tool for the project's language, run
+`/sanctum:update-ci --scope improvements`.
 
 ## Related Skills
 
@@ -176,8 +180,7 @@ To update workflows to latest versions:
   (Python: test.yml + lint.yml + typecheck.yml; Rust: ci.yml; TypeScript: test.yml + lint.yml +
   build.yml) and contain valid YAML syntax verified by
   `python3 -c "import yaml; yaml.safe_load(open('...'))"`.
-- [ ] `gh workflow list` returns each created workflow file as an entry, confirming GitHub
-  recognizes the workflow definitions.
+- [ ] `actionlint` exits 0 on the created files. After a push, `gh workflow list` names each one.
 - [ ] Any inline shell script in a workflow uses `set -eo pipefail` or explicit exit-code
   capture. Pipeline-masked failures (`cmd | grep`) without pipefail are flagged as errors.
 - [ ] If the project uses a CI platform other than GitHub Actions (GitLab CI, CircleCI), the

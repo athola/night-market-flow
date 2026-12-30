@@ -13,6 +13,9 @@ import pytest
 # Import functions from attune_upgrade
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 from attune_upgrade import ProjectUpgrader, main
+from version_fetcher import get_default_action_versions
+
+_CHECKOUT = get_default_action_versions()["actions/checkout"]
 
 
 @pytest.mark.unit
@@ -200,18 +203,20 @@ jobs:
         # Then
         assert ".github/workflows/ci.yml" in outdated
 
-    def test_get_outdated_files_accepts_checkout_v4(self, python_project):
-        """Given workflow with checkout v4, when checking outdated, then passes."""
+    def test_get_outdated_files_accepts_the_template_versions(self, python_project):
+        """Given the versions the templates use, when checking, then passes."""
         # Given
         workflows_dir = python_project / ".github" / "workflows"
         workflows_dir.mkdir(parents=True)
         (workflows_dir / "test.yml").write_text(
-            """
+            f"""
 name: Test
 jobs:
   test:
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@{_CHECKOUT}
+      - uses: someone/else@v1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
 """
         )
         upgrader = ProjectUpgrader(python_project, "python")
@@ -221,6 +226,16 @@ jobs:
 
         # Then
         assert ".github/workflows/test.yml" not in outdated
+
+    def test_get_outdated_files_checks_every_action(self, python_project):
+        """Given an old action other than checkout, then it is named."""
+        workflows_dir = python_project / ".github" / "workflows"
+        workflows_dir.mkdir(parents=True)
+        (workflows_dir / "a.yaml").write_text("- uses: actions/setup-node@v4\n")
+
+        outdated = ProjectUpgrader(python_project, "python").get_outdated_files()
+
+        assert "actions/setup-node@v4" in outdated[".github/workflows/a.yaml"]
 
     def test_get_outdated_files_handles_no_workflows_dir(self, mock_project_path):
         """Given no workflows directory, when checking outdated, then handles gracefully."""
@@ -301,7 +316,9 @@ class TestShowStatus:
         (python_project / ".pre-commit-config.yaml").touch()
         workflows_dir = python_project / ".github" / "workflows"
         workflows_dir.mkdir(parents=True)
-        (workflows_dir / "test.yml").write_text("steps:\n  - uses: actions/checkout@v4")
+        (workflows_dir / "test.yml").write_text(
+            f"steps:\n  - uses: actions/checkout@{_CHECKOUT}"
+        )
         (workflows_dir / "lint.yml").touch()
         (workflows_dir / "typecheck.yml").touch()
         upgrader = ProjectUpgrader(python_project, "python")
@@ -545,7 +562,7 @@ class TestProjectUpgraderBehavior:
         (python_project / ".pre-commit-config.yaml").touch()
         workflows_dir = python_project / ".github" / "workflows"
         workflows_dir.mkdir(parents=True)
-        (workflows_dir / "test.yml").write_text("- uses: actions/checkout@v4")
+        (workflows_dir / "test.yml").write_text(f"- uses: actions/checkout@{_CHECKOUT}")
         (workflows_dir / "lint.yml").touch()
         (workflows_dir / "typecheck.yml").touch()
 

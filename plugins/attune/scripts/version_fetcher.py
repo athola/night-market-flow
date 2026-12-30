@@ -5,10 +5,17 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 import sys
 import urllib.request
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
+
+_TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+_USES = re.compile(
+    r"uses: ([\w.-]+/[\w.-]+)[\w./-]*@([\w.-]+)(?:[ \t]+#[ \t]*(v[\d.]+))?"
+)
 
 # Failures that mean "could not get a version": offline, timeout, TLS or
 # protocol error, a non-2xx status, or a body missing the expected field.
@@ -83,21 +90,21 @@ def fetch_github_action_version(action: str) -> str | None:
 
 
 def get_default_action_versions() -> dict[str, str]:
-    """Get default GitHub Action versions.
+    """Get the GitHub Action versions this plugin's templates use.
+
+    The templates are the one place a version is written, and the
+    repository's pin checker reads them, so nothing here can lag behind. A
+    commit pin counts as the version named in the comment beside it.
 
     Returns:
         Dictionary mapping action names to versions
 
     """
-    return {
-        "actions/checkout": "v4",
-        "actions/setup-python": "v5",
-        "actions/setup-node": "v4",
-        "dtolnay/rust-toolchain": "stable",
-        "Swatinem/rust-cache": "v2",
-        "astral-sh/setup-uv": "v2",
-        "codecov/codecov-action": "v4",
-    }
+    versions: dict[str, str] = {}
+    for template in sorted(_TEMPLATES.glob("*/workflows/*.template")):
+        for action, ref, comment in _USES.findall(template.read_text()):
+            versions.setdefault(action, comment.split(".")[0] or ref)
+    return versions
 
 
 def get_latest_action_versions(use_cache: bool = True) -> dict[str, str]:

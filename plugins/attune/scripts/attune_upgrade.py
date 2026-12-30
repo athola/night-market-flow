@@ -11,6 +11,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from attune_init import copy_templates
 from project_detector import ProjectDetector
 from template_engine import DEFAULT_PYTHON_VERSION, get_default_variables
+from version_fetcher import get_default_action_versions
+
+_MAJOR_PIN = re.compile(r"uses:\s*([\w.-]+/[\w.-]+)@v(\d+)")
 
 
 def _unused_backup_path(path: Path) -> Path:
@@ -113,12 +116,18 @@ class ProjectUpgrader:
         # Check workflows for old action versions
         workflows_dir = self.project_path / ".github" / "workflows"
         if workflows_dir.exists():
-            for workflow_file in workflows_dir.glob("*.yml"):
-                content = workflow_file.read_text()
-                # Check for old action versions
-                if "actions/checkout@v2" in content or "actions/checkout@v3" in content:
+            current = get_default_action_versions()
+            for workflow_file in sorted(workflows_dir.glob("*.y*ml")):
+                old = [
+                    f"{action}@v{major} (now {current[action]})"
+                    for action, major in _MAJOR_PIN.findall(workflow_file.read_text())
+                    if re.fullmatch(r"v\d+", current.get(action, ""))
+                    and int(major) < int(current[action][1:])
+                ]
+                if old:
                     outdated[str(workflow_file.relative_to(self.project_path))] = (
-                        "Using outdated GitHub Actions (v2/v3, should be v4+)"
+                        "Using outdated GitHub Actions: "
+                        + ", ".join(dict.fromkeys(old))
                     )
 
         return outdated
