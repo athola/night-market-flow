@@ -763,3 +763,35 @@ class TestToolPins:
         (folder / "lint.yml.template").write_text("- uses: actions/checkout@v4\n")
         monkeypatch.setattr(cpv, "TEMPLATES_DIR", str(tmp_path))
         assert ("actions/checkout", "v4", "template") in cpv.collect_pins()
+
+
+class TestNpmPins:
+    """A package a workflow installs from npm is checked like a PyPI one."""
+
+    def test_finds_scoped_and_plain_packages(self):
+        text = (
+            "run: npm install --global @anthropic-ai/claude-code@2.1.358\n"
+            "run: npm install -g prettier@3.1.0 --silent\n"
+            "# npm install -g old@1.0.0\n"
+            "- uses: actions/checkout@v7\n"
+        )
+        assert cpv.workflow_npm_pins(text) == [
+            ("npm:@anthropic-ai/claude-code", "2.1.358"),
+            ("npm:prettier", "3.1.0"),
+        ]
+
+    def test_asks_the_npm_registry(self, monkeypatch):
+        fake = _serve(monkeypatch, payload={"version": "3.0.0"})
+        assert cpv.latest_release("npm:@anthropic-ai/claude-code") == "3.0.0"
+        host, _timeout, _method, path, _headers = fake.requests[0]
+        assert (host, path) == (
+            "registry.npmjs.org",
+            "/@anthropic-ai/claude-code/latest",
+        )
+
+    def test_a_behind_package_is_reported_without_blocking(self, monkeypatch, capsys):
+        pins = [("npm:prettier", "3.1.0", "ci")]
+        monkeypatch.setattr(cpv, "collect_pins", lambda: pins)
+        monkeypatch.setattr(cpv, "latest_release", lambda _name: "3.2.0")
+        assert cpv.main() == 0
+        assert "npm:prettier: 3.1.0 -> 3.2.0" in capsys.readouterr().out

@@ -77,10 +77,10 @@ def _fake_claude(tmp_path: Path, test_stdout: str, test_status: int) -> Path:
     return bin_dir
 
 
-def _run_target(path: str) -> subprocess.CompletedProcess[str]:
+def _run_target(path: str, *variables: str) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, "PATH": path}
     return subprocess.run(
-        ["make", "--no-print-directory", "test-mods"],
+        ["make", "--no-print-directory", "test-mods", *variables],
         cwd=REPO_ROOT,
         env=env,
         capture_output=True,
@@ -153,6 +153,25 @@ def test_target_skips_with_a_warning_when_claude_is_absent() -> None:
     assert "SKIP: claude CLI not on PATH" in completed.stdout
     for plugin in _mod_plugins():
         assert plugin in completed.stdout
+
+
+@pytest.mark.skipif(
+    shutil.which("claude", path=SYSTEM_PATH) is not None,
+    reason="claude is installed under /usr/bin or /bin",
+)
+def test_ci_fails_when_claude_is_absent() -> None:
+    """Scenario: a CI job whose install step broke must not report green."""
+    completed = _run_target(SYSTEM_PATH, "REQUIRE_CLAUDE=1")
+    assert completed.returncode != 0
+    assert "claude CLI not on PATH" in completed.stdout
+
+
+def test_finding_no_mods_fails_the_target(tmp_path: Path) -> None:
+    """Scenario: discovery that breaks is not a run where every mod passed."""
+    fake = _fake_claude(tmp_path, "1 pass", 0)
+    completed = _run_target(f"{fake}:{SYSTEM_PATH}", f"PLUGINS_DIR={tmp_path}")
+    assert completed.returncode != 0
+    assert "no plugin with a mod was found" in completed.stdout
 
 
 @pytest.mark.parametrize(

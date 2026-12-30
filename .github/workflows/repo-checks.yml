@@ -6,7 +6,7 @@ name: Repo Checks (pre-commit, every file)
 # links, plugin manifests and the drift ratchets.
 #
 # SKIP names the hooks another workflow already runs, and the ones that
-# need a claude CLI or the network or that rewrite local data.
+# need the network or that rewrite local data.
 # tests/test_ci_hand_kept_lists.py checks the list.
 #
 # No path filter: the hooks read every kind of file.

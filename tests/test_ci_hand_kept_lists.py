@@ -230,10 +230,10 @@ def test_ci_runs_every_precommit_check_or_its_own_workflow() -> None:
         "ruff-format": "lint.yml",
         "ruff-fix": "lint.yml",
         "ruff-check": "lint.yml",
+        "test-mods": "plugin-mods.yml",
     }
-    # These need a claude CLI or the network, or they rewrite local data.
+    # These need the network, or they rewrite local data.
     not_for_ci = {
-        "test-mods",
         "check-ruff-version",
         "check-pinned-versions",
         "memory-palace-maintenance",
@@ -241,6 +241,31 @@ def test_ci_runs_every_precommit_check_or_its_own_workflow() -> None:
     assert skipped == set(elsewhere) | not_for_ci
     assert skipped <= {hook["id"] for hook in _precommit_hooks()}
     assert all((WORKFLOWS / name).is_file() for name in elsewhere.values())
+
+
+def test_the_mods_workflow_cannot_pass_without_testing_a_mod() -> None:
+    """GIVEN the workflow that tests plugin mods
+    WHEN its install step leaves no claude CLI behind
+    THEN the job fails, because `make test-mods` alone would skip and pass.
+    """
+    workflow = _workflow(WORKFLOWS / "plugin-mods.yml")
+    steps = [s for job in workflow["jobs"].values() for s in job["steps"]]
+    runs = "\n".join(str(s.get("run", "")) for s in steps)
+    assert "make test-mods REQUIRE_CLAUDE=1" in runs
+    assert re.search(r"npm install .*@anthropic-ai/claude-code@\d+\.\d+\.\d+", runs)
+
+
+@pytest.mark.parametrize("event", ["push", "pull_request"])
+def test_the_mods_workflow_runs_when_a_mod_changes(event: str) -> None:
+    filters = _trigger_paths(_workflow(WORKFLOWS / "plugin-mods.yml"), event)
+    for probe in (
+        "plugins/new/hooks/hooks.json",
+        "plugins/new/hooks/band.ts",
+        "plugins/new/mod-tests/band.test.ts",
+        "plugins/new/.claude-plugin/plugin.json",
+        "Makefile",
+    ):
+        assert any(f.match(probe) for f in filters), f"{event} skips {probe}"
 
 
 def test_repo_checks_run_on_every_pull_request() -> None:

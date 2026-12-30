@@ -7,12 +7,13 @@ uv-managed ruff). This hook covers the other half of our pinned tooling:
 * CI action pins: ``uses: owner/repo@ref`` in ``.github/workflows/*``
 * Pre-commit hook pins: external ``rev:`` pins in
   ``.pre-commit-config.yaml`` (e.g. pre-commit-hooks, bandit)
-* CI tool pins: ``name==version`` in a workflow, which Dependabot does not
-  read, checked against PyPI and reported without blocking
+* CI tool pins: ``name==version`` and ``npm install name@version`` in a
+  workflow, which Dependabot does not read, checked against PyPI and npm
+  and reported without blocking
 * Both kinds in the workflow templates attune hands to new projects
 
-For each pin it asks GitHub or PyPI for the latest release and compares at the
-*granularity of the pin*: a major-only pin like ``@v4`` is flagged only
+For each pin it asks GitHub, PyPI or npm for the latest release and compares
+at the *granularity of the pin*: a major-only pin like ``@v4`` is flagged only
 when a newer major exists. An exact pin like ``v6.0.0`` is flagged on any
 newer release. This avoids false positives on actions that pin to a
 floating major tag.
@@ -130,12 +131,33 @@ _PYPI_RE = re.compile(r"(?<![\w.-])(?P<name>[A-Za-z][\w.-]*)==(?P<version>\d[\w.
 PYPI_PREFIX = "pypi:"
 
 
+# npm install [flags] name@1.2.3, on one line.
+_NPM_RE = re.compile(
+    r"npm (?:install|i)\b[^\n]*?\s"
+    r"(?P<name>(?:@[\w.-]+/)?[\w.-]+)@(?P<version>\d[\w.]*)"
+)
+NPM_PREFIX = "npm:"
+_ADVISORY_PREFIXES = (PYPI_PREFIX, NPM_PREFIX)
+
+
+def _without_comments(text: str) -> str:
+    return "\n".join(line for line in text.splitlines() if line.lstrip()[:1] != "#")
+
+
 def workflow_pypi_pins(text: str) -> list[tuple[str, str]]:
     """Return unique (``pypi:name``, version) tool pins from workflow text."""
-    code = "\n".join(line for line in text.splitlines() if line.lstrip()[:1] != "#")
     found = [
         (PYPI_PREFIX + m.group("name").lower(), m.group("version"))
-        for m in _PYPI_RE.finditer(code)
+        for m in _PYPI_RE.finditer(_without_comments(text))
+    ]
+    return list(dict.fromkeys(found))
+
+
+def workflow_npm_pins(text: str) -> list[tuple[str, str]]:
+    """Return unique (``npm:name``, version) tool pins from workflow text."""
+    found = [
+        (NPM_PREFIX + m.group("name"), m.group("version"))
+        for m in _NPM_RE.finditer(_without_comments(text))
     ]
     return list(dict.fromkeys(found))
 
@@ -216,7 +238,10 @@ def _rest_latest(repo: str) -> str | None:
 
 
 def latest_release(name: str) -> str | None:
-    """Return the newest version of a GitHub repo or a ``pypi:`` package."""
+    """Return the newest version of a GitHub repo, or a pypi:/npm: package."""
+    if name.startswith(NPM_PREFIX):
+        reply = _get_json("registry.npmjs.org", f"/{name[len(NPM_PREFIX) :]}/latest")
+        return reply["version"] if reply else None
     if not name.startswith(PYPI_PREFIX):
         return latest_github_tag(name)
     reply = _get_json("pypi.org", f"/pypi/{name[len(PYPI_PREFIX) :]}/json")
@@ -270,7 +295,11 @@ def collect_pins() -> list[tuple[str, str, str]]:
             except OSError as exc:
                 sys.stderr.write(f"check_pinned_versions: skip {path}: {exc}\n")
                 continue
-            for repo, ref in workflow_action_pins(text) + workflow_pypi_pins(text):
+            for repo, ref in (
+                workflow_action_pins(text)
+                + workflow_pypi_pins(text)
+                + workflow_npm_pins(text)
+            ):
                 if (repo, ref) not in seen:
                     seen.add((repo, ref))
                     pins.append((repo, ref, source))
@@ -312,9 +341,9 @@ def main() -> int:
     # Reported and never blocking: some of these tools release every week, and
     # ci-improvements.yml shows the list on its summary page.
     for repo, pinned, latest, source in behind:
-        if repo.startswith(PYPI_PREFIX):
+        if repo.startswith(_ADVISORY_PREFIXES):
             print(f"check_pinned_versions: [{source}] {repo}: {pinned} -> {latest}")
-    behind = [item for item in behind if not item[0].startswith(PYPI_PREFIX)]
+    behind = [item for item in behind if not item[0].startswith(_ADVISORY_PREFIXES)]
     for repo, pinned, latest, _source in held:
         print(
             f"check_pinned_versions: holding {repo} at {pinned} "

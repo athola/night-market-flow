@@ -112,25 +112,34 @@ test-ecosystem: ## Run the root ecosystem suite (tests/): cross-plugin metadata 
 	@echo ">>> Running root ecosystem tests (tests/)..."
 	@./scripts/without-git-env.sh uv run --extra dev python -m pytest tests/ --tb=short --quiet
 
-# A mod is a TypeScript module a plugin's hooks/hooks.json names under
-# "modules". pytest and ruff never read it, so `claude plugin validate` and
-# `claude plugin test` are its only gates. Two outcomes skip rather than
-# fail, because neither is a plugin defect: no claude CLI on PATH, and the
-# remote switch that turns installed mods off (`claude plugin test` then
-# exits 1 saying "hooks modules are turned off").
 # On demand rather than in CI: a random search finds different things on
 # each run. What it found is replayed on every run by tests/test_hook_corpus.py.
 fuzz-hooks: ## Fuzz every Python hook for hidden crashes (ONLY=path SECS=5 SEED=n SAVE=dir)
 	@uv run python tests/hook_decisions/fuzz.py $(if $(ONLY),--only $(ONLY)) \
 		$(if $(SECS),--seconds $(SECS)) $(if $(SEED),--seed $(SEED)) $(if $(SAVE),--save $(SAVE))
 
+# A mod is a TypeScript module a plugin's hooks/hooks.json names under
+# "modules". pytest and ruff never read it, so `claude plugin validate` and
+# `claude plugin test` are its only gates. Two outcomes skip rather than
+# fail, because neither is a plugin defect: no claude CLI on PATH, and the
+# remote switch that turns installed mods off (`claude plugin test` then
+# exits 1 saying "hooks modules are turned off"). REQUIRE_CLAUDE=1, which
+# plugin-mods.yml sets, turns the missing CLI into a failure.
 test-mods: ## Validate and kit-test every plugin whose hooks.json declares "modules"
 	@echo "=== Testing Plugin Mods ==="
 	@mods=""; for hooks in $(sort $(wildcard $(PLUGINS_DIR)/*/hooks/hooks.json)); do \
 		if grep -q '"modules"' "$$hooks"; then mods="$$mods $${hooks%/hooks/hooks.json}"; fi; \
 	done; \
 	echo "Plugins with mods:$$mods"; \
+	if [ -z "$$mods" ]; then \
+		echo "ERROR: no plugin with a mod was found under $(PLUGINS_DIR)"; \
+		exit 1; \
+	fi; \
 	if ! command -v claude >/dev/null 2>&1; then \
+		if [ -n "$(REQUIRE_CLAUDE)" ]; then \
+			echo "ERROR: claude CLI not on PATH; mods were not validated or tested"; \
+			exit 1; \
+		fi; \
 		echo "SKIP: claude CLI not on PATH; mods were not validated or tested"; \
 		exit 0; \
 	fi; \

@@ -1,0 +1,52 @@
+name: Plugin Mods (validate and test)
+
+# A mod is a TypeScript module that a plugin's hooks.json names under
+# "modules". It runs inside Claude Code, so only the claude CLI can check
+# it. Neither command needs a login or an API key.
+#
+# REQUIRE_CLAUDE=1 fails the job when the install step left no CLI.
+# Without it `make test-mods` reports a skip and passes.
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "plugins/*/hooks/**"
+      - "plugins/*/mod-tests/**"
+      - "plugins/*/.claude-plugin/plugin.json"
+      - "Makefile"
+      - ".github/workflows/plugin-mods.yml"
+  pull_request:
+    paths:
+      - "plugins/*/hooks/**"
+      - "plugins/*/mod-tests/**"
+      - "plugins/*/.claude-plugin/plugin.json"
+      - "Makefile"
+      - ".github/workflows/plugin-mods.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: plugin-mods-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-mods:
+    name: claude plugin validate and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # check_pinned_versions.py reports when this version falls behind.
+      - name: Install the claude CLI
+        # The exact version is pinned here. A lockfile would need a package.json
+        # this repository has no other use for.
+        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@2.1.358 # zizmor: ignore[adhoc-packages]
+
+      - name: Validate and test every mod
+        run: make test-mods REQUIRE_CLAUDE=1
