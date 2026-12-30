@@ -162,6 +162,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **conserve**: `context-optimizer` counts files with a command.
 - **sanctum**: `commit-agent` no longer ends its messages with a line that
   credits an AI. It did so in 44 of 44 runs.
+- **memory-palace**: on a busy machine, parallel web captures waited too
+  long for the capture index and were dropped. The index is now written as
+  JSON, which YAML readers also accept, and an update takes about a sixth of
+  the CPU time. An existing index converts on its next capture.
 - **parseltongue**, **scry**: the `python-linter` line-length example shows a
   fix, and `media-recorder` says how to type a double quote.
 - **gauntlet**: the test that forbids walking excluded directories passed on

@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,10 +28,17 @@ if TYPE_CHECKING:
     from typing import Any
 
 
-# update_index reloads and rewrites the whole index under a 3 s lock. The
-# pure-Python loader and dumper took about 1.2 s a cycle on a 1443-entry
-# index, so parallel captures timed out and were dropped. libyaml's take
-# about 0.1 s. Callers reach these only once yaml imported.
+# update_index reloads and rewrites the whole index under a 3 s lock, and a
+# capture that waits longer is dropped. On a 1443-entry index a cycle took
+# about 1.2 s of CPU in pure-Python YAML, 0.25 s with libyaml and 0.02 s as
+# JSON. Callers reach these only once yaml imported.
+
+# YAML rejects or folds these characters, which JSON leaves as they are.
+_NOT_YAML = re.compile(r"[\x7f-\x9f]")
+# YAML allows 1024 characters in an inline key, escapes included.
+_MAX_INLINE_KEY = 500
+
+
 def _require_yaml() -> Any:
     if yaml is None:
         msg = "PyYAML is required to read or write the capture index"
@@ -39,13 +48,36 @@ def _require_yaml() -> Any:
 
 def _parse_index(stream: Any) -> Any:
     yaml = _require_yaml()
+    text = stream if isinstance(stream, str) else stream.read()
+    if text.startswith("{"):
+        # Flow-style YAML opens the same way, and a cut-off file has to
+        # surface as the YAMLError the caller sets it aside on.
+        with contextlib.suppress(ValueError):
+            return json.loads(text)
     if yaml.__with_libyaml__:
-        return yaml.load(stream, Loader=yaml.CSafeLoader)
-    return yaml.safe_load(stream)
+        return yaml.load(text, Loader=yaml.CSafeLoader)
+    return yaml.safe_load(text)
+
+
+def _keys_suit_json(index: dict[str, Any]) -> bool:
+    """Whether every URL, path and hash is text short enough to be inline."""
+    return all(
+        isinstance(key, str) and len(key) <= _MAX_INLINE_KEY
+        for section in index.values()
+        if isinstance(section, dict)
+        for key in section
+    )
 
 
 def _dump_index(index: dict[str, Any]) -> str:
+    """Return the index as JSON that is also YAML, or as YAML where they differ."""
     yaml = _require_yaml()
+    if _keys_suit_json(index):
+        # A date in a hand-edited file raises TypeError.
+        with contextlib.suppress(TypeError):
+            as_json = json.dumps(index, ensure_ascii=False, indent=1)
+            if not _NOT_YAML.search(as_json):
+                return as_json + "\n"
     dumper = yaml.CSafeDumper if yaml.__with_libyaml__ else yaml.SafeDumper
     text: str = yaml.dump(
         index, Dumper=dumper, default_flow_style=False, sort_keys=False
