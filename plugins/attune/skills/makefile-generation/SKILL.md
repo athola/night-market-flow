@@ -86,37 +86,21 @@ fi
 ```
 **Verification:** Run the command with `--help` flag to verify availability.
 
-### 2. Load Template
+### 2. Render Template
 
-```python
-from pathlib import Path
-
-template_path = Path("plugins/attune/templates") / language / "Makefile.template"
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_upgrade.py" \
+  --component makefile --force
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
 
-### 3. Collect Project Info
+The script reads the project name and Python version from the project's
+own files. When they name no Python version, it uses `3.9`. An existing
+Makefile is left alone. Add `--dry-run` to preview.
 
-```python
-metadata = {
-    "PROJECT_NAME": "my-project",
-    "PROJECT_MODULE": "my_project",
-    "PYTHON_VERSION": "3.9",
-}
-```
-**Verification:** Run the command with `--help` flag to verify availability.
+**Verification:** Run `git status --short Makefile` and check that it is
+listed.
 
-### 4. Render Template
-
-```python
-from template_engine import TemplateEngine
-
-engine = TemplateEngine(metadata)
-engine.render_file(template_path, Path("Makefile"))
-```
-**Verification:** Run the command with `--help` flag to verify availability.
-
-### 5. Verify
+### 3. Verify
 
 ```bash
 make help

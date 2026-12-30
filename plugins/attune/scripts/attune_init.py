@@ -366,14 +366,20 @@ def _run_post_init_git(
         initialize_git(project_path, force=force)
 
 
-def _print_summary(project_path: Path, created_files: list[str]) -> None:
+def _print_summary(
+    project_path: Path, created_files: list[str], dry_run: bool = False
+) -> None:
     """Print post-initialization summary to stdout.
 
     Args:
         project_path: Path to the initialized project
         created_files: Files created during initialization
+        dry_run: Say that nothing was written
 
     """
+    if dry_run:
+        print(f"\nDry run: {len(created_files)} template files, nothing written")
+        return
     print(f"\n{'=' * 60}")
     print("✓ Project initialized successfully!")
     print(f"{'=' * 60}")
@@ -517,7 +523,7 @@ def main() -> None:
 
     _create_docs_scaffolding(project_path, dry_run=args.dry_run)
 
-    _print_summary(project_path, created_files)
+    _print_summary(project_path, created_files, dry_run=args.dry_run)
 
 
 if __name__ == "__main__":

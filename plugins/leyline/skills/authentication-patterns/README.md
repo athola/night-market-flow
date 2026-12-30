@@ -6,7 +6,7 @@ Interactive authentication for external services with automatic token caching, s
 
 ```bash
 # Source the interactive auth script
-source plugins/leyline/scripts/interactive_auth.sh
+source "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh"
 
 # Ensure authentication (prompts if needed)
 ensure_auth github || exit 1
@@ -40,14 +40,20 @@ gh api repos/owner/repo/issues
 
 ## Installation
 
-No installation required - the module is part of the `leyline` plugin.
+The module is part of the `leyline` plugin. `${CLAUDE_PLUGIN_ROOT}` is set
+inside a Claude Code session only. For a script or a CI job, copy the
+module into the repository first:
+
+```bash
+cp "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh" scripts/
+```
 
 ## Usage
 
 ### Basic Authentication
 
 ```bash
-source plugins/leyline/skills/authentication-patterns/modules/interactive_auth.sh
+source "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh"
 
 # Check and prompt if needed
 ensure_auth github || exit 1
@@ -61,7 +67,7 @@ ensure_auth aws || exit 1
 #!/usr/bin/env bash
 # My workflow that uses GitHub API
 
-source plugins/leyline/skills/authentication-patterns/modules/interactive_auth.sh
+source scripts/interactive_auth.sh
 
 # Ensure authentication at start
 if ! ensure_auth github; then
@@ -181,18 +187,38 @@ on:
 jobs:
   review:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
-      - name: Run PR Review
+      - name: Check GitHub authentication
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AUTH_INTERACTIVE: false  # Force non-interactive
         run: |
-          source plugins/leyline/skills/authentication-patterns/modules/interactive_auth.sh
+          source scripts/interactive_auth.sh
           ensure_auth github || exit 1
-          /pr-review ${{ github.event.pull_request.number }}
+
+      - name: Run PR review
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          plugin_marketplaces: "https://github.com/athola/night-market-flow.git"
+          plugins: "sanctum@night-market-flow"
+          prompt: "/sanctum:pr-review ${{ github.event.pull_request.number }}"
+          claude_args: '--allowedTools "Bash(gh *),Bash(git *),Read,Grep,Glob"'
 ```
+
+A slash command is a prompt for Claude Code, so a shell step cannot run
+it. The action installs Claude Code and the plugin, then runs the command.
+Add `ANTHROPIC_API_KEY` as a repository secret. GitHub withholds secrets
+from pull requests opened from a fork.
 
 ### GitLab CI Example
 
@@ -201,7 +227,7 @@ review:
   script:
     - export GITLAB_TOKEN="$CI_JOB_TOKEN"
     - export AUTH_INTERACTIVE=false
-    - source plugins/leyline/skills/authentication-patterns/modules/interactive_auth.sh
+    - source scripts/interactive_auth.sh
     - ensure_auth gitlab || exit 1
     - ./run-review.sh
 ```

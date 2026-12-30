@@ -4,18 +4,19 @@ detailed skill analysis and quality improvement tools.
 
 ## Usage
 
-Run from `plugins/abstract`. The scripts need PyYAML. Prefix a command
-with `uv run` if `python3` lacks it.
+The scripts run from any folder. Replace `skills/` with the directory that
+holds your skills. `uv` supplies PyYAML, which the scripts need.
 
 ```bash
 # Score every skill under a directory
-python3 scripts/skills_auditor.py skills/
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/
 
 # Improvement plan for one skill (its directory or SKILL.md)
-python3 scripts/improvement_suggester.py skills/skills-eval-playbook
+uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvement_suggester.py" skills/skills-eval-playbook
 
 # Compliance gate: exits 1 on a non-compliant report
-uv run abstract-skills check skills/
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" \
+  abstract-skills check skills/
 ```
 
 ## Tools
@@ -38,6 +39,5 @@ Flags for each are in `scripts/README.md`.
 
 ## Quick Validation
 
-```bash
-make check  # Run detailed validation
-```
+In a checkout of this repository, `make check` in `plugins/abstract` runs
+the plugin's own validation.

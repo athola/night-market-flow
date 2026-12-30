@@ -220,8 +220,8 @@ def test_every_documented_script_starts_from_an_unrelated_folder(
         script, interpreters = item
         if not script.is_file():
             return [f"{script} does not exist"]
-        # ``--project`` runs in the plugin's own environment, which has its yaml.
-        named = {"pyyaml" in i or "--project" in i for i in interpreters}
+        # ``--with-editable`` brings the plugin's own dependencies, yaml included.
+        named = {"pyyaml" in i or "--with-editable" in i for i in interpreters}
         return [
             f"{script.relative_to(PLUGINS)} (yaml={has_yaml}): {why}"
             for has_yaml in named

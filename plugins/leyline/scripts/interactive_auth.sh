@@ -5,7 +5,7 @@
 # Requires: bash 4+ (associative arrays), jq (reads the JSON cache)
 #
 # Usage:
-#   source plugins/leyline/scripts/interactive_auth.sh
+#   source "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh"
 #   ensure_auth github || exit 1
 #
 

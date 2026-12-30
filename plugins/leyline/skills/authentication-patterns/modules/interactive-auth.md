@@ -160,17 +160,38 @@ cp "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh" scripts/
 jobs:
   review:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
     steps:
-      - uses: actions/checkout@v3
-      - name: Run PR review
+      - uses: actions/checkout@v7
+
+      - name: Check GitHub authentication
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          AUTH_INTERACTIVE: false
+          AUTH_INTERACTIVE: false  # Force non-interactive
         run: |
           source scripts/interactive_auth.sh
           ensure_auth github || exit 1
-          /pr-review ${{ github.event.pull_request.number }}
+
+      - name: Run PR review
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          plugin_marketplaces: "https://github.com/athola/night-market-flow.git"
+          plugins: "sanctum@night-market-flow"
+          prompt: "/sanctum:pr-review ${{ github.event.pull_request.number }}"
+          claude_args: '--allowedTools "Bash(gh *),Bash(git *),Read,Grep,Glob"'
 ```
+
+A slash command is a prompt for Claude Code, so a shell step cannot run
+it. The action installs Claude Code and the plugin, then runs the command.
+Add `ANTHROPIC_API_KEY` as a repository secret. GitHub withholds secrets
+from pull requests opened from a fork.
 
 ## Error Handling
 

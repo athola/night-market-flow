@@ -21,18 +21,18 @@ for the current codebase.
 
    For full build:
    ```bash
-   uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+   uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
      "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py" <dir>
    ```
 
    For incremental update:
    ```bash
-   uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+   uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
      "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py" <dir> --incremental
    ```
 
-   The build runs in the plugin's own environment because
-   a system `python3` may lack tree-sitter. Without it a
+   `uv` supplies the plugin's dependencies because a
+   system `python3` may lack tree-sitter. Without it a
    build exits 2 with an `error` key rather than reporting
    files it did not parse.
 
@@ -66,8 +66,10 @@ for the current codebase.
 
 The graph extracts nodes (File, Class, Function, Type,
 Test) and edges (CALLS, IMPORTS_FROM, INHERITS, CONTAINS)
-from 20+ languages including Python, JavaScript,
-TypeScript, Go, Rust, Java, C/C++, Ruby, and PHP. The
+from 16 languages: Python, JavaScript, TypeScript, Go,
+Rust, Java, C, C++, C#, Ruby, PHP, Kotlin, Swift, Scala,
+Lua, and R. A `.h` file is read as C, so classes in a C++
+header need the `.hpp` suffix to appear. The
 IMPLEMENTS and TESTED_BY edge kinds exist, but no parser
 emits them. A node counts as tested when a Test node calls
 it through a resolved CALLS edge.

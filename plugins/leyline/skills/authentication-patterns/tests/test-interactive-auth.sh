@@ -271,7 +271,7 @@ main() {
   printf '%s\n' "Module is ready for use in workflows."
   printf '\n'
   printf '%s\n' "Quick start:"
-  printf '%s\n' "  source plugins/leyline/scripts/interactive_auth.sh"
+  printf '%s\n' "  source \"${MODULE_PATH}\""
   printf '%s\n' "  ensure_auth github || exit 1"
   printf '%s\n' "  gh pr view 123"
   printf '\n'

@@ -62,36 +62,29 @@ ls -la .github/workflows/
 
 ### 2. Identify Missing Workflows
 
-```python
-from project_detector import ProjectDetector
-
-detector = ProjectDetector(Path.cwd())
-language = detector.detect_language()
-
-required_workflows = {
-    "python": ["test.yml", "lint.yml", "typecheck.yml"],
-    "rust": ["ci.yml"],
-    "typescript": ["test.yml", "lint.yml", "build.yml"],
-}
-
-missing = detector.get_missing_configurations(language)
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_upgrade.py" \
+  --component workflows --dry-run
 ```
-**Verification:** Run `pytest -v` to verify tests pass.
+
+The language is detected from the project. Pass `--lang` when the script
+cannot tell. The preview lists each workflow file it would add.
+
+**Verification:** The preview ends with `Would add N missing files`.
 
 ### 3. Render Workflow Templates
 
-```python
-workflows_dir = Path(".github/workflows")
-workflows_dir.mkdir(parents=True, exist_ok=True)
-
-for workflow in required_workflows[language]:
-    template = templates_dir / language / "workflows" / f"{workflow}.template"
-    output = workflows_dir / workflow
-
-    engine.render_file(template, output)
-    print(f"✓ Created: {output}")
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_upgrade.py" \
+  --component workflows --force
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
+
+`--force` skips the confirmation prompt, which a session cannot answer.
+Only missing files are written. An existing workflow is replaced when
+`--update` is also passed, and the old one is kept as a backup.
+
+**Verification:** Run `git status --short .github/workflows` and check
+that it lists the new files.
 
 ### 4. Validate Workflows
 

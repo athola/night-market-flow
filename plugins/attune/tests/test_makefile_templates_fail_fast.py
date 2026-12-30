@@ -55,6 +55,28 @@ def test_a_failing_pipeline_stage_fails_the_recipe(
     assert "ignores .SHELLFLAGS" not in result.stderr
 
 
+@pytest.mark.parametrize("template", STRICT, ids=lambda p: p.parent.name)
+def test_help_prints_colors_and_no_raw_escape_codes(
+    template: Path, tmp_path: Path
+) -> None:
+    """The templates run bash, whose ``echo`` leaves a backslash code as text."""
+    makefile = tmp_path / "Makefile"
+    makefile.write_text(re.sub(r"\{\{\w+\}\}", "x", template.read_text()))
+
+    result = subprocess.run(
+        ["make", "-s", "-f", str(makefile), "help"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "\\033" not in result.stdout
+    assert "\033[1m" in result.stdout
+
+
 def test_the_hand_written_command_stub_fails_instead_of_passing() -> None:
     """``test-attune`` printed "Validating..." and exited 0, which read as a
     passing test for a command nothing tests.

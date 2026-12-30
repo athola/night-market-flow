@@ -50,23 +50,13 @@ Choice [1-3]:
 
 ## Implementation
 
-Use `project_detector.py`:
-
-```python
-from project_detector import ProjectDetector
-
-detector = ProjectDetector(Path.cwd())
-language = detector.detect_language()
-
-if not language:
-    # Ask user
-    print("Select language:")
-    print("  1. Python")
-    print("  2. Rust")
-    print("  3. TypeScript")
-    choice = input("Choice [1-3]: ")
-    language = ["python", "rust", "typescript"][int(choice) - 1]
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/project_detector.py" .
 ```
+
+The first line names the language, as in `Project: my-app (python)`. The
+rest list which configuration files are present and which are missing.
+When no language is named, ask the user as shown above.
 
 ## Output
 

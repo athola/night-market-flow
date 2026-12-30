@@ -282,16 +282,16 @@ rooms you need and search the markdown:
 
 ```bash
 # Ids for --palace
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" review-room palaces
 
 # Search one room
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" review-room export \
   --palace <project_id> --room decisions | grep -i "authentication"
 
 # Export every room for documentation
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" review-room export \
   --palace <project_id> > docs/review-decisions.md
 ```

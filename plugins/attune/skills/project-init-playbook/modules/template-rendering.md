@@ -37,43 +37,30 @@ authors = [
 
 ## Rendering Process
 
-### 1. Find Templates
+### 1. Preview
 
 ```bash
-TEMPLATE_DIR="plugins/attune/templates/python"
-find "$TEMPLATE_DIR" -name "*.template"
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_init.py" \
+  --lang python --name my-project --dry-run
 ```
 
-### 2. Process Each Template
+### 2. Render
 
-```python
-from template_engine import TemplateEngine
-
-engine = TemplateEngine(variables)
-
-for template_path in template_files:
-    # Calculate output path (remove .template extension)
-    output_path = str(template_path).replace(".template", "")
-
-    # Render template
-    engine.render_file(template_path, output_path)
-```
+Run the same command without `--dry-run`. It fills in every template for
+the language and writes each file to its place in the project. Pass
+`--author`, `--email`, `--description` and `--python-version` to set the
+variables above.
 
 ### 3. Handle Conflicts
 
-If output file exists:
+The preview marks an existing file as `Would overwrite`. The script asks
+about each one, and a session cannot answer that prompt. Ask the user
+first, then pick one:
 
-```
-File exists: pyproject.toml
-
-Options:
-  1. Skip (keep existing)
-  2. Overwrite (replace with template)
-  3. Diff (show differences)
-  4. Merge (combine both) [Not implemented yet]
-
-Choice [1-4]:
-```
+- **Keep the existing files**: run `attune_upgrade.py --force`, which
+  writes only what is missing
+- **Replace them**: run `attune_init.py --force --backup`, which copies
+  each old file to a backup folder first
 
 ## Safety Checks
 

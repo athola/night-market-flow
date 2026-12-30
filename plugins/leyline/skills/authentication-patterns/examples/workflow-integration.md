@@ -138,35 +138,38 @@ on:
 jobs:
   review:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
-      - name: Setup Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.11'
-
-      - name: Install agent plugins
-        run: |
-          # Plugin setup here
-          :
-
-      - name: Run PR Review
+      - name: Check GitHub authentication
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          AUTH_INTERACTIVE: false  # Force non-interactive mode
+          AUTH_INTERACTIVE: false  # Force non-interactive
         run: |
           source scripts/interactive_auth.sh
+          ensure_auth github || exit 1
 
-          # Will use GITHUB_TOKEN from environment
-          if ! ensure_auth github; then
-            echo "GitHub authentication failed"
-            exit 1
-          fi
-
-          # Run review
-          /pr-review ${{ github.event.pull_request.number }}
+      - name: Run PR review
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          plugin_marketplaces: "https://github.com/athola/night-market-flow.git"
+          plugins: "sanctum@night-market-flow"
+          prompt: "/sanctum:pr-review ${{ github.event.pull_request.number }}"
+          claude_args: '--allowedTools "Bash(gh *),Bash(git *),Read,Grep,Glob"'
 ```
+
+A slash command is a prompt for Claude Code, so a shell step cannot run
+it. The action installs Claude Code and the plugin, then runs the command.
+Add `ANTHROPIC_API_KEY` as a repository secret. GitHub withholds secrets
+from pull requests opened from a fork.
 
 **Key Points:**
 - `AUTH_INTERACTIVE=false` forces non-interactive mode

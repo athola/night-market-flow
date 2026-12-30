@@ -437,6 +437,17 @@ class TestMain:
             call_kwargs = mock_copy_templates.call_args[1]
             assert call_kwargs["force"] is True
 
+    def test_dry_run_does_not_claim_success(self, tmp_path, capsys):
+        """Given --dry-run, when main runs, then it says nothing was written."""
+        argv = ["attune_init.py", "--lang", "python", "--path", str(tmp_path)]
+        with patch("sys.argv", [*argv, "--dry-run"]):
+            main()
+
+        out = capsys.readouterr().out
+        assert "initialized successfully" not in out
+        assert "nothing written" in out
+        assert list(tmp_path.iterdir()) == []
+
     def test_main_prints_success_message(self, mock_project_path, capsys):
         """When project initialized successfully, then prints success message."""
         with (

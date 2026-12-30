@@ -523,6 +523,32 @@ class TestUnprovenFindingsAreNamed:
         assert out["result"]["bypasses"] == []
         assert len(out["result"]["unproven"]) == 1
 
+    def test_gate_audit_names_a_gate_file_that_is_not_there(self) -> None:
+        """The default gates are this repository's own files.
+
+        Run from any other project, each reader finds no file. That is a
+        gate nobody audited, and it must not count as one that held.
+        """
+        out = _run_workflow(
+            PLUGINS / "egregore" / "workflows" / "gate-audit.js",
+            "return { gate: 'g', suspects: [], missing: true };",
+            {},
+        )
+        assert len(out["result"]["absent"]) == len(out["result"]["gates"])
+        assert out["result"]["unread"] == []
+        assert any("across 0 of" in line for line in out["log"])
+        assert any("args.gates" in line for line in out["log"])
+
+    def test_gate_audit_default_gates_exist_in_this_repository(self) -> None:
+        out = _run_workflow(
+            PLUGINS / "egregore" / "workflows" / "gate-audit.js",
+            "return { gate: 'g', suspects: [] };",
+            {},
+        )
+        root = PLUGINS.parent
+        assert [g for g in out["result"]["gates"] if not (root / g).is_file()] == []
+        assert out["result"]["absent"] == []
+
     def test_skill_audit_names_a_finding_whose_verdict_returned_null(self) -> None:
         out = _run_workflow(
             PLUGINS / "abstract" / "workflows" / "skill-audit.js",

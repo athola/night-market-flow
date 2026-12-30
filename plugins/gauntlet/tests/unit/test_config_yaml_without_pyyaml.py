@@ -42,7 +42,7 @@ def test_auto_update_runs_in_the_plugin_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Under a python3 without tree-sitter, every commit reported "Graph not
-    updated" (GAU-3). The update now runs detached under `uv run --project`.
+    updated" (GAU-3). The update now runs detached under `uv run`.
     """
     from unittest.mock import MagicMock, patch  # noqa: PLC0415 - imported after pyyaml is blocked
 
@@ -65,7 +65,7 @@ def test_auto_update_runs_in_the_plugin_environment(
 
     argv = popen.call_args.args[0]
     assert argv[:2] == ["sh", "-c"]
-    assert argv[2].startswith("/bin/uv run --project ")
+    assert argv[2].startswith("/bin/uv run --no-project --with-editable ")
     assert str(tmp_path) in argv[2]
     assert "--incremental" in argv[2]
     assert "background" in output["hookSpecificOutput"]["additionalContext"]

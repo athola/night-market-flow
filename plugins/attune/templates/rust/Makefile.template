@@ -22,10 +22,10 @@ BIN := {{PROJECT_NAME}}
 BIN_PATH := target/release/$(BIN)
 
 # Colors
-BOLD := \033[1m
-GREEN := \033[32m
-BLUE := \033[34m
-RESET := \033[0m
+BOLD := $(shell printf '\033[1m')
+GREEN := $(shell printf '\033[32m')
+BLUE := $(shell printf '\033[34m')
+RESET := $(shell printf '\033[0m')
 
 # Phony targets
 .PHONY: help fmt fmt-check lint check test test-unit test-integration build build-release \

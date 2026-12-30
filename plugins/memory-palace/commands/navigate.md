@@ -77,6 +77,6 @@ Returns search results with:
 
 Uses the `search` subcommand of the plugin CLI:
 ```bash
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" search "<query>" --type <semantic|exact|fuzzy>
 ```

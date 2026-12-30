@@ -31,7 +31,8 @@ uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/improvem
 ### Development Pipeline
 ```bash
 # Pre-commit gate: exits 1 on a non-compliant report
-uv run abstract-skills check skills/
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" \
+  abstract-skills check skills/
 
 # Post-development analysis
 uv run --no-project --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/skills_auditor.py" skills/

@@ -6,7 +6,7 @@ resolution), and an existing graph keeps the old shape until each file is
 re-parsed. When the graph's recorded ``gauntlet_version`` is older than
 the installed plugin, or missing, start one full build in the background. The build
 needs tree-sitter, which the system python running hooks may lack, so it
-runs through ``uv run --project`` in the plugin's own environment.
+runs through ``uv run`` with the plugin's own dependencies.
 
 Opt out with ``rebuild_on_upgrade: false`` in ``.gauntlet/config.yaml`` or
 ``.gauntlet/config.json``.

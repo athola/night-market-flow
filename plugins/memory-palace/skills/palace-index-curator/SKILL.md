@@ -51,7 +51,7 @@ SessionStart surfacing hook.
 ### 1. Analyze (read-only)
 
 ```bash
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index report
 ```
 
@@ -63,11 +63,11 @@ top promotion candidates. Writes nothing.
 
 ```bash
 # Dry run: prints promote/archive proposals, writes nothing.
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index promote
 
 # Apply: backs up the index under data/backups/, then persists.
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" index promote --apply
 ```
 
@@ -99,7 +99,8 @@ and in each installed palace's index, under
 `${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/data/memory-palace-*/hooks/`.
 The installed index is where the capture hooks write, so a check of the
 checkout alone found nothing. The report does not block a commit, because
-that backlog is personal state. `--strict` exits 1 on a backlog for a
+that backlog is personal state. An index it cannot read is named as
+unreadable. `--strict` exits 1 on a backlog or an unreadable index, for a
 setup that wants the block. `tests/test_capture_index_artifact.py`
 asserts the checkout's own index is drained wherever one exists.
 
@@ -139,11 +140,11 @@ fresh checkout has none at all. Rebuild it with:
 
 ```bash
 # Report what would be indexed, writing nothing.
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/build_indexes.py" --dry-run
 
 # Write data/indexes/keyword-index.yaml.
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/build_indexes.py"
 ```
 
@@ -167,11 +168,11 @@ captures written before that fix and no others.
 
 ```bash
 # Report which captures cannot be parsed, writing nothing.
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/repair_capture_frontmatter.py"
 
 # Re-quote them, backing the originals up under data/backups/.
-uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+uv run --no-project --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/repair_capture_frontmatter.py" --apply
 ```
 
@@ -230,8 +231,8 @@ requirement, and the two discoverability layers.
       are handled without raising: report degrades, promote holds, hook
       exits silently.
 - [ ] `check_capture_index_drained.py` exits 0 and names each `pending`
-      key with its index path, and exits 1 on a backlog only under
-      `--strict`.
+      key with its index path and each index it cannot read. It exits 1
+      on either only under `--strict`.
 - [ ] `repair_capture_frontmatter.py` reports zero repairable
       captures against the committed corpus, and refuses a file it
       cannot re-parse after repair.

@@ -65,4 +65,4 @@ def test_project_init_skill_docs_state_the_default_the_cli_uses() -> None:
     assert f'`python_version`: Default "{default}"' in metadata
     assert f"Python version [{default}]:" in metadata
     assert f"Must be supported (>= {default})" in metadata
-    assert f'"PYTHON_VERSION": "{default}"' in makefile
+    assert f"it uses `{default}`" in " ".join(makefile.split())

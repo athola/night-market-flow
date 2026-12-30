@@ -16,7 +16,7 @@ export const meta = {
   description:
     'Check whether each pipeline gate can return a failing verdict, and prove each finding with an input that bypasses it',
   whenToUse:
-    'Run before trusting an unattended egregore run, or after changing a gate. args.gates names the gates to audit. Returns findings that carry a concrete bypass. It changes no gate.',
+    'Run before trusting an unattended egregore run, or after changing a gate. args.gates names the gate files to audit, and outside the night market repository it is needed. Returns findings that carry a concrete bypass. It changes no gate.',
   phases: [
     { title: 'Read', detail: 'one agent per gate' },
     { title: 'Prove', detail: 'construct the input that walks past it' },
@@ -25,6 +25,8 @@ export const meta = {
 
 const input = args || {}
 
+// These are the night market's own gates. Any other project has to name
+// its gates in args.gates, and a run without them says so below.
 const DEFAULT_GATES = [
   'plugins/egregore/scripts/handoff_gate.py',
   'plugins/egregore/scripts/argv_bypass.py',
@@ -41,6 +43,7 @@ const READING = {
   required: ['gate', 'suspects'],
   properties: {
     gate: { type: 'string' },
+    missing: { type: 'boolean' },
     suspects: {
       type: 'array',
       items: {
@@ -70,7 +73,7 @@ const audited = await pipeline(
   gates,
   (gate) =>
     agent(
-      `Read ${gate}. For each check it performs, decide whether a realistic input exists that the check should reject and does not.\n\nLook for these four shapes:\n\n- a condition that reads a field the caller controls\n- a comparison that normalizes away the difference it is testing\n- a branch that returns the passing verdict on an exception\n- a check whose subject is not the thing the gate names\n\nReport suspects with the input you think walks past. An empty list is a valid answer.`,
+      `Read ${gate}. If no such file exists in the working directory, report missing=true with no suspects, and do not audit another file in its place. For each check it performs, decide whether a realistic input exists that the check should reject and does not.\n\nLook for these four shapes:\n\n- a condition that reads a field the caller controls\n- a comparison that normalizes away the difference it is testing\n- a branch that returns the passing verdict on an exception\n- a check whose subject is not the thing the gate names\n\nReport suspects with the input you think walks past. An empty list is a valid answer.`,
       { label: `read:${gate.split('/').pop()}`, phase: 'Read', schema: READING },
     ),
   (reading, gate) => {
@@ -78,6 +81,7 @@ const audited = await pipeline(
     // with no bypass, in the one audit whose thesis is that a check
     // that always passes is worse than no check. Name it.
     if (!reading) return [{ gate, unread: true }]
+    if (reading.missing) return [{ gate, absent: true }]
     return parallel(
       (reading.suspects || []).map((suspect) => () =>
         agent(
@@ -91,12 +95,14 @@ const audited = await pipeline(
 
 const entries = audited.flat().filter(Boolean)
 const unread = entries.filter((entry) => entry.unread).map((entry) => entry.gate)
+const absent = entries.filter((entry) => entry.absent).map((entry) => entry.gate)
 const real = entries.filter((entry) => entry.proof && entry.proof.reachable)
 // A prover that returned nothing did not show the bypass unreachable.
-const unproven = entries.filter((entry) => !entry.unread && !entry.proof)
+const unproven = entries.filter((entry) => !entry.unread && !entry.absent && !entry.proof)
 
-log(`${real.length} reachable gate bypasses across ${gates.length - unread.length} of ${gates.length} gates`)
+log(`${real.length} reachable gate bypasses across ${gates.length - unread.length - absent.length} of ${gates.length} gates`)
 if (unread.length) log(`no reading for ${unread.join(', ')}. Those gates are unaudited, not clean`)
+if (absent.length) log(`not in this directory: ${absent.join(', ')}. Name this project's gate files in args.gates`)
 if (unproven.length) log(`${unproven.length} suspects got no proof. They are unproven, not refuted`)
 
-return { gates, bypasses: real, unread, unproven }
+return { gates, bypasses: real, unread, absent, unproven }

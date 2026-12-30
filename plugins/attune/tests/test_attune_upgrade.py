@@ -3,6 +3,7 @@
 Following BDD principles with Given/When/Then structure.
 """
 
+import re
 import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -261,6 +262,21 @@ class TestShowStatus:
         # Then
         captured = capsys.readouterr()
         assert "Missing:" in captured.out
+
+    def test_show_status_names_only_flags_the_script_accepts(
+        self, mock_project_path, capsys
+    ):
+        """Given missing files, when showing status, then its advice can be run."""
+        ProjectUpgrader(mock_project_path, "python").show_status()
+        advised = set(re.findall(r"--[a-z-]+", capsys.readouterr().out))
+
+        with patch("sys.argv", ["attune_upgrade.py", "--help"]):
+            with pytest.raises(SystemExit):
+                main()
+        accepted = set(re.findall(r"--[a-z-]+", capsys.readouterr().out))
+
+        assert advised
+        assert advised <= accepted
 
     def test_show_status_shows_outdated_files(self, python_project, capsys):
         """Given project with outdated files, when showing status, then lists them."""

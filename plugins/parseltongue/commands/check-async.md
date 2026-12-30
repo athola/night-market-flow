@@ -17,7 +17,7 @@ what each one found, as JSON.
 PATH defaults to the current directory. The command runs:
 
 ```bash
-uv run --project "${CLAUDE_PLUGIN_ROOT}" parseltongue analyze-async <PATH>
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/parseltongue_cli.py" analyze-async <PATH>
 ```
 
 It takes no other options.

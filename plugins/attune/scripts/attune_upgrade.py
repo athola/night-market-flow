@@ -189,7 +189,8 @@ class ProjectUpgrader:
             print("\n✅ All configurations up-to-date!")
         else:
             print(
-                "\nRun with --apply to add missing files or --update to update outdated files"
+                "\nRun without --status or --dry-run to add missing files. "
+                "Pass --update to replace outdated ones."
             )
 
         print(f"{'=' * 60}\n")

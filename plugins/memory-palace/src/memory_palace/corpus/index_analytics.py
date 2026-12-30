@@ -104,6 +104,8 @@ def read_capture_index(index_path: Path) -> dict[str, Any]:
         raise yaml.YAMLError(f"{index_path} is not a mapping")
     data.setdefault("entries", {})
     data.setdefault("hashes", {})
+    if not isinstance(data["entries"], dict):
+        raise yaml.YAMLError(f"{index_path}: entries is not a mapping")
     return data
 
 

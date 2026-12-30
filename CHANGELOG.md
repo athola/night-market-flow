@@ -79,6 +79,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **memory-palace**, **gauntlet**, **parseltongue**: commands no longer
+  build a Python environment inside the installed plugin. uv keeps it in its
+  own cache, without the test tools. These runs resolve versions from the
+  ranges in `pyproject.toml` and do not read `uv.lock`.
 - **Dependency refresh.** All 21 `uv.lock` files moved to the newest
   releases their declared ranges allow. gauntlet now allows
   `tree-sitter-language-pack` 2.x, which has no `get_parser`, and gauntlet
@@ -167,6 +171,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **gauntlet**: C# files are in the code graph. The parser asked for
   `c_sharp`, a name no grammar pack ships, so each one came back empty.
+- **gauntlet**: the code graph covers all 16 languages it lists. C, C++ and
+  Kotlin files had no functions, Java, PHP and Swift had no calls, Ruby
+  recorded ordinary calls as imports, and Lua and R recorded only the file.
+  `.tsx` files are read with the grammar that knows JSX. Import names no
+  longer carry quotes. A graph built earlier keeps the old data until a full
+  rebuild.
+- **memory-palace**: the undrained-capture report names an index it cannot
+  read. It passed one as fully drained.
+- **egregore**: `gate-audit` names each gate file that is not in the current
+  project. Its default list is this repository's own gates.
+- **leyline**: the CI examples run `/sanctum:pr-review` through the Claude
+  Code action. They ran a slash command as a shell command.
+- **attune**: the workflow, Makefile and project-init steps run shipped
+  scripts. They showed Python that imported modules from no stated place,
+  and one called a method that does not exist.
+- **attune**: `make help` in a generated project prints colors. It printed
+  the raw codes. `attune_init.py --dry-run` no longer reports success, and
+  `attune_upgrade.py` no longer suggests an `--apply` flag it rejects.
 - Ten agents that pin the small model were run against scripted checks for
   the first time, and eight gave wrong answers (ADR-0044).
   - **tome**: `code-searcher` and `discourse-scanner` could not run the code

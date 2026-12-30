@@ -10,7 +10,9 @@ write, so reading it alone reported nothing, ever.
 
 It exits 0. The installed index is personal web-capture state, and a
 commit in this repository should not wait on it. ``--strict`` exits 1
-while any index holds pending entries, for a setup that wants the block.
+while any index holds pending entries or cannot be read, for a setup that
+wants the block. An unreadable index is named, because an empty result
+from it says nothing about what is pending.
 
 It runs after the promote and prune-orphans cycles in
 ``precommit_palace_maintenance.sh``, which resolve everything they can.
@@ -30,9 +32,11 @@ import os
 import sys
 from pathlib import Path
 
+import yaml
+
 from memory_palace.corpus.index_analytics import (
     INERT_ROUTING_TYPE,
-    load_capture_index,
+    read_capture_index,
 )
 from memory_palace.paths import persistent_root as _persistent_root
 
@@ -106,7 +110,7 @@ def _report(path: Path, pending: list[str]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Report undrained captures. Exit 1 only with --strict and a backlog."""
+    """Report undrained and unreadable indexes. Exit 1 only with --strict."""
     parser = argparse.ArgumentParser(description="Report undrained captures.")
     parser.add_argument(
         "index_path",
@@ -117,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Exit 1 while any index checked holds pending entries.",
+        help="Exit 1 while any index checked holds pending entries or cannot be read.",
     )
     args = parser.parse_args(argv)
 
@@ -126,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         paths = [DEFAULT_INDEX, *installed_indexes(_config_dir())]
 
-    backlog = False
+    needs_attention = False
     seen: set[Path] = set()
     for path in paths:
         # A tree without the capture corpus has nothing to drain. The
@@ -135,12 +139,21 @@ def main(argv: list[str] | None = None) -> int:
         if not path.exists() or path.resolve() in seen:
             continue
         seen.add(path.resolve())
-        pending = pending_keys(load_capture_index(path))
+        try:
+            pending = pending_keys(read_capture_index(path))
+        except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+            print(
+                f"[memory-palace] {path}: could not be read, so its pending "
+                f"entries are unknown.\n    {exc}",
+                file=sys.stderr,
+            )
+            needs_attention = True
+            continue
         if pending:
             _report(path, pending)
-            backlog = True
+            needs_attention = True
 
-    return 1 if args.strict and backlog else 0
+    return 1 if args.strict and needs_attention else 0
 
 
 if __name__ == "__main__":

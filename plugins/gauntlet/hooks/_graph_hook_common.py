@@ -25,11 +25,16 @@ def context(event_name: str, message: str) -> dict[str, Any]:
 
 
 def graph_build_argv(uv: str, root: Path, *extra: str) -> list[str]:
-    """Run graph_build.py in the plugin's environment, which has tree-sitter."""
+    """Run graph_build.py with the plugin's dependencies, tree-sitter included.
+
+    ``--with-editable`` builds the environment in uv's cache. ``--project``
+    would write a ``.venv`` with the test tools into the installed plugin.
+    """
     return [
         uv,
         "run",
-        "--project",
+        "--no-project",
+        "--with-editable",
         str(PLUGIN_ROOT),
         "python",
         str(PLUGIN_ROOT / "scripts" / "graph_build.py"),

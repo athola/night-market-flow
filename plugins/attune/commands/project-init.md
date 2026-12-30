@@ -191,7 +191,7 @@ git init
 
 **Permission denied on scripts**:
 ```bash
-chmod +x plugins/attune/scripts/attune_init.py
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_init.py" --lang python
 ```
 
 **Missing uv command** (for Python projects):

@@ -266,3 +266,56 @@ class TestReportsWithoutBlocking:
         check.main([str(path)])
         check.main(["--strict", str(path)])
         assert path.read_bytes() == before
+
+
+class TestUnreadableIndex:
+    """An index that cannot be read is named, never passed as drained."""
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            b"entries: [unclosed",
+            b"entries: {a: \xff\xfe}",
+            b"- a list\n",
+            b"entries:\n",
+        ],
+        ids=["bad-yaml", "not-utf8", "not-a-mapping", "entries-not-a-mapping"],
+    )
+    def test_an_unreadable_index_is_named(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], content: bytes
+    ) -> None:
+        """GIVEN an index the reader cannot parse
+        WHEN the gate runs
+        THEN it names the file, exits 0, and exits 1 under --strict.
+        """
+        check = _load_check_module()
+        path = tmp_path / "memory-palace-index.yaml"
+        path.write_bytes(content)
+
+        assert check.main([str(path)]) == 0
+        output = capsys.readouterr().err
+        assert f"{path}: could not be read" in output
+
+        assert check.main(["--strict", str(path)]) == 1
+
+    def test_the_other_indexes_are_still_checked(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """GIVEN one broken and one pending index, THEN both are reported."""
+        check = _load_check_module()
+        broken = tmp_path / "broken.yaml"
+        broken.write_text("entries: [unclosed", encoding="utf-8")
+        hooks = tmp_path / "plugins" / "data" / "memory-palace-mkt" / "hooks"
+        hooks.mkdir(parents=True)
+        _write_index(hooks, {"https://example.com/live": _entry("pending")})
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+        monkeypatch.setattr(check, "DEFAULT_INDEX", broken)
+
+        assert check.main([]) == 0
+
+        output = capsys.readouterr().err
+        assert "broken.yaml: could not be read" in output
+        assert "https://example.com/live" in output
