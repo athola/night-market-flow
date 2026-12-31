@@ -238,3 +238,22 @@ test('an item missing its id draws no band rather than an undefined one', async 
   const answer = await $.command.run({ command: 'egregore-loop', args: '' })
   expect(answer.text).not.toMatch(/undefined/)
 })
+
+test('a dismissed loop draws nothing', async ($, on) => {
+  const dismissed = JSON.stringify({ dismissed_at: '2026-01-01T00:00:00+00:00', work_items: [item('wrk-1', 'paused')] })
+  stubs(on, { manifest: dismissed, mtimeMs: 1 })
+  await start($)
+  expect(await bandText($)).toBeUndefined()
+})
+
+test('a bounded run past its window draws nothing', async ($, on) => {
+  const expired = JSON.stringify({
+    mode: 'bounded',
+    time_window: '2h',
+    started_at: '2000-01-01T00:00:00+00:00',
+    work_items: [item('wrk-1', 'active')],
+  })
+  stubs(on, { manifest: expired, mtimeMs: 1 })
+  await start($)
+  expect(await bandText($)).toBeUndefined()
+})

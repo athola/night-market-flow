@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generated": "2026-12-15",
+  "generated": "2026-12-31",
   "dependencies": {
     "abstract": {
       "dependents": [
@@ -9,9 +9,24 @@
       "type": "build+runtime",
       "reason": "Shared infrastructure"
     },
+    "attune": {
+      "dependents": [
+        "egregore"
+      ],
+      "type": "runtime",
+      "reason": "Shared infrastructure"
+    },
     "conjure": {
       "dependents": [
-        "attune"
+        "attune",
+        "egregore"
+      ],
+      "type": "runtime",
+      "reason": "Shared infrastructure"
+    },
+    "conserve": {
+      "dependents": [
+        "egregore"
       ],
       "type": "runtime",
       "reason": "Shared infrastructure"
@@ -63,6 +78,20 @@
       ],
       "type": "runtime",
       "reason": "Shared infrastructure"
+    },
+    "pensive": {
+      "dependents": [
+        "egregore"
+      ],
+      "type": "runtime",
+      "reason": "Shared infrastructure"
+    },
+    "sanctum": {
+      "dependents": [
+        "egregore"
+      ],
+      "type": "runtime",
+      "reason": "Shared infrastructure"
     }
   },
   "reverse_index": {
@@ -92,8 +121,13 @@
     ],
     "egregore": [
       "abstract",
+      "attune",
+      "conjure",
+      "conserve",
       "herald",
-      "leyline"
+      "leyline",
+      "pensive",
+      "sanctum"
     ],
     "gauntlet": [
       "abstract",

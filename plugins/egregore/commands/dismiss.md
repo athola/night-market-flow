@@ -18,15 +18,20 @@ later with `/egregore:summon`.
 
 ## What It Does
 
-1. Marks all active work items as `paused` in
-   `.egregore/manifest.json`.
-2. Saves the current pipeline position for each item so
-   resumption starts at the right step.
-3. Cancels any scheduled cron jobs (progress pulses,
-   work-scan polls) created by the orchestrator.
-4. Removes the pidfile (`.egregore/pid`) so the watchdog
-   does not relaunch the session.
-5. Logs the dismissal event to the decision log.
+Run this command first:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/manifest.py" dismiss
+```
+
+It records the dismissal in `.egregore/manifest.json`, pauses
+every unfinished item at its pipeline position, and removes the
+pidfile (`.egregore/pid`). From then on the hooks let the session
+stop, `manifest.py next` returns `null`, and the watchdog does
+not relaunch.
+
+Then cancel any scheduled cron jobs (progress pulses, work-scan
+polls) that the orchestrator created.
 
 ## Important
 

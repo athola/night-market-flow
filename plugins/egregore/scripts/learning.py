@@ -197,17 +197,6 @@ def save_patterns(patterns: list[LearnedPattern], path: Path) -> None:
     write_atomic(path, json.dumps(data, indent=2) + "\n", mode=None)
 
 
-def load_patterns(path: Path) -> list[LearnedPattern]:
-    """Load learned patterns from JSON."""
-    if not path.exists():
-        return []
-    try:
-        data = json.loads(path.read_text())
-        return [LearnedPattern.from_dict(d) for d in data]
-    except (json.JSONDecodeError, OSError):
-        return []
-
-
 def main(argv: list[str] | None = None) -> int:
     """Print the briefing for the next work item and persist the patterns.
 

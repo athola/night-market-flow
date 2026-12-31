@@ -104,11 +104,14 @@ def classify(text: str) -> Optional[LimitKind]:
     can mean waiting until next month rather than next hour.
     """
     low = text.lower()
-    if any(marker in low for marker in SPEND_MARKERS):
+    if any(marker in low for marker in SPEND_MARKERS) or "credit balance" in low:
         return "spend_limit"
     if "529" in text or "overloaded" in low:
         return "capacity"
-    if "429" in text or "rate_limit_error" in low or "rate limit" in low:
+    if any(
+        marker in low
+        for marker in ("429", "rate_limit_error", "rate limit", "usage limit reached")
+    ):
         return "rate_limit"
     return None
 

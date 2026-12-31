@@ -41,6 +41,11 @@
   "repository": "https://github.com/athola/night-market-flow",
   "dependencies": [
     "leyline",
-    "herald"
+    "herald",
+    "attune",
+    "conserve",
+    "pensive",
+    "sanctum",
+    "conjure"
   ]
 }

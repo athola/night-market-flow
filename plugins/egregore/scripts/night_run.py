@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import os
 import re
 import shlex
@@ -68,17 +69,12 @@ import scope
 import verdict as verdict_mod
 import window as window_mod
 import worktree_git as wt
+from _vendored_leyline_sibling_plugins import sibling_plugin_dir
 from check_test_integrity import weakened_tests
 from worktree_git import Completed, GitFailed, Runner
 
-#: Marker the delegation executor emits when no provider answered.
-PROVIDERS_EXHAUSTED = "providers_exhausted"
-
 #: Characters of a failed implementer's output kept in the reason.
 IMPLEMENTER_TAIL_CHARS = 500
-
-#: Repository-relative path to conjure's delegation entry point.
-CONJURE_EXECUTOR = "plugins/conjure/scripts/delegation_executor.py"
 
 #: Exit code used when a command exceeds its timeout, matching the
 #: convention `timeout(1)` uses so logs read consistently.
@@ -231,6 +227,47 @@ def _command_timeout(handoff: Handoff) -> int:
     return int(handoff.budget.get("command_timeout_s", 3600))
 
 
+def conjure_executor() -> Path:
+    """Return conjure's delegation entry point, installed beside egregore.
+
+    Raises:
+        FileNotFoundError: If conjure is not installed.
+
+    """
+    conjure = sibling_plugin_dir(__file__, "conjure")
+    executor = conjure / "scripts" / "delegation_executor.py" if conjure else None
+    if executor is None or not executor.is_file():
+        msg = (
+            "the night run dispatches through conjure, which is not installed: "
+            "install conjure@night-market-flow"
+        )
+        raise FileNotFoundError(msg)
+    return executor
+
+
+def delegation_off_reason() -> str:
+    """Say why the operator turned delegation off, or return "".
+
+    These are conjure's two switches. Its executor reads them for ``auto``
+    only, and a named service runs regardless.
+    """
+    spelled = os.environ.get("CONJURE_DELEGATION", "").strip().lower()
+    if spelled in ("0", "off", "false", "no"):
+        return f"CONJURE_DELEGATION={spelled}"
+    if spelled in ("1", "on", "true", "yes"):
+        return ""
+    path = Path.home() / ".claude" / "hooks" / "delegation" / "config.json"
+    try:
+        config = json.loads(path.read_text())
+    except FileNotFoundError:
+        return ""
+    except (OSError, ValueError) as exc:
+        return f"{path} could not be read: {exc}"
+    if not isinstance(config, dict) or config.get("enabled") is False:
+        return f"{path} does not enable it"
+    return ""
+
+
 def _dispatch_implementer(
     runner: Runner,
     handoff: Handoff,
@@ -238,8 +275,12 @@ def _dispatch_implementer(
     workdir: Path,
     steer: str,
 ) -> Completed:
-    """Hand the task to a non-Anthropic provider and log whatever it says."""
-    provider = handoff.implementer.get("provider", "auto")
+    """Hand the task to the handoff's provider and log whatever it says.
+
+    ``--write`` lets the provider edit files under *workdir*, the item's
+    own worktree. The gate requires the provider to be named.
+    """
+    provider = str(handoff.implementer["provider"])
     timeout = int(handoff.budget.get("implementer_timeout_s", 900))
     files = [str(f) for f in task.get("files") or []]
     prompt = (
@@ -252,9 +293,10 @@ def _dispatch_implementer(
     )
     argv = [
         "python3",
-        CONJURE_EXECUTOR,
+        str(conjure_executor()),
         provider,
         prompt,
+        "--write",
         "--timeout",
         str(timeout),
     ]
@@ -392,7 +434,6 @@ def run_task(
     max_attempts = int(handoff.budget.get("max_attempts_per_task", 3))
     allow_paths: Sequence[str] = handoff.scope.get("allow_paths") or []
     evidence = task.get("evidence") or {}
-    allow_fallback = bool(handoff.implementer.get("allow_on_plan_fallback", False))
 
     result = TaskResult(
         task_id=str(task.get("id")),
@@ -416,14 +457,6 @@ def run_task(
 
         dispatched = _dispatch_implementer(runner, handoff, task, workdir, steer)
         wt.uncommit_since(runner, workdir, base)
-        if PROVIDERS_EXHAUSTED in dispatched.output and not allow_fallback:
-            result.verdict = "BLOCKED"
-            result.reason = (
-                f"{PROVIDERS_EXHAUSTED}: no delegation provider answered, and this "
-                "item does not set implementer.allow_on_plan_fallback"
-            )
-            return result
-
         touched = wt.touched_files(runner, workdir)
         if dispatched.returncode != 0 and not touched:
             result.verdict = "BLOCKED"
@@ -822,8 +855,25 @@ def _suite_on_committed_tree(
     Edits to allowed files that no task lists are never committed, so a
     suite run over them judged a tree the branch does not hold. They are
     recorded and reverted first, the same as at a park.
+
+    An untracked file in the allowed paths is in that position too. It is
+    the implementer's or the operator's, so it is left alone and the item
+    stops with the file named.
     """
     result.discarded = _discard_uncommitted(runner, worktree)
+    allow_paths = handoff.scope.get("allow_paths") or []
+    strays = [
+        path
+        for path in wt.untracked(runner, worktree)
+        if any(scope.within(str(allowed), path) for allowed in allow_paths)
+    ]
+    if strays:
+        reason = (
+            f"{', '.join(strays)}: untracked in the worktree and in no commit. "
+            "List each file in a task's files, or delete it."
+        )
+        record = {"command": None, "skipped": True, "reason": reason}
+        return record, ("uncommitted_files", reason)
     return _final_full_suite(runner, worktree, handoff)
 
 
@@ -852,8 +902,11 @@ def _item_worktree(root: Path, item: str, declared: object) -> Path:
         )
 
     resolved = (root / candidate).resolve()
-    if resolved != root.resolve() and root.resolve() not in resolved.parents:
-        raise ValueError(f"handoff worktree {declared!r} resolves outside {root}")
+    if root.resolve() not in resolved.parents:
+        raise ValueError(
+            f"handoff worktree {declared!r} resolves outside {root} or to "
+            "the whole repository; the implementer is given write access to it"
+        )
     return resolved
 
 
@@ -956,9 +1009,19 @@ def _open_item(
     Returns the worktree and the ids of tasks already committed there, or
     None after recording on *result* why the item could not start.
     """
+    switched_off = delegation_off_reason()
+    if switched_off:
+        result.status = "setup_failed"
+        result.reason = (
+            f"delegation is off ({switched_off}): the night run's implementer "
+            "is an external service"
+        )
+        return None
+
     try:
+        conjure_executor()
         worktree = _item_worktree(root, handoff.item, handoff.worktree)
-    except ValueError as exc:
+    except (FileNotFoundError, ValueError) as exc:
         result.status = "setup_failed"
         result.reason = str(exc)
         return None
@@ -1016,6 +1079,20 @@ def _close_item(
     )
     if stopped is not None:
         result.status, result.reason = stopped
+
+
+def _set_aside_proof(path: Path) -> list[str]:
+    """Rename an existing proof so a resume does not erase its rows.
+
+    Returns the names of every earlier proof, oldest first.
+    """
+    count = 0
+    while path.with_name(f"proof-{count + 1}.md").exists():
+        count += 1
+    if path.exists():
+        count += 1
+        path.rename(path.with_name(f"proof-{count}.md"))
+    return [f"proof-{number}.md" for number in range(1, count + 1)]
 
 
 def write_proof(item_dir: Path, result: ItemResult) -> Path:
@@ -1084,6 +1161,9 @@ def write_proof(item_dir: Path, result: ItemResult) -> Path:
 
     item_dir.mkdir(parents=True, exist_ok=True)
     path = item_dir / "proof.md"
+    earlier = _set_aside_proof(path)
+    if earlier:
+        lines += [f"Earlier runs of this item: {', '.join(earlier)}", ""]
     # A path that is not UTF-8 holds surrogates, which strict encoding
     # refuses, and the proof is the record of the run.
     path.write_text("\n".join(lines), encoding="utf-8", errors="backslashreplace")

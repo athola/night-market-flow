@@ -422,7 +422,7 @@ class ScriptedImplementer:
         self.calls.append(argv)
         if any(argv[: len(prefix)] == prefix for prefix in self.fail):
             return night_run.Completed(returncode=1, output=f"{argv[0]} failed")
-        if argv[:2] == ("python3", night_run.CONJURE_EXECUTOR):
+        if argv[0] == "python3" and argv[1].endswith("delegation_executor.py"):
             tid = argv[3].split(":", 1)[0].removeprefix("Task ")
             self.dispatched.append(tid)
             assert cwd is not None
@@ -607,3 +607,25 @@ class TestATaskThatWeakensItsOwnTests:
         result, _, _ = self._run(tmp_path, removes_tests="f() returns no count now")
 
         assert result.verdict == "PASS"
+
+
+def test_a_helper_no_task_lists_keeps_the_item_from_ready(tmp_path: Path) -> None:
+    """The implementer writes a file beside the listed one and imports it."""
+    root = tmp_path / "repo"
+    _git_repo(root)
+    runner = ScriptedImplementer(
+        {"T1": {"a/T1.py": "import helper\n", "a/helper.py": "x = 1\n"}}
+    )
+
+    result = night_run.run_item(
+        replace(HANDOFF, commands={"full_test": "pytest -q"}),
+        [mktask("T1", [])],
+        root,
+        runner,
+        babysitter=_passing_sitter,
+    )
+
+    assert result.committed == ["T1"]
+    assert result.status == "uncommitted_files"
+    assert "a/helper.py" in result.reason
+    assert (root / ".egregore/worktrees/NS-001/a/helper.py").is_file()

@@ -46,3 +46,28 @@ def test_retired_pressure_prose_stays_out(phrase: str) -> None:
 @pytest.mark.parametrize("phrase", KEPT)
 def test_the_loop_contract_survives(phrase: str) -> None:
     assert phrase in AGENT.read_text(encoding="utf-8")
+
+
+QUALITY_STEPS = (
+    "code-review",
+    "unbloat",
+    "code-refinement",
+    "update-tests",
+    "update-docs",
+)
+
+
+@pytest.mark.parametrize(
+    "relative", ["agents/orchestrator.md", "skills/summon-playbook/SKILL.md"]
+)
+def test_quality_steps_go_through_the_quality_gate(relative: str) -> None:
+    """The gate is what runs the convention and test-integrity scripts."""
+    text = (Path(__file__).resolve().parent.parent / relative).read_text()
+
+    for step in QUALITY_STEPS:
+        row = next(
+            line
+            for line in text.splitlines()
+            if line.startswith("|") and line.split("|")[2].strip() == step
+        )
+        assert f"`Skill(egregore:quality-gate)` step={step} " in row

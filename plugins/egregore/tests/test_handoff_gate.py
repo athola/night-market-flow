@@ -97,8 +97,7 @@ budget:
   implementer_timeout_s: 900
   claude_token_ceiling: 120000
 implementer:
-  provider: auto
-  allow_on_plan_fallback: false
+  provider: codex
 babysitter:
   model: sonnet
 ---
@@ -1268,31 +1267,6 @@ class TestATaskMustNameItsFiles:
         result = gate.check_item(write_item(tmp_path, **{"tasks.md": tasks}))
         assert result.state == "INCOHERENT"
         assert any("T2 names no files" in p for p in result.problems)
-
-
-class TestPlanFallbackIsARealBool:
-    """The runner reads allow_on_plan_fallback through bool(); "false" is truthy."""
-
-    @pytest.mark.parametrize("raw", ['"false"', '"true"', "0", "yes-please"])
-    def test_a_non_bool_plan_fallback_is_refused(
-        self, tmp_path: Path, raw: str
-    ) -> None:
-        handoff = GOOD_HANDOFF.replace(
-            "allow_on_plan_fallback: false", f"allow_on_plan_fallback: {raw}", 1
-        )
-        result = gate.check_item(write_item(tmp_path, **{"handoff.md": handoff}))
-        assert result.state == "UNSAFE"
-        assert any("allow_on_plan_fallback" in p for p in result.problems)
-
-    @pytest.mark.parametrize("raw", ["true", "false"])
-    def test_a_real_bool_plan_fallback_is_admitted(
-        self, tmp_path: Path, raw: str
-    ) -> None:
-        handoff = GOOD_HANDOFF.replace(
-            "allow_on_plan_fallback: false", f"allow_on_plan_fallback: {raw}", 1
-        )
-        result = gate.check_item(write_item(tmp_path, **{"handoff.md": handoff}))
-        assert result.state == "READY", result.problems
 
 
 class TestADeclaredTestRemovalStatesItsReason:

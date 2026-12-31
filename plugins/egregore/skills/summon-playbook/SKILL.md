@@ -13,8 +13,7 @@ dependencies:
   - attune:project-specification
   - attune:project-planning
   - attune:project-execution
-  - pensive:code-refinement
-  - conserve:bloat-detector
+  - egregore:quality-gate
   - sanctum:pr-prep
   - sanctum:pr-review-playbook
   - sanctum:commit-messages
@@ -118,6 +117,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/night_run.py" \
   --item-dir .egregore/handoff/<item> --root .
 ```
 
+The night run needs conjure installed, and `handoff.md` must
+name the one service that writes the code
+(`implementer.provider: codex`, `antigravity` or `glm`). That
+service is given write access inside the item's own worktree.
+
 Nothing inside a session starts it. Run it by hand or from a
 scheduler you configure. The watchdog from
 `/egregore:install-watchdog` does not start it: that watchdog
@@ -144,12 +148,12 @@ the correct run mode:
   in the manifest. The egregore will scan for new work after
   completing all items and run until dismissed.
 - **With `--bounded` flag**: set `"mode": "bounded"` in the
-  manifest. The egregore stops after all items are completed
-  or failed.
+  manifest. The egregore also scans for new work, and stops
+  when the time window expires.
 
-If the manifest already exists and has `"mode": "bounded"`
-but the user did NOT pass `--bounded`, update the manifest
-to `"indefinite": true` before launching.
+For a manifest that already exists, `/egregore:summon` sets the
+mode with `manifest.py resume --bounded` or `--indefinite`. Do
+not edit the mode keys by hand.
 
 After launching, do NOT produce any summary, status table,
 or "what's happening" output. The orchestrator IS the
@@ -283,11 +287,11 @@ or a budget limit is reached.
 | build | specify | `Skill(attune:project-specification)` |
 | build | blueprint | `Skill(attune:project-planning)` |
 | build | execute | `Skill(attune:project-execution)` |
-| quality | code-review | `Skill(pensive:code-refinement)` |
-| quality | unbloat | `Skill(conserve:bloat-detector)` |
-| quality | code-refinement | `Skill(pensive:code-refinement)` |
-| quality | update-tests | `Skill(sanctum:test-updates)` |
-| quality | update-docs | `Skill(sanctum:doc-updates)` |
+| quality | code-review | `Skill(egregore:quality-gate)` step=code-review |
+| quality | unbloat | `Skill(egregore:quality-gate)` step=unbloat |
+| quality | code-refinement | `Skill(egregore:quality-gate)` step=code-refinement |
+| quality | update-tests | `Skill(egregore:quality-gate)` step=update-tests |
+| quality | update-docs | `Skill(egregore:quality-gate)` step=update-docs |
 | ship | prepare-pr | `Skill(sanctum:pr-prep)` |
 | ship | pr-review | `Skill(sanctum:pr-review-playbook)` |
 | ship | fix-pr | Apply review fixes |
@@ -339,8 +343,8 @@ To avoid losing state when the window fills:
 3. **On relaunch**, load `continuation.json` and resume from
    the saved position. The manifest on disk is the source of
    truth for pipeline progress.
-4. **Increment** `manifest.continuation_count` each time a
-   context-overflow handoff occurs.
+4. **Count the handoff** with `manifest.py continue`, which
+   increments `continuation_count`.
 
 This protocol ensures zero lost progress across context
 boundaries.

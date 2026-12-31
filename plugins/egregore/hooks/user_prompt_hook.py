@@ -18,19 +18,20 @@ import json
 import sys
 
 from _manifest_utils import (
-    ACTIVE_STATUSES,
-    consume_stdin,
     find_manifest,
-    get_items,
     in_judge_mode,
     load_manifest_data,
+    read_stdin_payload,
+    remaining_items,
 )
 
 
 def main() -> None:
     """UserPromptSubmit hook entry point."""
-    consume_stdin()
-    if in_judge_mode():
+    prompt = str(read_stdin_payload().get("prompt") or "")
+    # This hook runs before the dismiss command does, and telling that turn
+    # to keep going would contradict the user's stop.
+    if in_judge_mode() or prompt.lstrip().startswith("/egregore:dismiss"):
         sys.exit(0)
 
     manifest_path = find_manifest()
@@ -41,8 +42,7 @@ def main() -> None:
     if data is None:
         sys.exit(0)
 
-    items = get_items(data)
-    remaining = [i for i in items if i.get("status") in ACTIVE_STATUSES]
+    remaining = remaining_items(data)
 
     if not remaining:
         sys.exit(0)
@@ -56,7 +56,8 @@ def main() -> None:
     context = (
         f"EGREGORE SESSION ACTIVE: {len(remaining)} work item(s) remaining. "
         f"Next: {item_id} at {stage}/{step}. "
-        f"After handling this user request, you MUST resume the "
+        f"Unless this request dismisses the egregore, after handling "
+        f"it you MUST resume the "
         f"egregore orchestration loop. Read .egregore/manifest.json "
         f"and continue processing work items. Do NOT end your turn "
         f"until all manifest items are completed or failed."

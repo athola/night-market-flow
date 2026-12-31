@@ -20,12 +20,11 @@ import json
 import sys
 
 from _manifest_utils import (
-    ACTIVE_STATUSES,
     consume_stdin,
     find_manifest,
-    get_items,
     in_judge_mode,
     load_manifest_data,
+    remaining_items,
 )
 from session_identity import record_session_pid
 
@@ -44,8 +43,7 @@ def main() -> None:
     if data is None:
         sys.exit(0)
 
-    items = get_items(data)
-    active = [i for i in items if i.get("status") in ACTIVE_STATUSES]
+    active = remaining_items(data)
 
     if not active:
         sys.exit(0)

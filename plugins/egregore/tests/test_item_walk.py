@@ -105,7 +105,7 @@ HANDOFF = Handoff(
         "implementer_timeout_s": 900,
         "claude_token_ceiling": 120000,
     },
-    implementer={"provider": "auto", "allow_on_plan_fallback": False},
+    implementer={"provider": "codex"},
     babysitter={"model": "sonnet"},
 )
 

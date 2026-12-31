@@ -11,8 +11,19 @@ import type { LoopView } from '../types'
 // walks up the parents; the band covers the common case, cwd at the root.
 const MANIFEST = '.egregore/manifest.json'
 const REFRESH_MS = 30_000
-// Same set as ACTIVE_STATUSES in _manifest_utils.py: work still to do.
+// Same rule as scripts/loop_state.py: the statuses still to do, and what
+// stops the loop whatever is left.
 const UNFINISHED = new Set(['active', 'paused', 'pending'])
+const UNIT_MS: Record<string, number> = { m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 }
+
+function isStopped(manifest: Record<string, unknown>, now: number): boolean {
+  if (manifest.dismissed_at) return true
+  if (manifest.mode !== 'bounded' && manifest.indefinite !== false) return false
+  const window = /^([1-9]\d*)([mhdw])$/.exec(String(manifest.time_window || '5h').trim())
+  const started = Date.parse(String(manifest.started_at || manifest.created_at))
+  if (window === null || Number.isNaN(started)) return true
+  return now >= started + Number(window[1]) * UNIT_MS[window[2]!]!
+}
 
 const loop = atom({ plugin: 'egregore', key: 'loop' } as const, null)
 
@@ -21,6 +32,7 @@ type Reading = { kind: 'missing' } | { kind: 'malformed' } | { kind: 'read'; vie
 type Item = Record<string, unknown>
 
 function viewOf(manifest: Record<string, unknown>): LoopView | null {
+  if (isStopped(manifest, Date.now())) return null
   const listed = manifest.work_items || manifest.items
   // Non-object entries are dropped, as get_items in _manifest_utils.py does.
   const items: Item[] = Array.isArray(listed)
@@ -115,7 +127,7 @@ export const register: Register = on => {
     const reading = await readManifest($)
     if (reading.kind === 'missing') return { text: `No egregore loop: ${MANIFEST} not found in this directory.` }
     if (reading.kind === 'malformed') return { text: `No egregore loop: ${MANIFEST} is not valid JSON.` }
-    if (reading.view === null) return { text: 'No egregore loop: every work item is finished.' }
+    if (reading.view === null) return { text: 'No egregore loop: finished, dismissed, or past its time window.' }
     return { text: describe(reading.view) }
   })
 

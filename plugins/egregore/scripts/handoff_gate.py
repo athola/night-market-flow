@@ -320,16 +320,9 @@ def _check_unsafe(docs: dict[str, Any]) -> list[str]:
             "scope.spec_ref to justify it"
         )
 
-    budget = handoff.get("budget") or {}
-    for key in _BUDGET_NUMBERS:
-        number = budget.get(key)
-        if number is not None and not (_is_plain_int(number) and number > 0):
-            problems.append(
-                f"budget.{key} is {number!r}, which is not a positive number. "
-                "A budget that cannot be read is not an absent budget."
-            )
+    problems.extend(_check_budget(handoff))
 
-    problems.extend(_check_plan_fallback(handoff))
+    problems.extend(_check_provider(handoff))
 
     for task in docs["tasks.md"].get("tasks") or []:
         expect = (task.get("evidence") or {}).get("expect", "pass")
@@ -415,17 +408,37 @@ def _check_command(name: str, command: str) -> list[str]:
     return problems
 
 
-def _check_plan_fallback(handoff: dict[str, Any]) -> list[str]:
-    """Refuse an ``allow_on_plan_fallback`` that is not a YAML boolean.
+def _check_budget(handoff: dict[str, Any]) -> list[str]:
+    """Refuse a budget key that holds no positive number."""
+    budget = handoff.get("budget") or {}
+    return [
+        f"budget.{key} is {budget[key]!r}, which is not a positive number. "
+        "A budget that cannot be read is not an absent budget."
+        for key in _BUDGET_NUMBERS
+        if key in budget and not (_is_plain_int(budget[key]) and budget[key] > 0)
+    ]
 
-    The runner reads it through bool(), and bool("false") is True.
+
+def _check_provider(handoff: dict[str, Any]) -> list[str]:
+    """Refuse an implementer that is not one named delegation service.
+
+    The night run gives the implementer write access, and ``auto`` would
+    leave the choice of who gets it to whatever is installed.
     """
-    fallback = (handoff.get("implementer") or {}).get("allow_on_plan_fallback")
-    if fallback is None or isinstance(fallback, bool):
+    implementer = handoff.get("implementer") or {}
+    if "allow_on_plan_fallback" in implementer:
+        return [
+            "implementer.allow_on_plan_fallback is no longer read: a named "
+            "provider that fails blocks the task. Remove the key."
+        ]
+    provider = implementer.get("provider")
+    named = isinstance(provider, str) and re.fullmatch(r"[a-z][a-z0-9_-]*", provider)
+    if named and provider != "auto":
         return []
     return [
-        f"implementer.allow_on_plan_fallback is {fallback!r}, which is not "
-        "a boolean. A quoted value would read as true."
+        f"implementer.provider is {provider!r}. Name the service that may write "
+        "in the item's worktree, for example `provider: codex` (antigravity and "
+        "glm can also write)."
     ]
 
 

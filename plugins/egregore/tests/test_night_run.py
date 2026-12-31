@@ -84,7 +84,7 @@ HANDOFF = Handoff(
         "max_attempts_per_task": 3,
         "implementer_timeout_s": 900,
     },
-    implementer={"provider": "auto", "allow_on_plan_fallback": False},
+    implementer={"provider": "codex"},
     babysitter={"model": "sonnet"},
 )
 
@@ -228,21 +228,7 @@ class TestImplementerDispatch:
         )
         dispatch = [c for c in runner.calls if "delegation_executor" in c]
         assert dispatch, "implementation must go through conjure's delegation executor"
-        assert "auto" in dispatch[0]
-
-    def test_no_claude_fallback_unless_the_item_allows_it(self, tmp_path: Path) -> None:
-        runner = FakeRunner(
-            {
-                "delegation_executor": (1, "providers_exhausted"),
-                "pytest -q": (1, "1 failed"),
-            }
-        )
-        result = night_run.run_task(
-            task(), HANDOFF, tmp_path, runner, babysitter=lambda **_: ("FAIL", "", "")
-        )
-        assert result.verdict == "BLOCKED"
-        assert "providers_exhausted" in result.reason
-        assert not any("claude --print" in c for c in runner.calls)
+        assert "codex" in dispatch[0]
 
 
 class TestProofLedger:
@@ -266,7 +252,7 @@ class TestProofLedger:
         assert result.ledger[0]["output"] == "1 passed"
 
 
-@pytest.mark.parametrize("provider", ["auto", "minimax", "qwen"])
+@pytest.mark.parametrize("provider", ["antigravity", "codex", "glm"])
 def test_provider_is_passed_through(tmp_path: Path, provider: str) -> None:
     handoff = replace(HANDOFF, implementer={"provider": provider})
     runner = FakeRunner({"pytest -q": (0, "1 passed")})

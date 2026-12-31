@@ -84,9 +84,8 @@ the run mode.**
   current items complete before the window ends, scan for
   new work and keep going, just like indefinite mode.
   The ONLY difference is that bounded mode has a hard
-  time limit. Check the manifest's `time_window` and
-  `started_at` fields. If `now >= started_at + window`,
-  save state and exit.
+  time limit. `manifest.py next` checks it and returns
+  `null` once the window has expired.
 - **Indefinite mode** (default): you are not done on
   your own. When all current items are completed or
   failed, you scan for new work and keep going. Only a
@@ -94,6 +93,12 @@ the run mode.**
 
 In BOTH modes, completing all current items means "scan
 for new work," not "stop."
+
+**When the run is over.** `manifest.py next` also returns
+`null` after `/egregore:dismiss` (the manifest then has
+`dismissed_at`) and after a bounded window expires. In both
+cases, save state and exit. Do not scan for new work, and do
+not run `manifest.py resume`: only `/egregore:summon` does.
 
 ## Your First Action
 

@@ -368,3 +368,12 @@ class TestAnotherJudge:
         monkeypatch.setenv("EGREGORE_JUDGE_CMD", 'llm "unclosed')
         with pytest.raises(ValueError, match="EGREGORE_JUDGE_CMD"):
             ClaudeBabysitter(runner=FakeCli(0, envelope("PASS")))
+
+
+def test_a_verdict_in_structured_output_is_read() -> None:
+    """With ``--json-schema`` the CLI puts the object in its own field."""
+    envelope = {"result": "", "structured_output": {"verdict": "PASS"}}
+
+    verdict, _, _ = ClaudeBabysitter._read(night_run.Completed(0, json.dumps(envelope)))
+
+    assert verdict == "PASS"

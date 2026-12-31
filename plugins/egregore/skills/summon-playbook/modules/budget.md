@@ -68,8 +68,13 @@ When a rate limit is detected:
    `.egregore/budget.json`, and never shortens a cooldown
    already on record.
 
+   `${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded
+   by Read, and the Bash tool does not set it. Set it to the
+   egregore plugin directory (the one that holds `skills/`)
+   before you run a command from this file.
+
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" record-rate-limit \
+   python3 "${CLAUDE_PLUGIN_ROOT:?set it to the egregore plugin directory}/scripts/budget.py" record-rate-limit \
      --minutes <minutes>
    ```
 
@@ -94,7 +99,7 @@ which is headless and exits when the limit stops it. Ask
 
 ```
 CronCreate(
-  cron: "<min> <hour> * * *",
+  cron: "<min> <hour> <day> <month> *",   # window.cron_for(reset_at)
   prompt: "Cooldown expired. Read .egregore/manifest.json
     and resume the pipeline. Invoke
     Skill(egregore:summon-playbook) to continue.",
@@ -137,7 +142,7 @@ waits until the cooldown expires.
 Before starting any work, the orchestrator must check:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/budget.py" status
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the egregore plugin directory}/scripts/budget.py" status
 ```
 
 If `cooldown_active` is true, do not start. Exit with code 0

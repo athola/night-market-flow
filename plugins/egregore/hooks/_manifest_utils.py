@@ -17,6 +17,12 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from loop_state import (  # noqa: E402,F401 - scripts/ joins sys.path above; re-exported
+    ACTIVE_STATUSES,
+    get_items,
+    remaining_items,
+)
+
 
 def consume_stdin() -> None:
     """Consume and discard stdin JSON payload."""
@@ -59,24 +65,10 @@ def find_manifest() -> Path:
     return cwd / ".egregore" / "manifest.json"
 
 
-def get_items(data: dict) -> list:
-    """Get work items from manifest, supporting both key names."""
-    items = data.get("work_items") or data.get("items") or []
-    if not isinstance(items, list):
-        return []
-    return [item for item in items if isinstance(item, dict)]
-
-
-# Statuses that indicate remaining work
-ACTIVE_STATUSES = ("active", "paused", "pending")
-
-
 def has_active_work(manifest_path: Path) -> bool:
-    """Check if manifest has unfinished work items."""
+    """Check if the loop still has work to drive."""
     data = load_manifest_data(manifest_path)
-    if data is None:
-        return False
-    return any(item.get("status") in ACTIVE_STATUSES for item in get_items(data))
+    return data is not None and bool(remaining_items(data))
 
 
 def in_judge_mode() -> bool:

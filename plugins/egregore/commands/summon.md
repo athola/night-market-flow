@@ -17,6 +17,13 @@ creation. By default the egregore runs indefinitely,
 scanning for new work after completing its current
 manifest. Use `/egregore:dismiss` to stop it.
 
+If `.egregore/manifest.json` already exists, first run
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/manifest.py" resume`
+with `--bounded` when the user passed it and `--indefinite`
+otherwise (add `--window <duration>` when the user passed one).
+This is the only thing that lifts a dismissal or an expired
+window.
+
 Invoke `Skill(egregore:summon-playbook)`, which carries the orchestration loop,
 the manifest mode, the pipeline mapping, the context-overflow and token-budget
 protocols, the progress monitoring and the failure handling.
@@ -90,7 +97,7 @@ The egregore does not stop on its own. To shut it down:
 /egregore:dismiss
 ```
 
-This pauses all active work items, saves state, and
+This pauses all unfinished work items, saves state, and
 removes the pidfile. You can resume later with another
 `/egregore:summon`.
 

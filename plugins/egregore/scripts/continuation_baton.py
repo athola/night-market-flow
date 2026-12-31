@@ -27,9 +27,9 @@ its sequence unmoved.
 The property that makes this more than a timeout: **stranded means
 stalled, at any age.** A run that keeps advancing is healthy at any age,
 and a baton written seconds ago is stranded the instant its own
-deadline passes with no successor. An external watcher therefore polls
-on a clock but *acts* on a written fact, so relaunch latency is the
-grace period the session chose rather than the poll interval.
+deadline passes with no successor. No watcher reads the baton yet:
+``watchdog.sh`` relaunches from the manifest and the pidfile alone, and
+the baton is a record for whoever diagnoses a stopped run (ADR-0023).
 
 Three failure modes become distinguishable, where the pidfile alone
 distinguishes one:
@@ -43,7 +43,7 @@ Baton stranded, pid alive    Reinjection stopped. The ADR-0022 case.
 Baton stranded, pid gone     The session died mid-unit.
 ===========================  =====================================
 
-The third row is the one that had no observation at all before.
+The third row is the one the pidfile cannot show.
 """
 
 from __future__ import annotations
@@ -158,8 +158,7 @@ def clear_baton(path: Path | None = None) -> None:
     """Record that the run finished, rather than dropped the baton.
 
     Without this the last baton of every completed run sits past its
-    deadline forever and reads as stranded, which would have the
-    watcher relaunch finished work.
+    deadline forever and reads as stranded.
     """
     target = Path(path) if path is not None else DEFAULT_BATON_PATH
     target.unlink(missing_ok=True)

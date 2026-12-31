@@ -1,13 +1,8 @@
-"""The watchdog and the hooks agree on what counts as remaining work.
-
-The hooks counted `pending` and read an `items` list; the watchdog's jq
-counted only `active` and `paused` under `work_items` (EGR-8).
-"""
+"""The watchdog and the hooks agree on what counts as remaining work."""
 
 from __future__ import annotations
 
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -26,23 +21,29 @@ MANIFESTS = [
     {"work_items": [{"id": "a", "status": "completed"}]},
     {"items": [{"id": "a", "status": "active"}]},
     {"work_items": []},
+    {"work_items": [{"id": "a", "status": "active"}], "dismissed_at": "2026-01-01"},
 ]
-
-
-def _watchdog_filter() -> str:
-    match = re.search(r"remaining=\$\(jq '([^']+)'", WATCHDOG.read_text())
-    assert match, "watchdog.sh no longer counts remaining items with jq"
-    return match.group(1)
 
 
 @pytest.mark.parametrize("manifest", MANIFESTS, ids=json.dumps)
 def test_watchdog_and_hooks_agree_on_active_work(tmp_path: Path, manifest) -> None:
-    path = tmp_path / "manifest.json"
-    path.write_text(json.dumps(manifest))
-    count = subprocess.run(
-        ["jq", _watchdog_filter(), str(path)],
-        capture_output=True,
-        text=True,
+    egregore = tmp_path / ".egregore"
+    egregore.mkdir()
+    path = egregore / "manifest.json"
+    path.write_text(json.dumps({"project_dir": str(tmp_path), **manifest}))
+    claude = tmp_path / "claude"
+    claude.write_text("#!/bin/sh\n")
+    claude.chmod(0o755)
+
+    subprocess.run(
+        ["bash", str(WATCHDOG)],
+        cwd=tmp_path,
+        env={
+            "HOME": str(tmp_path),
+            "PATH": f"{tmp_path}:{Path(str(shutil.which('jq'))).parent}:/usr/bin:/bin",
+        },
         check=True,
-    ).stdout.strip()
-    assert (int(count) > 0) is has_active_work(path)
+    )
+
+    relaunched = "Relaunching" in (egregore / "watchdog.log").read_text()
+    assert relaunched is has_active_work(path)

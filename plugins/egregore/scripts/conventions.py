@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -240,14 +241,30 @@ def _check_grep(
     return findings
 
 
+def _exists_at(base: str, path: Path, base_dir: Path | None) -> bool:
+    """Report whether *path* is already a file in the *base* revision."""
+    root = base_dir or Path.cwd()
+    relative = path.relative_to(root) if path.is_absolute() else path
+    found = subprocess.run(
+        ["git", "cat-file", "-e", f"{base}:./{relative.as_posix()}"],
+        cwd=root,
+        capture_output=True,
+        check=False,
+    )
+    return found.returncode == 0
+
+
 def check_doc_consolidation(
     files: Sequence[Path],
     base_dir: Path | None = None,
+    base: str | None = None,
 ) -> list[Finding]:
     """C5 custom checker: flag new standalone markdown files.
 
     Markdown files inside skills/, modules/, or named README.md
-    are allowed. All other new .md files are flagged.
+    are allowed. All other new .md files are flagged. *base* is the
+    revision the branch is compared with: a file that exists there is
+    not new. Without it every file given is taken to be new.
     """
     allowed_dirs = {"skills", "modules", "templates", "commands"}
     allowed_names = {"README.md", "CHANGELOG.md", "LICENSE.md"}
@@ -271,6 +288,9 @@ def check_doc_consolidation(
 
         in_allowed = any(part in allowed_dirs for part in parts)
         if in_allowed:
+            continue
+
+        if base and _exists_at(base, file_path, base_dir):
             continue
 
         findings.append(
@@ -301,6 +321,7 @@ def _check_custom(
     files: Sequence[Path],
     convention: Convention,
     base_dir: Path | None = None,
+    base: str | None = None,
 ) -> list[Finding]:
     """Run a custom checker function."""
     if not convention.checker:
@@ -319,13 +340,14 @@ def _check_custom(
             )
         ]
 
-    return checker(files, base_dir=base_dir)
+    return checker(files, base_dir=base_dir, base=base)
 
 
 def check_conventions(
     files: Sequence[Path],
     conventions: Sequence[Convention],
     base_dir: Path | None = None,
+    base: str | None = None,
 ) -> list[Finding]:
     """Run all convention checks against the given files.
 
@@ -340,7 +362,7 @@ def check_conventions(
         if conv.check_type == "grep":
             all_findings.extend(_check_grep(files, conv))
         elif conv.check_type == "custom":
-            all_findings.extend(_check_custom(files, conv, base_dir))
+            all_findings.extend(_check_custom(files, conv, base_dir, base))
         elif conv.check_type == "paths":
             all_findings.extend(_check_paths(files, conv))
         elif conv.check_type == "skill":
@@ -453,6 +475,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--step", required=True, choices=sorted(STEP_CONVENTIONS))
     parser.add_argument("--codex", type=Path, default=DEFAULT_CODEX)
     parser.add_argument(
+        "--base", help="revision compared with; files that exist there are not new"
+    )
+    parser.add_argument(
         "files",
         nargs="*",
         help="changed files, relative to the project root; - reads stdin",
@@ -473,7 +498,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    findings = check_conventions(files, conventions)
+    findings = check_conventions(files, conventions, base=args.base)
     verdict = calculate_verdict(findings)
     print(
         json.dumps(

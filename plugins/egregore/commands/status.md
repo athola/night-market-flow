@@ -18,7 +18,9 @@ item progress, pipeline position, and budget.
 - **Budget status.** Tokens used, tokens remaining, and
   whether a cooldown is active.
 - **Session counts.** How many sessions have run and how
-  many continuations (watchdog relaunches) have occurred.
+  many context-overflow handoffs have occurred.
+- **Stop state.** Whether the run is dismissed (`dismissed_at`)
+  or a bounded run is past its window.
 - **Decision log tail.** The last 10 entries from the
   decision log showing recent autonomous choices.
 

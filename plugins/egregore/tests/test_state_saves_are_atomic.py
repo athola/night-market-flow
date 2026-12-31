@@ -1,7 +1,6 @@
 """A save replaces the file in one rename, so a killed run cannot truncate it.
 
-``load_patterns`` reads a broken file as no patterns, so a truncated write
-would lose everything learned and say nothing.
+A truncated config or patterns file would lose what it held.
 """
 
 from __future__ import annotations

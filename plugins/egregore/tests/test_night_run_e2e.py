@@ -79,7 +79,6 @@ def project(tmp_path: Path) -> Path:
     """Build a throwaway repository with two failing tests."""
     repo = tmp_path / "project"
     (repo / "tests").mkdir(parents=True)
-    (repo / "plugins/conjure/scripts").mkdir(parents=True)
 
     (repo / "calc.py").write_text('"""A calculator."""\n')
     (repo / "tests/test_add.py").write_text(
@@ -88,9 +87,6 @@ def project(tmp_path: Path) -> Path:
     (repo / "tests/test_mul.py").write_text(
         "from calc import mul\n\n\ndef test_mul():\n    assert mul(2, 3) == 6\n"
     )
-    executor = repo / "plugins/conjure/scripts/delegation_executor.py"
-    executor.write_text(IMPLEMENTER)
-    executor.chmod(0o755)
 
     # A real Python repository ignores its own build artifacts. Without
     # this the worktree accumulates `__pycache__/` and `.pytest_cache/`
@@ -141,8 +137,11 @@ def _babysitter():
 
 
 @pytest.fixture
-def walked(project: Path):
+def walked(project: Path, monkeypatch: pytest.MonkeyPatch):
     """Walk the item once and hand back the result and the worktree."""
+    executor = project.parent / "delegation_executor.py"
+    executor.write_text(IMPLEMENTER)
+    monkeypatch.setattr(night_run, "conjure_executor", lambda: executor)
     handoff = handoff_gate.Handoff(
         item="E2E-1",
         title="Fix the calculator",
@@ -150,7 +149,7 @@ def walked(project: Path):
         base_branch="main",
         worktree=".egregore/worktrees/E2E-1",
         scope={"allow_paths": ["calc.py"], "max_diff_lines": 50},
-        implementer={"provider": "auto", "allow_on_plan_fallback": False},
+        implementer={"provider": "codex"},
         commands={"full_test": f"{sys.executable} -m pytest tests -q"},
         budget={
             "max_attempts_per_task": 1,

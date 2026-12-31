@@ -3,9 +3,7 @@ name: install-watchdog
 description: >-
   Install the egregore watchdog daemon for automatic
   session relaunching
-usage: >-
-  /egregore:install-watchdog [--window <duration>]
-  [--interval SECONDS]
+usage: /egregore:install-watchdog [interval] [workdir]
 ---
 
 # install-watchdog
@@ -25,12 +23,17 @@ and systemd installation steps and the troubleshooting.
   or the first word of `agent.relaunch_command` in
   `.egregore/config.json`.
 
-## Options
+## Arguments
 
-| Option       | Default | Description                   |
-|--------------|---------|-------------------------------|
-| `--window`   | `5h`    | Time window for the session   |
-| `--interval` | `300`   | Check interval in seconds     |
+Both are positional, and are passed to the installer as written.
+
+| Argument   | Default           | Description                       |
+|------------|-------------------|-----------------------------------|
+| `interval` | 5 minutes         | Seconds on macOS, minutes on Linux |
+| `workdir`  | current directory | Project the watchdog runs in      |
+
+The session's time window belongs to the manifest
+(`/egregore:summon --window`), and the watchdog reads it there.
 
 ## See Also
 

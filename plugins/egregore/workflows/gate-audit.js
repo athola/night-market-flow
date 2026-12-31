@@ -1,10 +1,10 @@
 // Ask of every gate in the autonomous pipeline: can this one fail?
 //
 // A gate that always answers yes is worse than no gate, because the
-// pipeline reports a check that did not happen. This branch found four
-// of them in one sweep, and each was found by reading a gate closely
-// enough to construct the input it should reject. That reading is the
-// same work per gate and it does not share state, so it fans out.
+// pipeline reports a check that did not happen. Such a gate is found
+// by reading it closely enough to construct the input it should
+// reject. That reading is the same work per gate and it does not share
+// state, so it fans out.
 //
 // The verification stage is the point. A gate audit that reports "looks
 // correct" has done nothing; each finding has to name the input that

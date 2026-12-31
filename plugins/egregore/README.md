@@ -101,6 +101,13 @@ pid in `.egregore/pid`. An interactive `/egregore:summon`
 session therefore counts as running, and the watchdog
 starts no second session beside it.
 
+**Stopping:** `/egregore:dismiss` records the dismissal in the
+manifest, and a `--bounded` run stops when its window expires.
+In both cases the hooks let the session end, `manifest.py next`
+returns `null` and the watchdog does not relaunch, all from the
+one rule in `scripts/loop_state.py`. `/egregore:summon` starts
+the run again.
+
 ## Notifications
 
 All events are non-blocking notifications (never pause
@@ -287,7 +294,7 @@ quality before work items reach SHIP. Three components:
 ```
 Orchestrator Agent
   │
-  ├── manifest.py (next, advance, fail, decide)
+  ├── manifest.py (next, advance, fail, decide, dismiss, resume)
   │     └── WorkItem.quality_config
   │
   ├── quality-gate skill
@@ -347,7 +354,9 @@ and `jest --passWithNoTests` exit 0 when a filter matches no test,
 and pytest exits 0 when it skips them all. A night run reads the
 runner's own output, and blocks a passing task that ran no test. A
 final suite that ran no test or did not finish ends the item as
-`full_suite_inconclusive`, apart from `full_suite_red`. The check
+`full_suite_inconclusive`, apart from `full_suite_red`. A file in
+the allowed paths that no commit holds ends it as
+`uncommitted_files`. The check
 knows pytest, unittest, cargo, go, jest and node. It cannot see that
 `node --test` matched no name, because node reports the file as one
 passing test. Give each task an `evidence.match` that only a real run

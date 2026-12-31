@@ -22,8 +22,9 @@ budget:
   command_timeout_s: 3600
   claude_token_ceiling: 120000
 implementer:
-  provider: auto
-  allow_on_plan_fallback: false
+  # Required: the one service that may write in the item's worktree
+  # (codex, antigravity or glm).
+  provider: CHOOSE_ONE
 babysitter:
   model: sonnet
 ---

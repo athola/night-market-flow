@@ -13,7 +13,6 @@ from learning import (
     _categorize_decision,
     build_learning_context,
     extract_patterns,
-    load_patterns,
     main,
     save_patterns,
     weight_by_recency,
@@ -499,12 +498,12 @@ class TestLearnedPatternSerialization:
         assert pattern.category == "approach"
         assert not hasattr(pattern, "unknown_field")
 
-    def test_save_and_load_patterns(self, tmp_path: Path) -> None:
-        """Scenario: Save patterns to disk and reload them.
+    def test_save_patterns(self, tmp_path: Path) -> None:
+        """Scenario: Save patterns to disk.
 
         Given a list of patterns
-        When saved to a file and loaded back
-        Then the loaded patterns match the originals
+        When saved to a file
+        Then the file holds them in order
         """
         patterns = [
             LearnedPattern(
@@ -526,33 +525,8 @@ class TestLearnedPatternSerialization:
         save_patterns(patterns, path)
         assert path.exists()
 
-        loaded = load_patterns(path)
-        assert len(loaded) == 2
-        assert loaded[0].category == "tech_stack"
-        assert loaded[0].frequency == 2
-        assert loaded[1].description == "try Y"
-
-    def test_load_patterns_from_nonexistent_file(self, tmp_path: Path) -> None:
-        """Scenario: Loading from a missing file.
-
-        Given a path that does not exist
-        When load_patterns is called
-        Then an empty list is returned
-        """
-        result = load_patterns(tmp_path / "nope.json")
-        assert result == []
-
-    def test_load_patterns_from_corrupt_file(self, tmp_path: Path) -> None:
-        """Scenario: Loading from a corrupt JSON file.
-
-        Given a file with invalid JSON
-        When load_patterns is called
-        Then an empty list is returned
-        """
-        bad_file = tmp_path / "bad.json"
-        bad_file.write_text("not json at all {{{")
-        result = load_patterns(bad_file)
-        assert result == []
+        saved = json.loads(path.read_text())
+        assert [LearnedPattern.from_dict(entry) for entry in saved] == patterns
 
 
 class TestLearningCli:

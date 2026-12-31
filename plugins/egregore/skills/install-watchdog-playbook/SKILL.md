@@ -53,6 +53,8 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/install_launchd.sh"
 This script creates a plist at
 `~/Library/LaunchAgents/com.egregore.watchdog.plist`
 that runs the watchdog script every 300 seconds (5 minutes).
+Its arguments are `[interval] [workdir]`, with the interval in
+seconds.
 
 **Linux (systemd):**
 
@@ -61,7 +63,9 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/install_systemd.sh"
 ```
 
 This script creates a systemd timer and service unit at
-`~/.config/systemd/user/` that fires every 5 minutes.
+`~/.config/systemd/user/` that fires every 5 minutes. Its
+arguments are `[interval] [workdir]`, with the interval in
+minutes.
 
 ### 3. Verify installation
 
@@ -87,8 +91,8 @@ Expected output: `active (waiting)` status.
 Report the installation result, the schedule interval, and
 the log file location:
 
-- macOS: `~/.egregore/watchdog.log`
-- Linux: `journalctl --user -u egregore-watchdog`
+- the watchdog log: `<workdir>/.egregore/watchdog.log` on
+  both systems
 
 ## Uninstall Command
 

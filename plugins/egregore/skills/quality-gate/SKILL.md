@@ -59,7 +59,7 @@ When mode is "self-review":
    ```bash
    git diff --name-only --diff-filter=d <base>...HEAD \
      | python3 "${CLAUDE_PLUGIN_ROOT}/scripts/conventions.py" \
-         --step code-review -
+         --step code-review --base <base> -
    ```
 
    It loads `conventions/codex.yml`, keeps the conventions
@@ -177,7 +177,8 @@ human as the final judge.
 When mode is "pr-review":
 
 1. Fetch PR diff: `gh pr diff <number> --name-only`
-2. Pipe that list into `conventions.py --step code-review -`
+2. Pipe that list into
+   `conventions.py --step code-review --base origin/<base-branch> -`
 3. Read the findings from its JSON output
 4. Pipe `gh pr diff <number>` into
    `check_test_integrity.py --diff -`. Each entry in `weakened`

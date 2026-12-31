@@ -2,7 +2,8 @@
 # Autonomous agent orchestrator
 
 .PHONY: demo-egregore-commands check clean debug-variables demo-egregore demo-loop demo-skills deps fix help plugin-check \
-	status test test-egregore test-loop test-summon demo-summon test-install-watchdog
+	status test test-egregore test-loop test-summon demo-summon test-install-watchdog \
+	test-dismiss demo-dismiss
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts tests
@@ -101,4 +102,16 @@ demo-summon: ## Queue two work items, pick one and advance it, in a temporary fo
 test-install-watchdog: ## Test /install-watchdog (runs the tests of the installer scripts)
 	$(UV_RUN) pytest tests/test_watchdog_and_installers_shell_review.py -v --no-cov
 
-demo-egregore-commands: demo-summon ## Run every live command demo
+test-dismiss: ## Test /dismiss (runs the tests of manifest.py and the loop stop)
+	$(UV_RUN) pytest tests/test_manifest.py tests/test_manifest_cli.py tests/test_loop_stop.py -v --no-cov
+
+demo-dismiss: ## Dismiss a run with one queued item, in a new temporary folder (LIVE)
+	@echo "=== Egregore dismiss Demo (LIVE) ==="
+	@set -e; tmp=$$(mktemp -d); echo "Demo folder, left for you to inspect: $$tmp"; \
+	run="$(UV_RUN) python scripts/manifest.py --manifest $$tmp/manifest.json"; \
+	$$run init --project-dir "$$tmp" >/dev/null; \
+	$$run add --source prompt --ref "Fix the login bug" >/dev/null; \
+	$$run dismiss; \
+	echo "Next item after the dismissal:"; $$run next
+
+demo-egregore-commands: demo-summon demo-dismiss ## Run every live command demo

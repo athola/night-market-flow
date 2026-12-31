@@ -62,15 +62,11 @@ rm -f ~/.config/systemd/user/egregore-watchdog.service
 systemctl --user daemon-reload
 ```
 
-### 3. Clean up associated files
+### 3. Leave the project's records
 
-```bash
-# Remove pidfile if present
-rm -f ~/.egregore/watchdog.pid
-
-# Remove watchdog log
-rm -f ~/.egregore/watchdog.log
-```
+The log (`<workdir>/.egregore/watchdog.log`) stays with the
+project. `<workdir>/.egregore/pid` belongs to the running
+session, so leave it: `/egregore:dismiss` removes it.
 
 ### 4. Confirm removal
 
@@ -98,8 +94,6 @@ automatic relaunching is disabled.
 | `~/Library/LaunchAgents/com.egregore.watchdog.plist` | macOS | launchd agent definition |
 | `~/.config/systemd/user/egregore-watchdog.timer` | Linux | systemd timer unit |
 | `~/.config/systemd/user/egregore-watchdog.service` | Linux | systemd service unit |
-| `~/.egregore/watchdog.pid` | both | PID of last watchdog run |
-| `~/.egregore/watchdog.log` | macOS | watchdog output log |
 
 ## Exit Criteria
 
@@ -111,7 +105,5 @@ automatic relaunching is disabled.
 - [ ] Verification command returns empty output: `launchctl list |
       grep egregore` (macOS) or `systemctl --user list-timers | grep
       egregore` (Linux)
-- [ ] `~/.egregore/watchdog.pid` and `~/.egregore/watchdog.log` are
-      removed (or absent if they were never created)
 - [ ] User is notified that the watchdog has been removed and
       automatic relaunching is disabled

@@ -248,7 +248,13 @@ class ClaudeBabysitter:
             return ("BLOCKED", f"{problem}; it printed: {printed}", "")
 
         payload = _final_json(result.answer)
-        if isinstance(payload, dict) and "result" in payload:
+        # ``--json-schema`` puts the object in ``structured_output``. A CLI
+        # or configured judge without it answers in ``result``.
+        if isinstance(payload, dict) and isinstance(
+            payload.get("structured_output"), dict
+        ):
+            payload = payload["structured_output"]
+        elif isinstance(payload, dict) and "result" in payload:
             payload = payload["result"]
             if isinstance(payload, str):
                 try:

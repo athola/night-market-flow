@@ -107,7 +107,7 @@ WORDS
 # stderr, and the log is where every other refusal is recorded.
 depcheck() {
   _dc_missing=""
-  for _dc_util in jq "${AGENT_BIN}"; do
+  for _dc_util in jq python3 "${AGENT_BIN}"; do
     command -v "${_dc_util}" >/dev/null 2>&1 || _dc_missing="${_dc_missing} ${_dc_util}"
   done
   case "${_dc_missing}" in
@@ -334,10 +334,9 @@ main() {
   depcheck || exit 1
 
   # A manifest that does not parse is an error. Reading it as zero items
-  # logged a truncated write as "No active work items".
-  # Same rule as hooks/_manifest_utils.py ACTIVE_STATUSES and get_items;
-  # tests/test_active_status_parity.py holds the two to one answer.
-  if ! remaining=$(jq '[(.work_items // .items // [])[] | select(.status == "active" or .status == "paused" or .status == "pending")] | length' "${MANIFEST}" 2>/dev/null); then
+  # logged a truncated write as "No active work items". loop_state.py is
+  # the rule the hooks apply too: a dismissed or expired run has none.
+  if ! remaining="$(python3 "${PLUGIN_ROOT}/scripts/loop_state.py" "${MANIFEST}" 2>/dev/null)"; then
     wlog "ERROR: ${MANIFEST} does not parse; not relaunching"
     exit 1
   fi

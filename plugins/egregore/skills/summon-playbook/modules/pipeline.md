@@ -68,8 +68,13 @@ work item through it. Each command loads
 `.egregore/manifest.json`, applies one change, saves the file
 and prints JSON:
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+Read, and the Bash tool does not set it. Set it to the egregore
+plugin directory (the one that holds `skills/`) before you run a
+command from this file.
+
 ```bash
-M="${CLAUDE_PLUGIN_ROOT}/scripts/manifest.py"
+M="${CLAUDE_PLUGIN_ROOT:?set it to the egregore plugin directory}/scripts/manifest.py"
 python3 "$M" next                      # next active item, or null
 python3 "$M" advance wrk_001           # step passed
 python3 "$M" fail wrk_001 --reason "tests red"

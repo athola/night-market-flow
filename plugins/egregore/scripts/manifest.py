@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Any
 
 from _vendored_leyline_atomic_file import file_lock, write_atomic
+from config import load_config
+from loop_state import parse_window, stop_reason
 
 #: Entries kept in the history log. The manifest is rewritten on every save
 #: and an indefinite run appends forever, so the oldest entries are dropped.
@@ -174,6 +176,7 @@ class Manifest:
         self,
         source: str,
         source_ref: str,
+        max_attempts: int = 3,
     ) -> WorkItem:
         """Add a new work item to the manifest.
 
@@ -193,6 +196,7 @@ class Manifest:
             source=source,
             source_ref=source_ref,
             branch=branch,
+            max_attempts=max_attempts,
             pipeline_stage=STAGE_ORDER[0],
             pipeline_step=PIPELINE[STAGE_ORDER[0]][0],
         )
@@ -346,15 +350,19 @@ def load_manifest(path: Path) -> Manifest:
 DEFAULT_MANIFEST = Path(".egregore") / "manifest.json"
 
 #: Statuses ``next`` moves back to active. With active, which ``next``
-#: looks for first, these are the ``ACTIVE_STATUSES`` of
-#: ``hooks/_manifest_utils.py`` and the watchdog's jq filter, so ``next``
+#: looks for first, these are ``loop_state.ACTIVE_STATUSES``, so ``next``
 #: never reports "done" while the Stop hook still sees work.
 RESUMABLE_STATUSES = ("pending", "paused")
 
 
 def _cmd_next(args: argparse.Namespace) -> dict[str, Any] | None:
-    """Return the next item to work on, resuming a paused or pending one."""
+    """Return the next item to work on, resuming a paused or pending one.
+
+    A dismissed or expired run has no next item.
+    """
     manifest = load_manifest(args.manifest)
+    if stop_reason(manifest.to_dict()):
+        return None
     item = manifest.next_active_item()
     if item is None:
         item = next(
@@ -375,16 +383,24 @@ def _require_active(manifest: Manifest, item_id: str) -> None:
         raise ValueError(f"{item_id} is {status}, not active; run next first")
 
 
+def _configured_attempts(manifest_path: Path) -> int:
+    """Read the attempt limit from the config.json beside the manifest."""
+    config = load_config(manifest_path.parent / "config.json")
+    return config.pipeline.max_attempts_per_step
+
+
 def _cmd_init(args: argparse.Namespace) -> dict[str, Any]:
     if args.manifest.exists():
         raise FileExistsError(
             f"{args.manifest} already exists; use the add command instead"
         )
+    parse_window(args.window)
     manifest = Manifest(project_dir=str(Path(args.project_dir).resolve()))
+    attempts = _configured_attempts(args.manifest)
     for prompt in args.prompt:
-        manifest.add_work_item(source="prompt", source_ref=prompt[:200])
+        manifest.add_work_item("prompt", prompt[:200], attempts)
     for issue in args.issue:
-        manifest.add_work_item(source="github-issue", source_ref=f"#{issue}")
+        manifest.add_work_item("github-issue", f"#{issue}", attempts)
     if args.bounded:
         manifest.extra["mode"] = "bounded"
         manifest.extra["indefinite"] = False
@@ -397,13 +413,53 @@ def _cmd_init(args: argparse.Namespace) -> dict[str, Any]:
     return manifest.to_dict()
 
 
+def _dismiss(manifest: Manifest, manifest_path: Path) -> dict[str, Any]:
+    """Stop the loop until ``resume``, keeping each item's pipeline position."""
+    manifest.extra["dismissed_at"] = _now_iso()
+    for item in manifest.work_items:
+        if item.status in ("active", "pending"):
+            item.status = "paused"
+    manifest.record_history("dismiss", "dismissed by the user")
+    (manifest_path.parent / "pid").unlink(missing_ok=True)
+    return {"dismissed_at": manifest.extra["dismissed_at"]}
+
+
+def _resume(
+    manifest: Manifest, window: str | None, bounded: bool | None
+) -> dict[str, Any]:
+    """Clear a dismissal and start the time window again.
+
+    *bounded* switches the run mode. None keeps it.
+    """
+    if window:
+        parse_window(window)
+        manifest.extra["time_window"] = window
+    if bounded is not None:
+        manifest.extra.pop("mode", None)
+        manifest.extra["indefinite"] = not bounded
+        if bounded:
+            manifest.extra["mode"] = "bounded"
+    manifest.extra.pop("dismissed_at", None)
+    manifest.extra["started_at"] = _now_iso()
+    manifest.record_history("resume", "summoned again")
+    return {"started_at": manifest.extra["started_at"]}
+
+
 def _mutate(args: argparse.Namespace) -> dict[str, Any] | None:
     """Apply one state-changing command, save, and return what changed."""
     manifest = load_manifest(args.manifest)
     result: dict[str, Any] | None
     if args.command == "add":
-        result = manifest.add_work_item(args.source, args.ref).to_dict()
+        attempts = _configured_attempts(args.manifest)
+        result = manifest.add_work_item(args.source, args.ref, attempts).to_dict()
         manifest.record_history("add", f"{result['id']} from {args.source}")
+    elif args.command == "continue":
+        manifest.continuation_count += 1
+        result = {"continuation_count": manifest.continuation_count}
+    elif args.command == "dismiss":
+        result = _dismiss(manifest, args.manifest)
+    elif args.command == "resume":
+        result = _resume(manifest, args.window, args.bounded)
     elif args.command == "start-session":
         manifest.session_count += 1
         result = {"session_count": manifest.session_count}
@@ -443,6 +499,13 @@ def _parser() -> argparse.ArgumentParser:
 
     sub.add_parser("next", help="print the next work item to run, or null")
     sub.add_parser("start-session", help="increment session_count")
+    sub.add_parser("continue", help="increment continuation_count")
+    sub.add_parser("dismiss", help="stop the loop until resume")
+    resume = sub.add_parser("resume", help="clear a dismissal, restart the window")
+    resume.add_argument("--window", help="new time window, e.g. 5h")
+    mode = resume.add_mutually_exclusive_group()
+    mode.add_argument("--bounded", action="store_true", default=None)
+    mode.add_argument("--indefinite", dest="bounded", action="store_false")
 
     for name in ("advance", "fail", "decide"):
         cmd = sub.add_parser(name)

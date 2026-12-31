@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **egregore**: `manifest.py dismiss`, `resume` and `continue`, and
+  `conventions.py --base`.
 - **memory-palace**: `memory_palace_cli.py delete <id>` deletes one palace and
   keeps a backup. `/palace delete` had no command behind it.
 - **gauntlet**: a graph build stores the code communities and names the
@@ -134,6 +136,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **egregore**: a night run needs one named provider in
+  `implementer.provider`, because that provider can write files. `auto` is
+  refused.
+- **egregore**: declares attune, conjure, conserve, pensive and sanctum, which
+  its pipeline calls. The watchdog needs python3.
+- **conserve**: the permission hook approves a command only when every option
+  is on that command's list. Anything else goes to the dialog.
 - **memory-palace**: intake writes everything under the plugin data folder
   and requires `summary.title`. Queued queries go to the palace of the domain
   they matched.
@@ -260,6 +269,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **egregore**: `/egregore:dismiss` and an expired time window stop the hooks
+  and the watchdog. Both kept telling the session to continue.
+- **egregore**: a night run stops when a file is left uncommitted, finds
+  conjure beside the installed plugin, keeps earlier proofs on resume, and
+  honors usage limits and the configured attempt limit.
+- **conserve**: the permission hook blocks a download piped to a shell by path
+  or behind a wrapper, such as `| /bin/sh` and `| env bash`.
+- **conserve**: the context scanner reads multi-line dependency groups and
+  imports, and its cache follows the working tree. The pre-compact hook
+  records relative paths and files named in tool calls, newest first.
+- **leyline**: plugin update and reinstall keep the scope of each
+  installation. The discussion cache keeps Insights and Learnings apart.
 - **memory-palace**: `prune --apply` deletes by the `--stale-days` it was
   given. It used 90 days whatever the preview had shown. `garden tend
   --apply` acts on single plots, where one name used to select every plot
@@ -521,6 +542,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **egregore**: `implementer.allow_on_plan_fallback` and
+  `learning.load_patterns`. Nothing could reach either.
 - **oracle**: the unused `OracleClient`.
 - **memory-palace**: setup no longer creates the knowledge garden, skill log
   and web capture folders, which nothing read. Existing folders are left

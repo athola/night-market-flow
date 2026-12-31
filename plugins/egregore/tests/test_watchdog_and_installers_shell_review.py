@@ -75,7 +75,7 @@ def test_a_missing_tool_is_named_and_nothing_launches(
     """Without claude each tick logged a launch that never ran."""
     bin_dir = tmp_path / "only"
     bin_dir.mkdir()
-    tools = ["date", "cat", "ps", "rm", "cksum", "sed", "uname", "nohup"]
+    tools = ["date", "cat", "ps", "rm", "cksum", "sed", "uname", "nohup", "python3"]
     for tool in [*tools, *(t for t in present if t != "claude")]:
         (bin_dir / tool).symlink_to(shutil.which(tool))
     if "claude" in present:

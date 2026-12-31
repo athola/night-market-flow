@@ -10,4 +10,5 @@ overflow). You must resume work.
    pipeline
 
 Do NOT ask for human input. Make autonomous decisions.
-Do NOT stop until all work items are completed or failed.
+Do NOT stop while `manifest.py next` returns a work item. It
+returns null when the run is finished, dismissed or expired.
