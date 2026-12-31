@@ -134,10 +134,11 @@ You **MUST** consider the user input before proceeding (if not empty).
    **Claude Code Tasks Integration** (2.1.16+):
    When running in Claude Code 2.1.16+, task state is also tracked via native Tasks:
    ```python
-   from tasks_manager import TasksManager
+   from tasks_manager import SPECKIT_CONFIG, TasksManager
    manager = TasksManager(
        project_path=Path("."),
        fallback_state_file=Path(".specify/execution-state.json"),
+       config=SPECKIT_CONFIG,
    )
    # Tasks created lazily as execution reaches each one
    # User prompted if task boundaries are ambiguous

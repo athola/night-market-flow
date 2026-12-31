@@ -8,6 +8,7 @@ fresh interpreter.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -31,6 +32,12 @@ _REPORT = (
 )
 
 
+def _bare_env() -> dict[str, str]:
+    """Return a bare environment that still lets coverage measure the child."""
+    measured = {k: v for k, v in os.environ.items() if k.startswith("COVERAGE_")}
+    return {"PATH": "/usr/bin:/bin", **measured}
+
+
 def _import_report(
     scripts_dir: Path, env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
@@ -40,7 +47,7 @@ def _import_report(
         capture_output=True,
         text=True,
         timeout=30,
-        env={"PATH": "/usr/bin:/bin", **(env or {})},
+        env={**_bare_env(), **(env or {})},
         check=False,
     )
 
@@ -115,7 +122,7 @@ def test_without_abstract_constructing_a_manager_raises(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
         timeout=30,
-        env={"PATH": "/usr/bin:/bin"},
+        env=_bare_env(),
         check=False,
     )
 

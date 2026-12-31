@@ -181,9 +181,9 @@ class TestFrontmatterValidation:
 
         # Then: description should be meaningful
         desc_match = re.search(r"description:\s*(.+)", frontmatter)
-        if desc_match:
-            description = desc_match.group(1).strip().strip("\"'")
-            assert len(description) > 10, "Description should be meaningful"
+        assert desc_match, "spec-writing has no description"
+        description = desc_match.group(1).strip().strip("\"'")
+        assert len(description) > 10, "Description should be meaningful"
 
         # And: content should have main heading
         heading_match = re.search(r"^# (.+)$", main_content, re.MULTILINE)

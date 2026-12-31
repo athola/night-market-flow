@@ -9,10 +9,9 @@ tests/
 ├── README.md                    # This file
 ├── __init__.py
 ├── _contract.py                 # read, frontmatter, section, headings helpers
-├── test_api_review_speckit.py   # Public API of the speckit package
-├── test_caching.py              # Spec-kit cache behavior
 ├── test_command_skill_references.py  # Commands name skills that exist
 ├── test_commands.py             # Tests for speckit commands
+├── test_documented_calls.py     # Snippets and paths in command files
 ├── test_frontmatter.py          # Tests for frontmatter validation
 ├── test_integration.py          # Integration tests for workflows
 ├── test_orchestrator.py         # Tests for speckit-orchestrator skill
@@ -64,11 +63,6 @@ make deps
 ```bash
 # Run all tests
 make test
-
-# Run integration tests only
-make test-integration
-# or
-uv run python -m pytest -m integration
 
 # Run one file, or tests matching a pattern
 uv run python -m pytest tests/test_spec_writing.py

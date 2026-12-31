@@ -4,7 +4,7 @@
 # Uses shared Make includes from abstract plugin for DRY compliance
 
 .PHONY: ci clean debug-variables demo-skills demo-spec demo-tasks deps help install-hooks \
-	plugin-check status test test-integration validate-plugin
+	plugin-check status test validate-plugin
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src tests
@@ -34,9 +34,6 @@ deps: ## Install and sync dependencies
 test: ## Run all tests
 	$(PYTEST) $(TEST_DIR)/ -v
 
-test-integration: ## Run integration tests only
-	@$(call pytest_selection,$(TEST_DIR)/ -v -m integration)
-
 # ---------- Validation ----------
 validate-plugin: ## Validate plugin structure
 	@echo "Validating spec-kit plugin structure..."
@@ -56,10 +53,11 @@ status: ## Show project overview
 
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
-	@if [ -f .pre-commit-config.yaml ]; then \
-		$(UV_RUN) pre-commit install 2>/dev/null || pre-commit install; \
+	@top=$$(git rev-parse --show-toplevel 2>/dev/null) || { echo "Not inside a git repository"; exit 1; }; \
+	if [ -f "$$top/.pre-commit-config.yaml" ]; then \
+		cd "$$top" && $(UV_RUN) pre-commit install; \
 	else \
-		echo "No .pre-commit-config.yaml found"; \
+		echo "No .pre-commit-config.yaml at $$top"; exit 1; \
 	fi
 
 # ---------- Demo/Dogfood Targets ----------

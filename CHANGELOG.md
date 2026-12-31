@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **attune**: new Python projects get a smoke test and a CLI module. Rust and
+  TypeScript projects get pre-commit configs, and TypeScript projects get the
+  lint config, entry page and test their Makefile already called for.
 - **abstract**: `/abstract:improve-skills --from-issues` works from the
   issues that auto-promotion opens. Those issues already told people to run
   it, and the option did not exist.
@@ -126,6 +129,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **attune**: custom templates are read from `~/.claude/attune/templates` and
+  `ATTUNE_TEMPLATES_PATH`. A template folder inside the project is not read,
+  because templates render into Makefiles and CI workflows.
+- **attune**: a project name that is unsafe in a Makefile, and an architecture
+  name no skill covers, are refused before anything is written.
 - **abstract**: the skill audit, the compliance check, the validator and the
   listing test share one rule for a skill's trigger. The description must say
   when to use the skill. A "When To Use" section is optional and does not
@@ -230,6 +238,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **scribe**: session replay hides secrets before it wraps and shortens text,
+  so no part of a key reaches the recording. It now knows AWS, Stripe,
+  GitLab, Google, npm and Hugging Face keys, JWTs, PEM blocks, passwords in
+  URLs and passwords given as command flags. Only messages a person typed
+  become user turns, and the turn count covers the whole session.
+- **attune**: `arch-init` keeps an existing `ARCHITECTURE.md` and gives its
+  ADR the next free number. `plugin_project_init.py` keeps an existing
+  plugin's files. Running out of input answers "no" to an overwrite.
+- **attune**: `/upgrade-project` with one component leaves the others alone.
+- **scripts**: the ClawHub export is rebuilt for each release and refuses to
+  delete a folder it did not write. A retry with nothing failed publishes
+  nothing.
+- **scripts**: the activation tools refuse an unknown arm or a dirty tree
+  before they spend, and keep rows already paid for when the budget runs out.
+- **scripts**: the upstream drift, suppression, hook, link and discussion
+  checks no longer pass or crash on input they misread.
+- **parseltongue**: the race detector reports classes whose async methods
+  write shared attributes. The compatibility check knows Python 3.9 features.
+  The testing guide recognizes `parametrize` and fixtures.
+- **spec-kit**: the coverage gate measures the scripts the plugin runs. It
+  measured only a module nothing used.
+- **scribe, scry, spec-kit, parseltongue, attune**: commands and snippets that
+  named flags, paths or install sources that do not exist are corrected.
 - **conjure**: one incomplete war-room session file no longer stops every
   session from being listed.
 - **leyline**: the usage log warns when it skips damaged lines. A line that
@@ -430,6 +461,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **spec-kit**: the unused caching module.
+- **parseltongue, spec-kit**: make targets that selected no test.
 - **abstract**, **memory-palace**: `SkillsAuditor.audit_skill`,
   `KnowledgeOrchestrator.set_signal_handler` and
   `UsageTracker.get_all_scores`. Only tests called them.
