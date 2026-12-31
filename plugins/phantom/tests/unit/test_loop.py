@@ -8,7 +8,6 @@ Feature: Agent Loop
 
 from __future__ import annotations
 
-import subprocess
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -36,6 +35,7 @@ from phantom.loop import (
     resolve_tool_version,
     run_loop,
 )
+from phantom.shell import ShellSession
 
 
 class TestResolveToolVersion:
@@ -62,6 +62,10 @@ class TestResolveToolVersion:
         newest tool version.
         """
         assert resolve_tool_version("claude-sonnet-4-5-20250929") == "20250124"
+
+    @pytest.mark.parametrize("alias", ["claude-sonnet-4-5", "claude-haiku-4-5"])
+    def test_an_undated_4_5_alias_uses_older(self, alias):
+        assert resolve_tool_version(alias) == "20250124"
 
     def test_unknown_model_falls_back_to_latest(self):
         """
@@ -644,7 +648,7 @@ class TestRunToolBlockGateRejection:
         assert result.actions_blocked == 1
         assert result.actions_taken == 0
         assert tool_result is not None and tool_result.get("is_error") is True
-        mock_gate.check.assert_called_once_with(block.input)
+        mock_gate.check.assert_called_once_with({**block.input, "action": "bash"})
 
     def test_gate_rejection_blocks_text_editor_block_before_it_writes(self, tmp_path):
         """
@@ -946,28 +950,27 @@ class TestToolVersionsUseRealModelIds:
 class TestExecuteToolErrorPaths:
     """Feature: tool failures come back as is_error results."""
 
-    def test_bash_timeout_is_flagged_as_an_error(self, monkeypatch):
+    def test_bash_timeout_is_flagged_as_an_error(self):
         """
-        Scenario: A bash command runs past 30 seconds
-        Given subprocess.run raises TimeoutExpired
-        When _execute_tool runs the command
+        Scenario: A bash command runs past the session's limit
+        Given a shell session with a short limit
+        When _execute_tool runs a slower command
         Then the result is an error that names the timeout
         """
-
-        def time_out(cmd, **kwargs):
-            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
-
-        monkeypatch.setattr("phantom.loop.subprocess.run", time_out)
         result = _execute_tool(
-            "bash", {"command": "sleep 99"}, "id", MagicMock(spec=DisplayToolkit)
+            "bash",
+            {"command": "sleep 30"},
+            "id",
+            MagicMock(spec=DisplayToolkit),
+            shell=ShellSession(timeout=0.5, grace=0.5),  # nosec B604 - phantom's own class
         )
         assert result["is_error"] is True
-        assert result["content"] == "Command timed out after 30s"
+        assert result["content"] == "Command timed out after 0.5s"
 
     def test_bash_that_cannot_start_is_flagged_as_an_error(self, monkeypatch):
         """
         Scenario: bash itself cannot be launched
-        Given subprocess.run raises OSError (no bash on PATH, fd exhaustion)
+        Given Popen raises OSError (no bash on PATH, fd exhaustion)
         When _execute_tool runs the command
         Then the loop gets an error tool result instead of a crash
         """
@@ -975,7 +978,7 @@ class TestExecuteToolErrorPaths:
         def no_bash(cmd, **kwargs):
             raise FileNotFoundError(2, "No such file or directory", "bash")
 
-        monkeypatch.setattr("phantom.loop.subprocess.run", no_bash)
+        monkeypatch.setattr("phantom.shell.subprocess.Popen", no_bash)
         result = _execute_tool(
             "bash", {"command": "ls"}, "id", MagicMock(spec=DisplayToolkit)
         )

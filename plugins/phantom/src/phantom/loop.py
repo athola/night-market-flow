@@ -9,7 +9,6 @@ computer-use API, or any OpenAI-compatible Chat Completions endpoint.
 from __future__ import annotations
 
 import logging
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,6 +21,7 @@ from phantom.cost import CostTracker
 from phantom.display import ActionResult, DisplayConfig, DisplayToolkit
 from phantom.providers import InvalidToolUse, ProviderError, make_client
 from phantom.safety import ActionFilter, ConfirmationGate, no_confirm
+from phantom.shell import ShellSession
 from phantom.stuck import ScreenshotTracker, StuckPolicy
 
 logger = logging.getLogger(__name__)
@@ -42,8 +42,8 @@ TOOL_VERSIONS = {
     "claude-opus-4-6": "20251124",
     "claude-sonnet-4-6": "20251124",
     "claude-opus-4-5-20251101": "20251124",
-    "claude-sonnet-4-5-20250929": "20250124",
-    "claude-haiku-4-5-20251001": "20250124",
+    "claude-sonnet-4-5": "20250124",
+    "claude-haiku-4-5": "20250124",
 }
 
 BETA_FLAGS = {
@@ -153,7 +153,7 @@ class LoopConfig:
 
 
 #: API stop reasons that end a turn without finishing the task.
-_UNFINISHED_STOPS = ("max_tokens", "refusal")
+_UNFINISHED_STOPS = ("max_tokens", "refusal", "model_context_window_exceeded")
 
 
 @dataclass
@@ -287,6 +287,7 @@ class _IterationContext:
     screenshot_tracker: ScreenshotTracker
     stuck_policy: StuckPolicy
     hooks: LoopHooks
+    shell: ShellSession = field(default_factory=ShellSession)
 
 
 def _run_tool_block(
@@ -319,7 +320,14 @@ def _run_tool_block(
             _tool_result(block.id, "Action blocked: restricted region", is_error=True),
             False,
         )
-    if not ctx.gate.check(block.input):
+    # The computer tool names its action. The others are named here, so the
+    # person approving sees which tool the fields belong to.
+    request = (
+        block.input
+        if block.name == "computer"
+        else {**block.input, "action": block.name}
+    )
+    if not ctx.gate.check(request):
         result.actions_blocked += 1
         return (
             _tool_result(
@@ -335,6 +343,7 @@ def _run_tool_block(
         block.id,
         ctx.display,
         ctx.hooks,
+        ctx.shell,
     )
 
     if block.name == "computer":
@@ -417,8 +426,26 @@ def _process_iteration(
         }
     )
 
+    stop = getattr(response, "stop_reason", None)
+    cut_short = stop in _UNFINISHED_STOPS
+
     tool_results: list[dict[str, Any]] = []
     for index, block in enumerate(response_content):
+        # The input of a call in an unfinished reply may be cut off, so
+        # none of them runs. An InvalidToolUse already says why.
+        if (
+            cut_short
+            and block.type == "tool_use"
+            and not isinstance(block, InvalidToolUse)
+        ):
+            tool_results.append(
+                _tool_result(
+                    block.id,
+                    f"Not run: the reply stopped early ({stop}).",
+                    is_error=True,
+                )
+            )
+            continue
         tool_result, abort_stuck = _run_tool_block(block, ctx, result)
         if tool_result is not None:
             tool_results.append(tool_result)
@@ -441,12 +468,12 @@ def _process_iteration(
     if not tool_results:
         # A text-only reply cut off at max_tokens, or a refusal, is not a
         # finished task; report it so an unattended caller can tell.
-        stop = getattr(response, "stop_reason", None)
-        if stop in _UNFINISHED_STOPS:
-            return str(stop)
-        return "completed"
+        return str(stop) if cut_short else "completed"
 
     messages.append({"role": "user", "content": tool_results})
+    # A reply cut off at its output limit can be asked for again.
+    if cut_short and stop != "max_tokens":
+        return str(stop)
     return None
 
 
@@ -518,23 +545,24 @@ def run_loop(
     return result
 
 
-def _execute_tool(
+def _execute_tool(  # noqa: PLR0913 - the shell is optional, one call site passes it
     name: str,
     tool_input: dict[str, Any],
     tool_use_id: str,
     display: DisplayToolkit,
     hooks: LoopHooks | None = None,
+    shell: ShellSession | None = None,
 ) -> dict[str, Any]:
     """Execute a single tool and format the result for the model."""
     hooks = hooks or LoopHooks()
-    on_action = hooks.on_action
     on_screenshot = hooks.on_screenshot
     logger.debug("Executing tool: %s with input: %s", name, tool_input)
 
-    if name == "computer":
-        if on_action:
-            on_action(tool_input.get("action", ""), tool_input)
+    if hooks.on_action:
+        label = tool_input.get("action", "") if name == "computer" else name
+        hooks.on_action(label, tool_input)
 
+    if name == "computer":
         action_result = display.execute(tool_input)
 
         # Show the model the result of an action. These two return their own image.
@@ -547,40 +575,7 @@ def _execute_tool(
         return _format_tool_result(tool_use_id, action_result, on_screenshot)
 
     elif name == "bash":
-        # Execute bash command. shell=True is intentional here:
-        # the computer-use design has the model send arbitrary
-        # shell commands. Security relies on sandboxing (Docker/VM),
-        # not command sanitization. See Anthropic's reference impl.
-        command = tool_input.get("command", "")
-        try:
-            proc = subprocess.run(
-                ["bash", "-c", command],
-                capture_output=True,
-                text=True,
-                errors="replace",
-                timeout=30,
-            )
-            output = proc.stdout
-            if proc.stderr:
-                output += f"\nSTDERR:\n{proc.stderr}"
-            # proc.returncode was never read, so a command that failed
-            # quietly returned "(no output)" with no is_error flag, which
-            # is indistinguishable from one that succeeded quietly. The
-            # autonomous loop then proceeds on a failed step. The
-            # TimeoutExpired branch below has always set is_error.
-            failed = proc.returncode != 0
-            if failed and not output.strip():
-                output = f"Command exited {proc.returncode} with no output"
-            return _tool_result(tool_use_id, output or "(no output)", is_error=failed)
-        except subprocess.TimeoutExpired:
-            return _tool_result(
-                tool_use_id, "Command timed out after 30s", is_error=True
-            )
-        except (OSError, ValueError) as e:
-            # ValueError: the command holds a NUL or a lone surrogate.
-            return _tool_result(
-                tool_use_id, f"Could not run the command: {e}", is_error=True
-            )
+        return _run_bash(tool_use_id, tool_input, shell or ShellSession())
 
     elif name == "str_replace_based_edit_tool":
         # Text editor - delegate to a simple file operation
@@ -588,6 +583,26 @@ def _execute_tool(
 
     else:
         return _tool_result(tool_use_id, f"Unknown tool: {name}", is_error=True)
+
+
+def _run_bash(
+    tool_use_id: str,
+    tool_input: dict[str, Any],
+    shell: ShellSession,
+) -> dict[str, Any]:
+    """Run one ``bash`` call in the run's shell session.
+
+    The model sends arbitrary shell commands by design. Security rests on
+    the sandbox (Docker or a VM) and ``--confirm``, not on filtering them.
+    """
+    if tool_input.get("restart"):
+        shell.restart()
+        return _tool_result(tool_use_id, "Shell restarted")
+    command = tool_input.get("command", "")
+    if not isinstance(command, str):
+        return _tool_result(tool_use_id, "command must be a string", is_error=True)
+    output, failed = shell.run(command)
+    return _tool_result(tool_use_id, output, is_error=failed)
 
 
 def _format_tool_result(
@@ -638,13 +653,15 @@ def _run_editor_command(
     if command == "create":
         file_text = tool_input.get("file_text", "")
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(file_text)
+        _write_exact(path, file_text)
         return _tool_result(tool_use_id, f"Created {path}")
 
     if command == "str_replace":
         old_str = tool_input.get("old_str", "")
         new_str = tool_input.get("new_str", "")
-        text = Path(path).read_text()
+        text = _read_exact(path)
+        old_str = _match_line_endings(old_str, text)
+        new_str = _match_line_endings(new_str, text)
         occurrences = text.count(old_str)
         if occurrences == 0:
             return _tool_result(tool_use_id, "old_str not found in file", is_error=True)
@@ -654,12 +671,63 @@ def _run_editor_command(
                 f"old_str occurs {occurrences} times in file; it must be unique",
                 is_error=True,
             )
-        Path(path).write_text(text.replace(old_str, new_str, 1))
+        _write_exact(path, text.replace(old_str, new_str, 1))
         return _tool_result(tool_use_id, f"Replaced in {path}")
+
+    if command == "insert":
+        return _insert_lines(tool_use_id, path, tool_input)
 
     return _tool_result(
         tool_use_id, f"Unknown editor command: {command}", is_error=True
     )
+
+
+def _read_exact(path: str) -> str:
+    """The file's text with its line endings untranslated."""
+    with open(path, encoding="utf-8", newline="") as handle:
+        return handle.read()
+
+
+def _write_exact(path: str, text: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+
+
+def _match_line_endings(piece: str, text: str) -> str:
+    """``piece`` with the line endings of the file ``text`` came from."""
+    if "\r\n" not in text:
+        return piece
+    return piece.replace("\r\n", "\n").replace("\n", "\r\n")
+
+
+def _insert_lines(
+    tool_use_id: str,
+    path: str,
+    tool_input: dict[str, Any],
+) -> dict[str, Any]:
+    """Insert text after line ``insert_line``; 0 puts it first."""
+    text = _read_exact(path)
+    lines = text.splitlines(keepends=True)
+    line = tool_input.get("insert_line")
+    if not isinstance(line, int) or not 0 <= line <= len(lines):
+        return _tool_result(
+            tool_use_id,
+            f"insert_line must be from 0 to {len(lines)}, got {line!r}",
+            is_error=True,
+        )
+    # The 20250124 tool calls the text new_str.
+    piece = tool_input.get("insert_text", tool_input.get("new_str"))
+    if not isinstance(piece, str):
+        return _tool_result(tool_use_id, "insert_text is required", is_error=True)
+    newline = "\r\n" if "\r\n" in text else "\n"
+    piece = _match_line_endings(piece, text)
+    if not piece.endswith("\n"):
+        piece += newline
+    if line and not lines[line - 1].endswith(("\n", "\r")):
+        lines[line - 1] += newline
+    lines.insert(line, piece)
+    _write_exact(path, "".join(lines))
+    return _tool_result(tool_use_id, f"Inserted into {path}")
 
 
 def _handle_text_editor(

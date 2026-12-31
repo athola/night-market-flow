@@ -204,11 +204,16 @@ _EDITOR_FUNCTION = _function(
     "str_replace_based_edit_tool",
     "View, create, or edit a text file.",
     {
-        "command": {"type": "string", "enum": ["view", "create", "str_replace"]},
+        "command": {
+            "type": "string",
+            "enum": ["view", "create", "str_replace", "insert"],
+        },
         "path": {"type": "string"},
         "file_text": {"type": "string"},
         "old_str": {"type": "string"},
         "new_str": {"type": "string"},
+        "insert_line": {"type": "integer"},
+        "insert_text": {"type": "string"},
     },
     ["command", "path"],
 )

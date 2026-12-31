@@ -104,8 +104,9 @@ The cost estimate prices unknown models at the highest rate in
 With a budget set, a reply that reports no token `usage` stops the run
 before the next request, because its cost is unknown.
 
-`--confirm` asks before each action and runs it only on a reply that
-starts with `y` or `Y`. Any other reply, or a closed stdin, rejects it.
+`--confirm` asks before each mouse, keyboard, shell and editor call, shows
+every field the call carries, and runs it only on a reply that starts with
+`y` or `Y`. Any other reply, or a closed stdin, rejects it.
 `--budget-usd 0.50` stops the run with `budget_exceeded` once its
 estimated API cost passes that many dollars. `--no-bash` and
 `--no-editor` withhold the shell and file editor tools, which are on by
@@ -117,7 +118,8 @@ reason exits 1, because the task did not finish:
 | Stop reason | Cause |
 |-------------|-------|
 | `api_error` | An API call failed, or its reply was malformed or empty. The cause is printed, and is on `LoopResult.error` in Python |
-| `max_tokens` | A reply was cut off at the output limit |
+| `max_tokens` | A reply was cut off at the output limit. Its tool calls do not run, and the model is asked again while iterations remain |
+| `model_context_window_exceeded` | The conversation outgrew the model's context window |
 | `refusal` | The model refused |
 | `stuck` | Consecutive screenshots stayed identical |
 | `budget_exceeded` | The estimated cost passed `--budget-usd`, or a reply reported no token usage to check it with |
@@ -132,7 +134,8 @@ from phantom.loop import LoopConfig, LoopHooks, LoopSetup, run_loop
 
 def approve(action: dict) -> bool:
     try:
-        reply = input(f"Run {action.get('action')}? [y/N] ")
+        # Every field, so a yes never approves something unseen.
+        reply = input(f"Run {action!r}? [y/N] ")
     except EOFError:  # closed stdin is a no
         return False
     return reply.strip().lower().startswith("y")
@@ -156,6 +159,15 @@ print(f"Done in {result.iterations} iterations")
 print(result.final_text)
 ```
 
+## Shell Sessions
+
+The `bash` tool keeps its working directory and exported variables from
+one call to the next. Shell variables that are not exported, functions and
+aliases do not carry over. A program started with `&` keeps running after
+its call returns. A command that holds the shell for 30 seconds is
+interrupted, and background programs keep running. A command that ignores
+the interrupt is killed together with its background jobs.
+
 ## Anthropic Tool Versions
 
 This table applies to `provider="anthropic"` only. Other providers
@@ -164,7 +176,7 @@ receive the tools as unversioned functions.
 | Model | Tool Version | Beta Flag |
 |-------|-------------|-----------|
 | Fable 5.1 and 5, Opus 5, Sonnet 5, Opus 4.8 to 4.5, Sonnet 4.6 | `computer_20251124` | `computer-use-2025-11-24` |
-| Sonnet 4.5, Haiku 4.5, older | `computer_20250124` | `computer-use-2025-01-24` |
+| Sonnet 4.5, Haiku 4.5 | `computer_20250124` | `computer-use-2025-01-24` |
 | Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 | `computer_toolset_20260801` | none |
 
 The `resolve_tool_version()` function handles this mapping

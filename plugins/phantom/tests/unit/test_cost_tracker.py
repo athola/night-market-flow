@@ -8,6 +8,8 @@ Feature: Cost Tracking
 
 from __future__ import annotations
 
+import pytest
+
 from phantom.cost import (
     DEPRECATED_MODELS,
     PRICING,
@@ -200,6 +202,17 @@ class TestPricingTracksTheModelCard:
         assert PRICING["claude-opus-5-5"] == {"input": 4.0, "output": 20.0}
         assert PRICING["claude-sonnet-5-5"] == {"input": 2.0, "output": 10.0}
         assert PRICING["claude-haiku-4-5-20251001"] == {"input": 1.0, "output": 5.0}
+
+    @pytest.mark.parametrize(
+        "alias",
+        ["claude-sonnet-4-5", "claude-haiku-4-5", "claude-opus-4-5"],
+    )
+    def test_an_undated_alias_is_priced_like_its_dated_id(self, alias):
+        dated = [m for m in PRICING if m.startswith(f"{alias}-2")]
+
+        assert len(dated) == 1
+        assert PRICING[alias] is PRICING[dated[0]]
+        assert (alias in DEPRECATED_MODELS) == (dated[0] in DEPRECATED_MODELS)
 
     def test_legacy_opus_46_rate_is_not_opus_41_rate(self):
         """

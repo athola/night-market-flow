@@ -8,6 +8,8 @@ Feature: CLI Entry Point
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -505,3 +507,34 @@ class TestOtherProviders:
         with pytest.raises(SystemExit):
             main(["--provider", "openai-compatible", "go"])
         assert "needs its own model (--model)" in capsys.readouterr().out
+
+
+def test_the_progress_line_shows_what_the_shell_runs(monkeypatch, capsys) -> None:
+    captured: dict = {}
+
+    def fake_loop(**kwargs):
+        on_action = kwargs["hooks"].on_action
+        on_action("bash", {"command": "rm -rf /tmp/x"})
+        on_action("left_click", {"action": "left_click", "coordinate": [1, 2]})
+        on_action("type\x1b[2K", {"action": "type\x1b[2K"})
+        captured["ran"] = True
+        return LoopResult(stopped_reason="completed")
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.setattr("phantom.cli.run_loop", fake_loop)
+    monkeypatch.setattr(sys, "argv", ["phantom", "go"])
+    main()
+
+    out = capsys.readouterr().out
+    assert captured["ran"]
+    assert "Action: bash command='rm -rf /tmp/x'" in out
+    assert "Action: left_click\n" in out
+    assert "\x1b" not in out
+
+
+def test_the_slash_command_does_not_quote_its_arguments_as_one_task() -> None:
+    command = Path(__file__).parents[2] / "commands" / "control-desktop.md"
+    text = command.read_text(encoding="utf-8")
+
+    assert '"$ARGS"' not in text
+    assert '"$ARGUMENTS"' not in text

@@ -54,6 +54,14 @@ PRICING = {
     "default": {"input": 10.0, "output": 50.0},
 }
 
+# Undated aliases bill as the dated model they name.
+for _alias, _dated in (
+    ("claude-haiku-4-5", "claude-haiku-4-5-20251001"),
+    ("claude-sonnet-4-5", "claude-sonnet-4-5-20250929"),
+    ("claude-opus-4-5", "claude-opus-4-5-20251101"),
+):
+    PRICING[_alias] = PRICING[_dated]
+
 # Models past their deprecation notice, excluded when deriving the
 # fallback rate. They stay in PRICING because pricing a run that already
 # happened still needs the rate it was billed at. Opus 4.1 costs 1.5x
@@ -64,7 +72,9 @@ PRICING = {
 DEPRECATED_MODELS = frozenset(
     {
         "claude-opus-4-1-20250805",
+        "claude-sonnet-4-5",
         "claude-sonnet-4-5-20250929",
+        "claude-opus-4-5",
         "claude-opus-4-5-20251101",
     }
 )

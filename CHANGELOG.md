@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **phantom**: the bash tool keeps its directory and environment between calls
+  and can restart. The editor tool can insert lines.
 - **egregore**: `manifest.py dismiss`, `resume` and `continue`, and
   `conventions.py --base`.
 - **memory-palace**: `memory_palace_cli.py delete <id>` deletes one palace and
@@ -136,6 +138,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **CI**: a pull request gets one security comment that later pushes update. It
+  shows a count for each scanner and names a scan that did not finish. What
+  blocks a merge is unchanged.
+- **phantom**: a reply that stopped early runs nothing, and text over 4096
+  characters is refused. Both used to run in part and report success. The
+  confirm prompt names the tool and escapes control characters.
+- **conjure**: a file whose name marks it as a secret is never sent to a
+  provider, even when named directly. This includes `.env.example`. A folder
+  is sent as one reference per file, so the filter holds.
+- **conjure**: `--files` accepts a quoted recursive pattern.
+- **tome**: `parse_github_result` takes the research topic and scores a
+  repository against it.
 - **egregore**: a night run needs one named provider in
   `implementer.provider`, because that provider can write files. `auto` is
   refused.
@@ -269,6 +283,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **CI**: the Semgrep scan runs. Its step never activated the environment that
+  holds it, and the failure was ignored. The Safety scan writes its report,
+  and a Bandit crash no longer uploads an empty result to code scanning.
+- **CI**: the slop check scores renamed markdown, a pull request can no longer
+  cancel a waiting book deploy, and the mods check also runs when a plugin's
+  `types/` or `mod-tests/` change.
+- **scripts**: `run-plugin-tests.sh`, `run-plugin-lint.sh` and
+  `run-plugin-typecheck.sh` with `--changed` select a plugin that lost a file,
+  fail when git fails, and say so when nothing ran.
+- **hooks**: the slop check on `gh` posts reads each command of a line on its
+  own, including one inside `bash -c`.
+- **phantom**: key names keep the case X11 needs, a background program no
+  longer holds the call, edits keep Windows line endings, and undated model
+  aliases have a price. The image installs Firefox from Mozilla, because
+  Ubuntu's package is a stub. The image has not been built.
+- **conjure**: a readiness probe no longer clears a refusal that a delegation
+  recorded. The war room asks the intelligence officer, and each expert's
+  ballot entry is the latest revision. Session counts survive two loggers.
+- **tome**: a failed source is counted, numbers written as text are read, `/dig`
+  opens a finished session, findings without a URL are all kept, and a missing
+  year is not cited as "None".
 - **egregore**: `/egregore:dismiss` and an expired time window stop the hooks
   and the watchdog. Both kept telling the session to continue.
 - **egregore**: a night run stops when a file is left uncommitted, finds
@@ -542,6 +577,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **tome**: `generate_access_fallback_guidance`, `build_core_search_url` and
+  `describe_you_mcp_setup`, which nothing called.
+- **memory-palace**: the knowledge corpus validator and its pre-commit hook.
+  They checked a folder that no longer exists.
 - **egregore**: `implementer.allow_on_plan_fallback` and
   `learning.load_patterns`. Nothing could reach either.
 - **oracle**: the unused `OracleClient`.

@@ -78,7 +78,10 @@ const checked = await parallel(
   ),
 )
 
-const verdicts = checked.filter(Boolean)
+// The roster names each surface. An agent's own label for it may differ.
+const verdicts = checked
+  .map((verdict, index) => verdict && { ...verdict, surface: surfaces[index].key })
+  .filter(Boolean)
 const broken = verdicts.filter((verdict) => !verdict.working)
 // A checker that died left no verdict. Name it: a machine whose checker
 // crashed must not read the same as a machine whose surfaces all work.

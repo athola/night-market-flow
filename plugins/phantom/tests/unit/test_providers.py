@@ -405,7 +405,7 @@ class _ShellRecorder:
     def __init__(self):
         self.lines = []
 
-    def __call__(self, cmd, check=True):
+    def __call__(self, cmd, check=True, timeout=10):
         self.lines.append(" ".join(cmd))
         return MagicMock(stdout="X=1\nY=2")
 
@@ -439,11 +439,14 @@ class TestSchemasMatchTheExecutor:
             "file_text": "old",
             "old_str": "old",
             "new_str": "new",
+            "insert_line": 0,
+            "insert_text": "top",
         }
         for command, expected in [
             ("create", "old"),
             ("str_replace", "new"),
             ("view", "new"),
+            ("insert", "top\nnew"),
         ]:
             result = self._run("str_replace_based_edit_tool", command=command, **values)
             assert "is_error" not in result
@@ -451,6 +454,7 @@ class TestSchemasMatchTheExecutor:
         offered = self._schema("str_replace_based_edit_tool")
         assert set(offered["properties"]["command"]["enum"]) == {
             "create",
+            "insert",
             "str_replace",
             "view",
         }
@@ -469,7 +473,7 @@ class TestSchemasMatchTheExecutor:
             ("left_click_drag", "xdotool mousemove 10 20"),
             ("left_mouse_down", "xdotool mousemove 30 40"),
             ("left_mouse_up", "xdotool mousemove 30 40"),
-            ("type", "xdotool type --clearmodifiers -- shift"),
+            ("type", "xdotool type --clearmodifiers --delay 12 -- shift"),
             ("key", "xdotool key shift"),
             ("hold_key", "xdotool keydown shift"),
             ("scroll", "xdotool click --repeat 7 4"),
@@ -786,7 +790,7 @@ class TestRunLoopOnAnotherProvider:
         )
         asked = MagicMock(return_value=True)
         run = MagicMock()
-        monkeypatch.setattr("phantom.loop.subprocess.run", run)
+        monkeypatch.setattr("phantom.shell.ShellSession.run", run)
         result, _display = self._run(
             monkeypatch, transport, hooks=LoopHooks(confirm_callback=asked)
         )

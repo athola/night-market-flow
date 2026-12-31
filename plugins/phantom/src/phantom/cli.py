@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import re
 import sys
 from typing import Any
 
@@ -93,7 +94,7 @@ def run_task(args: argparse.Namespace) -> None:
 
     def on_action(action_type: str, action: dict[str, Any]) -> None:
         if not args.quiet:
-            print(f"  Action: {action_type}", flush=True)
+            print(f"  Action: {_action_line(action_type, action)}", flush=True)
 
     print(f"Task: {task}")
     print(f"Model: {loop_config.model} ({loop_config.provider})")
@@ -128,6 +129,36 @@ def run_task(args: argparse.Namespace) -> None:
 
 _PROMPT_FIELD_LIMIT = 200
 
+#: Tools whose progress line carries what they were asked to run.
+_SHOWN_IN_FULL = ("bash", "str_replace_based_edit_tool")
+
+
+def _plain(name: Any) -> str:
+    """A name the model chose, escaped unless it is an ordinary word.
+
+    Printed raw, a name holding terminal control sequences could erase the
+    line and draw a different question.
+    """
+    if isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+        return name
+    return repr(name)
+
+
+def _action_line(label: str, action: dict[str, Any]) -> str:
+    """One progress line naming the action and, for shell and editor, its fields."""
+    if label not in _SHOWN_IN_FULL:
+        return _plain(label)
+    fields = " ".join(
+        f"{_plain(key)}={_shortened(repr(value))}" for key, value in action.items()
+    )
+    return f"{label} {fields}".rstrip()
+
+
+def _shortened(text: str) -> str:
+    if len(text) <= _PROMPT_FIELD_LIMIT:
+        return text
+    return f"{text[:_PROMPT_FIELD_LIMIT]}... ({len(text)} characters)"
+
 
 def _prompt_field(key: str, value: Any) -> str:
     """Render one action field for the prompt, printing a long one in full.
@@ -136,6 +167,7 @@ def _prompt_field(key: str, value: Any) -> str:
     whatever followed the cut, such as a command after 300 characters of
     filler, so a long field is printed whole before the question.
     """
+    key = _plain(key)
     text = repr(value) if isinstance(value, str) else str(value)
     if len(text) <= _PROMPT_FIELD_LIMIT:
         return f"{key}={text}"
@@ -155,7 +187,7 @@ def _ask_before_acting(action: dict[str, Any]) -> bool:
     )
     label = action.get("action", action)
     try:
-        reply = input(f"Run {label}({details})? [y/N] ")
+        reply = input(f"Run {_plain(label)}({details})? [y/N] ")
     except EOFError:
         return False
     return reply.strip().lower().startswith("y")

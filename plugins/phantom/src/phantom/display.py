@@ -67,6 +67,43 @@ def _run(
 _MAX_PAUSE_SECONDS = 10
 
 
+_MAX_TYPE_LEN = 4096
+_TYPE_DELAY_MS = 12  # xdotool's own default, stated so the timeout can use it
+
+# Lowercase spellings a model uses, mapped to the names xdotool takes.
+_KEY_NAMES = {
+    "ctrl": "ctrl",
+    "control": "ctrl",
+    "shift": "shift",
+    "alt": "alt",
+    "option": "alt",
+    "super": "super",
+    "cmd": "super",
+    "command": "super",
+    "meta": "meta",
+    "enter": "Return",
+    "return": "Return",
+    "esc": "Escape",
+    "escape": "Escape",
+    "tab": "Tab",
+    "space": "space",
+    "backspace": "BackSpace",
+    "delete": "Delete",
+    "insert": "Insert",
+    "up": "Up",
+    "down": "Down",
+    "left": "Left",
+    "right": "Right",
+    "home": "Home",
+    "end": "End",
+    "page_up": "Page_Up",
+    "pageup": "Page_Up",
+    "page_down": "Page_Down",
+    "pagedown": "Page_Down",
+    **{f"f{n}": f"F{n}" for n in range(1, 13)},
+}
+
+
 class DisplayToolkit:
     """Execute computer use actions on a display.
 
@@ -309,13 +346,22 @@ class DisplayToolkit:
                 success=False,
                 error="type requires text",
             )
-        # Cap length to prevent blocking the event loop
-        _MAX_TYPE_LEN = 4096
+        # Cap length to prevent blocking the event loop. Typing part of the
+        # text and reporting success would hide what was left out.
         if len(text) > _MAX_TYPE_LEN:
-            text = text[:_MAX_TYPE_LEN]
+            return ActionResult(
+                success=False,
+                error=(
+                    f"type takes at most {_MAX_TYPE_LEN} characters, "
+                    f"got {len(text)}. Nothing was typed."
+                ),
+            )
         # xdotool type handles special characters
         # `--` ends options: text starting with `-` was parsed as a flag.
-        _run(["xdotool", "type", "--clearmodifiers", "--", text])
+        cmd = ["xdotool", "type", "--clearmodifiers", "--delay", str(_TYPE_DELAY_MS)]
+        # Twice the time the key delays add up to, plus the usual allowance.
+        timeout = 10 + 2 * len(text) * _TYPE_DELAY_MS // 1000
+        _run([*cmd, "--", text], timeout=timeout)
         return ActionResult(success=True)
 
     def _do_key(self, action: dict[str, Any]) -> ActionResult:
@@ -398,30 +444,17 @@ class DisplayToolkit:
 
     @staticmethod
     def _normalize_key(key_str: str) -> str:
-        """Normalize key names to xdotool format."""
-        replacements = {
-            "ctrl": "ctrl",
-            "cmd": "super",
-            "command": "super",
-            "option": "alt",
-            "enter": "Return",
-            "return": "Return",
-            "esc": "Escape",
-            "escape": "Escape",
-            "tab": "Tab",
-            "space": "space",
-            "backspace": "BackSpace",
-            "delete": "Delete",
-            "up": "Up",
-            "down": "Down",
-            "left": "Left",
-            "right": "Right",
-        }
-        parts = key_str.split("+")
+        """Normalize key names to xdotool format.
+
+        X11 key names are case sensitive (``Page_Down``, ``F5``), so a name
+        this table does not list keeps its case. A single character is
+        lowercased: ``ctrl+A`` means ctrl and the a key, without Shift.
+        """
         normalized = []
-        for part in parts:
-            p = part.strip().lower()
-            normalized.append(replacements.get(p, p))
+        for part in key_str.split("+"):
+            name = part.strip()
+            unlisted = name.lower() if len(name) == 1 else name
+            normalized.append(_KEY_NAMES.get(name.lower(), unlisted))
         return "+".join(normalized)
 
     @staticmethod

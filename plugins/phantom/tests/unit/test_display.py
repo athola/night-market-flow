@@ -196,7 +196,9 @@ class TestTypeAction:
         result = toolkit._do_type({"action": "type", "text": "Hello, world!"})
         assert result.success is True
         mock_run.assert_called_with(
-            ["xdotool", "type", "--clearmodifiers", "--", "Hello, world!"]
+            ["xdotool", "type", "--clearmodifiers", "--delay", "12"]
+            + ["--", "Hello, world!"],
+            timeout=10,
         )
 
     @patch("phantom.display._run")
@@ -499,9 +501,11 @@ class TestActionArgumentErrors:
         mock_run.assert_not_called()
 
     @patch("phantom.display._run")
-    def test_type_truncates_text_to_4096_characters(self, mock_run, toolkit):
-        toolkit.execute({"action": "type", "text": "a" * 5000})
-        assert mock_run.call_args.args[0][-1] == "a" * 4096
+    def test_type_refuses_text_over_the_limit(self, mock_run, toolkit):
+        result = toolkit.execute({"action": "type", "text": "a" * 5000})
+        assert not result.success
+        assert "4096" in result.error
+        mock_run.assert_not_called()
 
 
 class TestHeldInputIsReleased:
@@ -658,3 +662,36 @@ def test_type_text_starting_with_dash_is_not_read_as_an_option() -> None:
         toolkit.execute({"action": "type", "text": "-rf"})
     args = run.call_args[0][0]
     assert args[args.index("-rf") - 1] == "--"
+
+
+@pytest.mark.parametrize(
+    ("given", "sent"),
+    [
+        ("Page_Down", "Page_Down"),
+        ("F5", "F5"),
+        ("KP_Enter", "KP_Enter"),
+        ("ctrl+Home", "ctrl+Home"),
+        ("page_down", "Page_Down"),
+        ("home", "Home"),
+        ("f5", "F5"),
+        ("ctrl+A", "ctrl+a"),
+        ("Shift+Tab", "shift+Tab"),
+        ("Alt+F4", "alt+F4"),
+        ("Control+Super+l", "ctrl+super+l"),
+    ],
+)
+def test_key_names_keep_the_case_x11_needs(given, sent) -> None:
+    assert DisplayToolkit._normalize_key(given) == sent
+
+
+def test_typing_waits_long_enough_for_every_character(monkeypatch) -> None:
+    calls: list = []
+    monkeypatch.setattr(
+        "phantom.display._run", lambda cmd, **kw: calls.append((cmd, kw))
+    )
+
+    DisplayToolkit()._do_type({"action": "type", "text": "a" * 4096})
+
+    cmd, kwargs = calls[0]
+    delay_ms = int(cmd[cmd.index("--delay") + 1])
+    assert kwargs["timeout"] > 4096 * delay_ms / 1000

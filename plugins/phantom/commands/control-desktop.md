@@ -40,7 +40,10 @@ API by default, or any OpenAI-compatible endpoint.
 
 ## Implementation
 
+Pass each flag the user gave as its own shell word, and the task as one
+quoted word after them:
+
 ```bash
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" \
-  uv tool run --with "anthropic>=0.125.0" python -m phantom.cli "$ARGS"
+  uv tool run --with "anthropic>=0.125.0" python -m phantom.cli <flags> "<task>"
 ```
