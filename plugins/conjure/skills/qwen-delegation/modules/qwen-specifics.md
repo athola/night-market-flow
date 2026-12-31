@@ -39,12 +39,19 @@ Qwen OAuth carries no per-token price. For API-key auth, use the
 
 ## Qwen-Specific Troubleshooting
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by Read, as
+it is in a SKILL.md body, and the Bash tool does not set it.
+Set it first to the conjure plugin directory, the one that holds
+`skills/` and `scripts/`.
+The `:?` form stops the command when it is unset, instead of running
+`/scripts/...`.
+
 ### Rate Limits
 
 - Check with:
 
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" --verify qwen
+  python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conjure plugin directory}/scripts/delegation_executor.py" --verify qwen
   ```
 
 - Space requests out. Every OAuth request runs the same `coder-model`

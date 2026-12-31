@@ -150,6 +150,7 @@ class TestGeminiDelegationSkill:
         (tmp_path / "src").mkdir()
         (tmp_path / "src" / "main.py").write_text("print('hi')\n")
         (tmp_path / "docs").mkdir()
+        (tmp_path / "docs" / "guide.md").write_text("# guide\n")
 
         delegator = Delegator(config_dir=tmp_path / "config")
 
@@ -161,9 +162,9 @@ class TestGeminiDelegationSkill:
         assert "-p" in cmd
         assert "@src/main.py Analyze this code" in cmd[cmd.index("-p") + 1]
 
-        # Existing directory should be referenced with @<dir>/**/*
+        # A directory is referenced file by file, after the secret filter
         cmd = delegator.build_command("gemini", "Summarize", files=["docs"])
-        assert "@docs/**/* Summarize" in cmd[cmd.index("-p") + 1]
+        assert "@docs/guide.md Summarize" in cmd[cmd.index("-p") + 1]
 
         # Options should be translated into service flags
         cmd = delegator.build_command(

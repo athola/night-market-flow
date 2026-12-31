@@ -179,16 +179,11 @@ CLIs offer a temperature.
 
 **glimmer** takes the prompt on stdin, which is what keeps a large
 inlined context off argv and under the 128 KiB `execve` ceiling.
-Its probe checks the `ollama` binary rather than the model named in its
-subcommand, so `--verify` answers `glimmer: OK` on a host where
-`ollama list` is empty.
-The delegation does not fail at spawn: `ollama run` accepts the model
-name and tries to pull it, so the failure arrives from the registry as
-a 412 asking for a newer ollama.
-That attempt writes spinner escapes to a captured stdout, so the
-result the caller receives carries terminal control bytes wrapped
-around the error text.
-Tracked in issue #685.
+`--verify` also runs `ollama list` and fails when `muse-glimmer:30b` is
+not in it, so a host without the model is skipped by the chain.
+A direct run skips that check: `ollama run` accepts the model name and
+tries to pull it, and a failure there reaches the caller with terminal
+control bytes wrapped around the error text.
 
 ### Observed delegation results and failure shapes
 
@@ -251,16 +246,31 @@ provider's quota cannot silently reset the flags that make its CLI work.
 
 ### From the command line
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by Read, as
+it is in a SKILL.md body, and the Bash tool does not set it.
+Set it first to the conjure plugin directory, the one that holds
+`skills/` and `scripts/`.
+The `:?` form stops the command when it is unset, instead of running
+`/scripts/...`.
+
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" gemini "Analyze this module" \
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conjure plugin directory}/scripts/delegation_executor.py" gemini "Analyze this module" \
   --files src/
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" gemini --verify
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conjure plugin directory}/scripts/delegation_executor.py" gemini --verify
 ```
 
-Run these from `plugins/conjure`.
-The module imports its siblings as `scripts.quota_tracker`, so the same
-command from the repository root exits 1 on `ModuleNotFoundError`
-before it reads its arguments.
+`--files` takes files, directories, and quoted patterns such as
+`'src/**/*.py'`.
+The contents go to a third-party provider, so names that hold secrets by
+convention (`.env*`, `*.pem`, `*.key`, SSH keys, `credentials*`, and
+anything under `.ssh`, `.aws`, `.kube`, `.docker` or `.gnupg`) are
+refused when named directly and left out of a directory or pattern.
+A link is judged by its target, and a link leading out of a directory is
+left out of it.
+The filter reads names only.
+It does not find a secret written inside an ordinarily named file, an
+`@path` typed into the prompt, or what a provider CLI reads with its own
+tools.
 
 `--verify` names one service.
 Bare, it exits 2: `main` routes the flag only when a service is given,

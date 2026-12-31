@@ -8,6 +8,7 @@ contract and never imports ``Delegator``.
 
 from __future__ import annotations
 
+import glob
 import logging
 import os
 import re
@@ -43,7 +44,7 @@ except ImportError:  # pragma: no cover
                     pass
             elif path.is_dir():
                 for child in path.rglob("*"):
-                    if any(part in skip_dirs for part in child.parts):
+                    if any(part in skip_dirs for part in child.relative_to(path).parts):
                         continue
                     if child.is_file():
                         try:
@@ -76,9 +77,9 @@ _ARGV_OVERHEAD_BYTES = 256
 _MIN_INLINE_FILE_BYTES = 512
 
 
-# Names that hold secrets by convention. A directory expanded into a prompt
-# for a third-party provider must not carry them; a file the caller names
-# explicitly is still read.
+# Names that hold secrets by convention. File context goes to a third-party
+# provider, so a match is refused when named directly and left out of an
+# expanded directory.
 _SECRET_NAME = re.compile(
     r"\.env(\..*)?|.*\.(pem|key|p12|pfx)|id_(rsa|dsa|ecdsa|ed25519)(\.pub)?"
     r"|credentials.*|.*\.secrets?|\.netrc|\.npmrc|\.pypirc"
@@ -90,48 +91,107 @@ _SECRET_NAME = re.compile(
 _SECRET_DIRS = {".ssh", ".gnupg", ".aws", ".kube", ".docker"}
 
 
-def _expanded_file_is_safe(child: Path, root: Path) -> bool:
-    """Report whether a file found by directory expansion may be inlined.
+def _holds_secrets(path: Path, root: Path | None = None) -> bool:
+    """Report whether ``path`` is secret by name, itself or what it links to.
 
     The filter judges the file that is read, not only the name it is read
-    through: an in-tree ``notes.txt -> .env`` link is a secret.
+    through: a ``notes.txt -> .env`` link is a secret. Directory names are
+    judged from ``root`` down, or along the whole path when ``path`` was
+    named by the caller.
     """
-    real_root = root.resolve()
-    target = child.resolve()
+    for seen, base in (
+        (path.absolute(), root.absolute() if root else None),
+        (path.resolve(), root.resolve() if root else None),
+    ):
+        parts = seen.relative_to(base).parts if base else seen.parts
+        if _SECRET_NAME.fullmatch(seen.name) or _SECRET_DIRS.intersection(parts):
+            return True
+    return False
+
+
+def _expanded_file_is_safe(child: Path, root: Path) -> bool:
+    """Report whether a file found by directory expansion may be sent."""
     # A symlink can point anywhere; only content under the root was asked for.
-    try:
-        target_parts = target.relative_to(real_root).parts
-    except ValueError:
+    if not child.resolve().is_relative_to(root.resolve()):
         return False
-    link_parts = child.relative_to(root).parts
-    for parts in (link_parts, target_parts):
-        if _SECRET_NAME.fullmatch(parts[-1]) or _SECRET_DIRS.intersection(parts):
-            return False
-    return child.is_file()
+    return not _holds_secrets(child, root)
+
+
+class ArgumentTooLongError(ValueError):
+    """The file references do not fit this provider's argument."""
+
+
+_WILDCARD = re.compile(r"[*?[]")
+
+
+def _pattern_matches(pattern: str, skip_dirs: set[str]) -> list[Path]:
+    """Expand a file pattern, holding each match to the directory filter.
+
+    Matches are filtered as an expanded directory is, below the leading part
+    of the pattern that has no wildcard.
+    """
+    fixed: list[str] = []
+    for part in Path(pattern).parts:
+        if _WILDCARD.search(part):
+            break
+        fixed.append(part)
+    root = Path(*fixed) if fixed else Path(".")
+    matched: list[Path] = []
+    for found in sorted(glob.glob(pattern, recursive=True)):
+        child = Path(found)
+        if not child.is_file() or skip_dirs.intersection(child.relative_to(root).parts):
+            continue
+        if _expanded_file_is_safe(child, root):
+            matched.append(child)
+        else:
+            logger.warning("secret or out-of-tree file, not sent: %s", child)
+    return matched
 
 
 def _iter_context_files(files: list[str]) -> list[Path]:
-    """Expand the requested paths into a stable list of readable files."""
+    """Expand the requested paths into a stable list of files to send.
+
+    Raises:
+        ValueError: a path the caller named is secret by name.
+
+    """
     skip_dirs = {".git", ".venv", "venv", "node_modules", "__pycache__"}
     resolved: list[Path] = []
     for file_path in files:
         path = Path(file_path)
+        if not path.exists() and _WILDCARD.search(file_path):
+            matched = _pattern_matches(file_path, skip_dirs)
+            if not matched:
+                logger.warning("context pattern sent no file: %s", file_path)
+            resolved.extend(matched)
+            continue
+        if not path.exists():
+            # The model would be asked about a file it never receives.
+            logger.warning("context file not found, not sent: %s", file_path)
+            continue
+        if _holds_secrets(path):
+            raise ValueError(
+                f"not sending {file_path}: its name marks it as holding secrets"
+            )
         if path.is_file():
             resolved.append(path)
-        elif path.is_dir():
-            if any(part in skip_dirs for part in path.parts):
+            continue
+        if path.name in skip_dirs:
+            logger.warning("dependency directory, not sent: %s", file_path)
+            continue
+        children: list[Path] = []
+        for root, dirs, names in os.walk(path):
+            # Prune in place: rglob would enter node_modules and .git
+            # before the filter could reject each file.
+            dirs[:] = [d for d in dirs if d not in skip_dirs]
+            children.extend(Path(root, name) for name in names)
+        for child in sorted(children):
+            if not child.is_file():
                 continue
-            children: list[Path] = []
-            for root, dirs, names in os.walk(path):
-                # Prune in place: rglob would enter node_modules and .git
-                # before the filter could reject each file.
-                dirs[:] = [d for d in dirs if d not in skip_dirs]
-                children.extend(Path(root, name) for name in names)
-            resolved.extend(
-                child
-                for child in sorted(children)
-                if _expanded_file_is_safe(child, path)
-            )
+            if _expanded_file_is_safe(child, path):
+                resolved.append(child)
+            else:
+                logger.warning("secret or out-of-tree file, not sent: %s", child)
     return resolved
 
 
@@ -261,18 +321,15 @@ def _compose_prompt_with_files(
         context = _inline_context(files, max(0, min(MAX_INLINE_CONTEXT_BYTES, room)))
         return f"{context}\n\n{prompt}" if context else prompt
 
-    file_refs = []
-    for file_path in files:
-        path = Path(file_path)
-        if path.exists():
-            if path.is_file():
-                file_refs.append(f"@{file_path}")
-            elif path.is_dir():
-                # Use glob pattern for directories
-                file_refs.append(f"@{file_path}/**/*")
-        else:
-            # The model would be asked about a file it never receives.
-            logger.warning("context file not found, not sent: %s", file_path)
-    if file_refs:
-        return " ".join(file_refs) + " " + prompt
-    return prompt
+    # One reference per file: a directory glob would be expanded by the CLI,
+    # past the secret filter.
+    file_refs = " ".join(f"@{path}" for path in _iter_context_files(files))
+    if not file_refs:
+        return prompt
+    composed = f"{file_refs} {prompt}"
+    if len(composed.encode("utf-8")) > _MAX_ARG_STRLEN - _ARGV_OVERHEAD_BYTES:
+        raise ArgumentTooLongError(
+            f"{service.name}: the file references are too long for one "
+            "argument; name fewer files or a smaller directory"
+        )
+    return composed

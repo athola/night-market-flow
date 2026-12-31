@@ -93,7 +93,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" qwen "Analyze thi
 
 # With specific model
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" qwen "Summarize" \
-  --files src/**/*.py --model coder-model
+  --files 'src/**/*.py' --model coder-model
 
 # With output format
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" qwen "Extract functions" \
@@ -123,7 +123,7 @@ The shared delegation executor can auto-select the best service:
 ```bash
 # Auto-select a service for the task
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" auto "Analyze large codebase" \
-  --files src/**/*
+  --files 'src/**/*'
 ```
 
 ## Qwen-Specific Details

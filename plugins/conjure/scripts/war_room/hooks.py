@@ -14,8 +14,13 @@ def _matched(keywords: list[str], text: str) -> list[str]:
 
     Anchoring the start keeps "vs" from matching inside "devs" while
     "refactor" still matches "refactoring".
+    "vs" is a whole word, so it does not match "vsphere" either.
     """
-    return [kw for kw in keywords if re.search(rf"\b{re.escape(kw)}", text)]
+    return [
+        kw
+        for kw in keywords
+        if re.search(rf"\b{re.escape(kw)}" + (r"\b" if kw == "vs" else ""), text)
+    ]
 
 
 def should_suggest_war_room(

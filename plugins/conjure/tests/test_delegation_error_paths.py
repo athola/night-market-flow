@@ -21,6 +21,7 @@ from scripts.delegation_executor import (
     Delegator,
     ExecutionResult,
 )
+from scripts.provider_ledger import ProviderLedger
 
 # -------------------------------------------------------------------
 # smart_delegate - no services
@@ -766,3 +767,28 @@ def test_an_unwritable_ledger_does_not_stop_the_chain(
     ):
         Delegator(config_dir=temp_config_dir).smart_delegate("p")
     assert mock_execute.call_count > 1
+
+
+class TestAnAnswerClearsARecordedRefusal:
+    """A delegation that answered is the one real credential check."""
+
+    @patch.object(Delegator, "execute")
+    @patch.object(Delegator, "verify_service")
+    def test_answer_after_a_refusal_marks_the_provider_available(
+        self, mock_verify: MagicMock, mock_execute: MagicMock, temp_config_dir
+    ) -> None:
+        """A real answer is stronger evidence than the refusal on record."""
+        path = temp_config_dir / "provider-state.json"
+        earlier = ProviderLedger(path)
+        earlier.record_failure("qwen", "credential refused")
+        earlier.save()
+        mock_verify.side_effect = lambda name: (name == "qwen", [])
+        mock_execute.return_value = ExecutionResult(
+            success=True, stdout="an answer", stderr="", exit_code=0, duration=1.0
+        )
+
+        assert Delegator(config_dir=temp_config_dir).smart_delegate("p").success
+
+        record = ProviderLedger(path).get("qwen")
+        assert record.last_error is None
+        assert record.auth_confirmed_at is not None

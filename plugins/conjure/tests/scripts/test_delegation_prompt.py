@@ -95,11 +95,11 @@ class TestContextFiles:
             "a.txt",
         ]
 
-    def test_root_inside_a_skip_directory_yields_nothing(self, tmp_path: Path) -> None:
-        """The skip test reads every path part, the requested root included."""
-        root = tmp_path / "venv" / "proj"
-        root.mkdir(parents=True)
-        (root / "f.py").write_text("x")
+    def test_a_named_skip_directory_yields_nothing(self, tmp_path: Path) -> None:
+        """Asking for `node_modules` outright does not lift the skip."""
+        root = tmp_path / "node_modules"
+        root.mkdir()
+        (root / "f.js").write_text("x")
         assert _iter_context_files([str(root)]) == []
 
 
@@ -133,18 +133,17 @@ class TestInlineContext:
 class TestComposePromptWithFiles:
     """Contract for compose prompt with files."""
 
-    def test_reference_provider_gets_at_paths_and_a_dir_glob(
-        self, tmp_path: Path
-    ) -> None:
+    def test_reference_provider_gets_an_at_path_per_file(self, tmp_path: Path) -> None:
         """A path that does not exist is left out rather than passed as a reference the CLI would then fail on."""
         one = tmp_path / "one.txt"
         one.write_text("alpha")
         sub = tmp_path / "sub"
         sub.mkdir()
+        (sub / "two.py").write_text("beta")
         composed = _compose_prompt_with_files(
             _service(inline_files=False), "go", [str(one), str(sub), "/nope"]
         )
-        assert composed == f"@{one} @{sub}/**/* go"
+        assert composed == f"@{one} @{sub / 'two.py'} go"
 
     def test_inline_provider_gets_content_before_the_prompt(
         self, tmp_path: Path
@@ -529,11 +528,76 @@ def test_inline_context_skips_tool_credential_files_and_dirs(tmp_path) -> None:
     assert names == ["main.py"]
 
 
-def test_explicitly_named_file_is_still_read(tmp_path) -> None:
-    """A file the caller names is the caller's choice, so it is read."""
-    named = tmp_path / ".env.example"
-    named.write_text("A=1\n")
-    assert _iter_context_files([str(named)]) == [named]
+@pytest.mark.parametrize(
+    "name", [".env", "server.pem", "id_rsa", "credentials.json", ".aws/config"]
+)
+def test_a_secret_named_directly_is_refused(tmp_path, name) -> None:
+    """The context goes to a third party, however the file was named."""
+    named = tmp_path / name
+    named.parent.mkdir(exist_ok=True)
+    named.write_text("SECRET\n")
+    with pytest.raises(ValueError, match="secret"):
+        _iter_context_files([str(named)])
+
+
+def test_a_link_to_a_secret_named_directly_is_refused(tmp_path) -> None:
+    """A harmless link name must not carry `.env` to a provider."""
+    (tmp_path / ".env").write_text("SECRET\n")
+    (tmp_path / "notes.txt").symlink_to(tmp_path / ".env")
+    with pytest.raises(ValueError, match="secret"):
+        _iter_context_files([str(tmp_path / "notes.txt")])
+
+
+def test_a_secret_directory_named_directly_is_refused(tmp_path) -> None:
+    """Files in `.ssh` have ordinary names, so the folder itself is the signal."""
+    (tmp_path / ".ssh").mkdir()
+    (tmp_path / ".ssh" / "config").write_text("SECRET\n")
+    with pytest.raises(ValueError, match="secret"):
+        _iter_context_files([str(tmp_path / ".ssh")])
+
+
+def test_at_path_providers_are_given_only_the_filtered_files(tmp_path, caplog) -> None:
+    """A `dir/**/*` reference let the CLI read the secrets itself."""
+    at_path = next(
+        s for s in SERVICES.values() if not s.inline_files and not s.stdin_prompt
+    )
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "main.py").write_text("x = 1\n")
+    (tree / ".env").write_text("SECRET\n")
+
+    with caplog.at_level(logging.WARNING):
+        composed = _delivered_prompt(at_path, "explain", [str(tree)])
+
+    assert composed == f"@{tree / 'main.py'} explain"
+    assert ".env" in caplog.text
+
+
+def test_too_many_references_for_one_argument_are_refused(tmp_path) -> None:
+    """The kernel caps one argument's length, so this fails before the launch."""
+    at_path = next(
+        s for s in SERVICES.values() if not s.inline_files and not s.stdin_prompt
+    )
+    for index in range(900):
+        (tmp_path / f"{'n' * 200}{index}.py").write_text("")
+    with pytest.raises(ValueError, match="fewer files"):
+        _delivered_prompt(at_path, "explain", [str(tmp_path)])
+
+
+def test_a_project_below_a_directory_named_venv_is_still_read(tmp_path) -> None:
+    """Skip names apply below the root the caller gave, never above it."""
+    project = tmp_path / "venv" / "project"
+    project.mkdir(parents=True)
+    (project / "main.py").write_text("x = 1\n")
+    assert _iter_context_files([str(project)]) == [project / "main.py"]
+
+
+def test_missing_context_file_is_warned_for_when_inlined(tmp_path, caplog) -> None:
+    """The provider answers without the file, so the log is the only sign."""
+    missing = str(tmp_path / "nope.py")
+    with caplog.at_level(logging.WARNING):
+        _iter_context_files([missing])
+    assert missing in caplog.text
 
 
 def test_missing_context_file_is_warned_for_at_path_providers(tmp_path, caplog) -> None:

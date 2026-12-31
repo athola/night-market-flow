@@ -31,15 +31,24 @@ are trustworthy.
 
 **`unknown` is not `ok`.** It means every cheap check came back
 inconclusive, not that anything passed.
-None of these checks spawns a provider CLI: they read the environment
-and the credential files each CLI names in its own error messages.
+No credential check spawns a provider CLI: each reads the environment
+and the credential files the CLI names in its own error messages.
+The table does run each installed CLI for its version, and `ollama list`
+to see that the `glimmer` model is pulled.
 
 The only way to resolve an `unknown` is to run one delegation and read
 what comes back. Run it from `plugins/conjure`, substituting the
 provider whose row you are resolving:
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by Read, as
+it is in a SKILL.md body, and the Bash tool does not set it.
+Set it first to the conjure plugin directory, the one that holds
+`skills/` and `scripts/`.
+The `:?` form stops the command when it is unset, instead of running
+`/scripts/...`.
+
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" codex "Reply with exactly: pong"
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conjure plugin directory}/scripts/delegation_executor.py" codex "Reply with exactly: pong"
 ```
 
 `codex` is the honest example: its `auth.json` records a

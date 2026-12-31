@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
-from delegation_executor import Delegator, ExecutionResult
+from delegation_executor import Delegator, ExecutionResult, estimate_tokens
 from quota_tracker import GeminiQuotaTracker
 from usage_logger import GeminiUsageLogger, UsageEntry
 
@@ -54,7 +54,9 @@ class TestDelegationExecutorIntegration:
         assert result.success is True
         assert "Analysis complete" in result.stdout
         assert result.service == "gemini"
-        assert result.tokens_used >= 0
+        assert result.tokens_used == estimate_tokens(
+            file_paths, "Analyze these files and provide recommendations"
+        )
         assert result.duration > 0
 
         # Step 4: Check usage was logged
@@ -140,7 +142,7 @@ class TestQuotaTrackerIntegration:
         # estimate_task_tokens handles empty input
         tokens = tracker.estimate_task_tokens([], prompt_length=400)
         assert isinstance(tokens, int)
-        assert tokens >= 0
+        assert tokens == 100
 
 
 class TestUsageLoggerIntegration:
@@ -265,8 +267,8 @@ class TestUsageLoggerIntegration:
 
             # Verify usage logging
             usage_summary = usage_logger.get_usage_summary()
-            assert usage_summary["total_requests"] >= 1
-            assert usage_summary["total_tokens"] >= 0
+            assert usage_summary["total_requests"] == 1
+            assert usage_summary["total_tokens"] == result.tokens_used
 
     def test_exhausted_daily_quota_reports_critical_with_warning(self) -> None:
         """A tracker at its daily request limit reports critical and says why."""

@@ -560,3 +560,49 @@ class TestDefaultPathFollowsHome:
 
         expected = tmp_path / ".claude" / "hooks" / "delegation" / "provider-state.json"
         assert ProviderLedger().path == expected
+
+
+class TestARecordedFailureOutranksAProbe:
+    """No probe exercises a credential, so a passing one proves nothing."""
+
+    def test_passing_probe_keeps_a_recorded_refusal(self, ledger_path: Path) -> None:
+        """A probe sees the binary, and says nothing about a refused credential."""
+        earlier = ProviderLedger(ledger_path)
+        earlier.record_failure("gemini", "credential refused", now=1000.0)
+        earlier.save()
+
+        write_ledger(
+            [TestSetupWritesTheLedger._state("gemini")], path=ledger_path, now=1100.0
+        )
+
+        ledger = ProviderLedger(ledger_path)
+        assert ledger.available(now=1100.0) == ()
+        assert ledger.get("gemini").last_error == "credential refused"
+        assert ledger.get("gemini").installed is True
+        assert ledger.get("gemini").recorded_at == 1000.0
+
+    def test_refusal_older_than_the_ttl_is_replaced(self, ledger_path: Path) -> None:
+        """An expired refusal must not keep a repaired provider out for good."""
+        earlier = ProviderLedger(ledger_path)
+        earlier.record_failure("gemini", "credential refused", now=1000.0)
+        earlier.save()
+        later = 1000.0 + earlier.ttl_seconds + 1
+
+        write_ledger(
+            [TestSetupWritesTheLedger._state("gemini")], path=ledger_path, now=later
+        )
+
+        assert ProviderLedger(ledger_path).available(now=later) == ("gemini",)
+
+
+def test_a_failure_an_earlier_probe_wrote_is_replaced_by_a_passing_one(
+    ledger_path: Path,
+) -> None:
+    """A variable set after the first run is ready on the next one."""
+    state = TestSetupWritesTheLedger._state
+    broken = state("gemini", authenticated=False, issues=("key unset",))
+    write_ledger([broken], path=ledger_path, now=1000.0)
+
+    write_ledger([state("gemini")], path=ledger_path, now=1100.0)
+
+    assert ProviderLedger(ledger_path).available(now=1100.0) == ("gemini",)

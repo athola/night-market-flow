@@ -21,10 +21,14 @@ from typing import Any
 # bin/status.sh imports this module with only scripts/ on the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from scripts._vendored_leyline_atomic_file import write_atomic
+    from scripts._vendored_leyline_atomic_file import (
+        file_lock,
+        write_atomic,
+    )
     from scripts.usage_log_rotation import MAX_LOG_BYTES, append_line, read_lines
 except ImportError:  # bin/status.sh puts only scripts/ on sys.path
     from _vendored_leyline_atomic_file import (  # type: ignore[import-not-found,no-redef]  # same module, loaded by bare name
+        file_lock,
         write_atomic,
     )
     from usage_log_rotation import (  # type: ignore[import-not-found,no-redef]  # same module, loaded by bare name
@@ -127,36 +131,40 @@ class GeminiUsageLogger:
     def _update_session_stats(self, log_entry: dict[str, Any]) -> None:
         """Update current session statistics."""
         try:
-            # Declared before the branch, not on one arm of it. Annotating only
-            # the loaded arm left the literal below to infer as dict[str, str],
-            # and the int counters assigned further down are not assignable to
-            # that.
-            session_data: dict[str, Any]
-            if self.session_file.exists():
-                with open(self.session_file) as f:
-                    session_data = json.load(f)
-            else:
-                session_data = {"session_id": self._get_session_id()}
+            # Two loggers reading the same count would each write count + 1.
+            with file_lock(self.session_file):
+                # Declared before the branch, not on one arm of it. Annotating only
+                # the loaded arm left the literal below to infer as dict[str, str],
+                # and the int counters assigned further down are not assignable to
+                # that.
+                session_data: dict[str, Any]
+                if self.session_file.exists():
+                    with open(self.session_file) as f:
+                        session_data = json.load(f)
+                else:
+                    session_data = {"session_id": self._get_session_id()}
 
-            # Update stats
-            session_data["last_activity"] = log_entry["timestamp"]
+                # Update stats
+                session_data["last_activity"] = log_entry["timestamp"]
 
-            # validate numeric fields exist with correct type
-            total_requests: int = int(session_data.get("total_requests", 0))
-            total_tokens: int = int(session_data.get("total_tokens", 0))
-            successful_requests: int = int(session_data.get("successful_requests", 0))
+                # validate numeric fields exist with correct type
+                total_requests: int = int(session_data.get("total_requests", 0))
+                total_tokens: int = int(session_data.get("total_tokens", 0))
+                successful_requests: int = int(
+                    session_data.get("successful_requests", 0)
+                )
 
-            session_data["total_requests"] = total_requests + 1
-            actual = int(log_entry["actual_tokens"])
-            session_data["total_tokens"] = total_tokens + actual
-            if log_entry["success"]:
-                session_data["successful_requests"] = successful_requests + 1
+                session_data["total_requests"] = total_requests + 1
+                actual = int(log_entry["actual_tokens"])
+                session_data["total_tokens"] = total_tokens + actual
+                if log_entry["success"]:
+                    session_data["successful_requests"] = successful_requests + 1
 
-            # An interrupted dump must not leave a truncated file for the
-            # next read to discard, nor clobber a concurrent update's temp.
-            write_atomic(
-                self.session_file, json.dumps(session_data, indent=2), mode=None
-            )
+                # An interrupted dump must not leave a truncated file for the
+                # next read to discard, nor clobber a concurrent update's temp.
+                write_atomic(
+                    self.session_file, json.dumps(session_data, indent=2), mode=None
+                )
 
         except (json.JSONDecodeError, OSError, KeyError, TypeError) as e:
             # Don't let logging errors break the main flow, but say so at a

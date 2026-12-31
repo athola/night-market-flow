@@ -28,6 +28,7 @@ if _PLUGIN_ROOT not in sys.path:
 from scripts.delegation_envelope import read_envelope
 from scripts.delegation_prompt import (
     MAX_INLINE_CONTEXT_BYTES,
+    ArgumentTooLongError,
     _delivered_prompt,
     _prompt_argv,
     estimate_tokens,
@@ -718,17 +719,25 @@ class Delegator:
                     continue
 
             call_timeout = timeout if remaining is None else min(timeout, remaining)
-            result = self.execute(
-                service_name,
-                prompt,
-                files,
-                self._smart_options(service_name, requirements),
-                timeout=call_timeout,
-            )
+            try:
+                result = self.execute(
+                    service_name,
+                    prompt,
+                    files,
+                    self._smart_options(service_name, requirements),
+                    timeout=call_timeout,
+                )
+            except ArgumentTooLongError as exc:
+                # A provider that inlines its context can still take it.
+                attempts.append(Attempt(service=service_name, reason=str(exc)))
+                continue
             refused = refused_credential_output(
                 result.stdout, result.stderr, self.services[service_name]
             )
             if _answered(result) and not refused:
+                ledger = ProviderLedger(self.config_dir / "provider-state.json")
+                if ledger.clear_failure(service_name):
+                    self._save_ledger(ledger)
                 # The chain names the service rather than trusting the result
                 # to carry it: smart_delegate is what chose the provider, and
                 # a caller reading result.service after a fallback chain
@@ -751,11 +760,7 @@ class Delegator:
                 # refuses its key stayed listed as ready until the TTL ran out.
                 ledger = ProviderLedger(self.config_dir / "provider-state.json")
                 ledger.record_failure(service_name, "credential refused")
-                try:
-                    ledger.save()
-                except OSError as exc:
-                    # The chain matters more than the cache: keep falling back.
-                    logger.warning("provider ledger not saved: %s", exc)
+                self._save_ledger(ledger)
             attempts.append(
                 Attempt(
                     service=service_name,
@@ -771,6 +776,14 @@ class Delegator:
             "No provider answered; handle this task locally.",
             attempts=tuple(attempts),
         )
+
+    @staticmethod
+    def _save_ledger(ledger: ProviderLedger) -> None:
+        """Save the ledger. The chain matters more than the cache."""
+        try:
+            ledger.save()
+        except OSError as exc:
+            logger.warning("provider ledger not saved: %s", exc)
 
     @staticmethod
     def _no_delegation(
@@ -1107,13 +1120,17 @@ def main() -> None:
     if args.service == "auto":
         if args.access == "write" or args.resume:
             parser.error("--write and --resume need a named service")
-        result = delegator.smart_delegate(
-            args.prompt,
-            args.files,
-            {"read_only": args.access == "read"},
-            timeout=args.timeout,
-            total_timeout=args.total_timeout,
-        )
+        try:
+            result = delegator.smart_delegate(
+                args.prompt,
+                args.files,
+                {"read_only": args.access == "read"},
+                timeout=args.timeout,
+                total_timeout=args.total_timeout,
+            )
+        except ValueError as exc:
+            # A file this run must not send. No provider would be different.
+            parser.error(str(exc))
         if result.fallback_reason:
             _report_fallback(result)
             raise SystemExit(1)

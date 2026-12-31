@@ -159,7 +159,7 @@ DELEGATE_TARGETS := $(addprefix delegate-,$(PROVIDERS))
 
 $(DELEGATE_TARGETS): delegate-%:
 	@echo "Delegating to $*..."
-	$(UV_RUN) python scripts/delegation_executor.py $* "$$PROMPT" $${FILES:+--files $$FILES}
+	set -f; $(UV_RUN) python scripts/delegation_executor.py $* "$$PROMPT" $${FILES:+--files $$FILES}
 
 delegate-test: ## Test all delegation services
 	@echo "Testing delegation services..."

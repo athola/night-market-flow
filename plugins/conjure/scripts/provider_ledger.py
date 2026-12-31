@@ -72,6 +72,9 @@ class ProviderRecord:
     auth_confirmed_at: float | None
     recorded_at: float
     last_error: str | None = None
+    #: A delegation saw this failure, so no probe may clear it: no probe
+    #: exercises a credential. A probe's own finding stays False.
+    refused: bool = False
 
 
 class ProviderLedger:
@@ -148,11 +151,35 @@ class ProviderLedger:
                 auth_confirmed_at=None,
                 recorded_at=stamp,
                 last_error=error,
+                refused=True,
             )
             return
         self._records[name] = replace(
-            existing, auth_confirmed_at=None, last_error=error, recorded_at=stamp
+            existing,
+            auth_confirmed_at=None,
+            last_error=error,
+            refused=True,
+            recorded_at=stamp,
         )
+
+    def clear_failure(self, name: str, now: float | None = None) -> bool:
+        """Note that a provider answered, if it has a recorded failure.
+
+        Returns whether the ledger changed and needs saving.
+        """
+        existing = self._records.get(name)
+        if existing is None or existing.last_error is None:
+            return False
+        stamp = time.time() if now is None else now
+        self._records[name] = replace(
+            existing,
+            installed=True,
+            auth_confirmed_at=stamp,
+            last_error=None,
+            refused=False,
+            recorded_at=stamp,
+        )
+        return True
 
     def is_fresh(self, name: str, now: float | None = None) -> bool:
         """Whether the installed facts for ``name`` are inside the TTL."""

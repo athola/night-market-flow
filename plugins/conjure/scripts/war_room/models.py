@@ -106,8 +106,15 @@ class MerkleDAG:
         self.root_hash = sha256(combined.encode()).hexdigest()
 
     def get_anonymized_view(self, phase: str | None = None) -> list[dict[str, Any]]:
-        """Return contributions with attribution masked."""
-        nodes_iter = list(self.nodes.values())
+        """Return contributions with attribution masked.
+
+        A later round replaces an expert's earlier contribution to the same
+        phase, so a ballot never ranks both. ``unseal`` keeps every round.
+        """
+        latest = {(n.phase, n.expert_role): n for n in self.nodes.values()}
+        nodes_iter = [
+            n for n in self.nodes.values() if latest[n.phase, n.expert_role] is n
+        ]
         if phase:
             nodes_iter = [n for n in nodes_iter if n.phase == phase]
         return [

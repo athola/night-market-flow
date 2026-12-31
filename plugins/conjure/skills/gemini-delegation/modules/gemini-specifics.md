@@ -45,7 +45,7 @@ checked 2026-10-26.
 - Limits follow the plan behind `GEMINI_API_KEY`. The 60 RPM and 1000
   requests a day in `quota_tracker.py` are old free-tier figures
 - Consider `gemini-3.8-flash` to reduce RPM usage
-- Use `~/conjure/hooks/gemini/status.sh` for quick check
+- Use `${CLAUDE_PLUGIN_ROOT:?set it to the conjure plugin directory}/bin/status.sh` for quick check
 
 ### Context Too Large
 - Use selective globbing: `src/**/*.py` instead of `src/**/*`

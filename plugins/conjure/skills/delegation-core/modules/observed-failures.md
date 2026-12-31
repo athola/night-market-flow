@@ -157,9 +157,8 @@ Two smaller asymmetries are worth knowing before debugging one.
 `verify_service` answers an unknown service with a named issue while
 `execute` raises `KeyError`, so the same typo is a diagnosis on one
 path and a traceback on the other.
-And in `config.json` a misspelled field raises `TypeError` naming the
-field, while a missing brace is swallowed at debug level and leaves the
-defaults in place, so the louder mistake is the smaller one.
+A `config.json` that does not parse, or that holds a misspelled field,
+logs an error and turns delegation off until the file is fixed.
 
 `VERIFIED_BINARIES` does not gate any of this.
 A service added through `config.json` registers under whatever binary
@@ -169,6 +168,13 @@ The map gates install advice in `delegation_setup.py`, where
 guessing a command, which is the check #655 exists to keep.
 
 ## Reproducing the probes
+
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by Read, as
+it is in a SKILL.md body, and the Bash tool does not set it.
+Set it first to the conjure plugin directory, the one that holds
+`skills/` and `scripts/`.
+The `:?` form stops the command when it is unset, instead of running
+`/scripts/...`.
 
 Each row here and in the dialect table of `shared-shell-execution.md`
 came from asking the binary rather than the docs.
@@ -189,8 +195,8 @@ because the question there is what reaches a caller.
 Run the pair per provider and compare, from `plugins/conjure`:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" codex --verify
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" codex "Reply with: pong"
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conjure plugin directory}/scripts/delegation_executor.py" codex --verify
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conjure plugin directory}/scripts/delegation_executor.py" codex "Reply with: pong"
 ```
 
 Redirect each to a file before reading it: codex answers a four-word
@@ -201,15 +207,15 @@ The failure shapes need no credentials, and the two that matter most
 are one command each:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_executor.py" gemini "--usage"
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conjure plugin directory}/scripts/delegation_executor.py" gemini "--usage"
 uv run python -c "import sys; sys.path.insert(0, '.'); \
 from scripts.delegation_executor import _delivered_prompt, Delegator; \
 print(repr(_delivered_prompt(Delegator().services['minimax'], 'ASK', ['/nope'])))"
 ```
 
 The first prints a usage report and exits 0.
-The second prints `'ASK'`, which is the whole signal a caller gets when
-the context it asked for did not resolve.
+The second prints `'ASK'` and logs a warning naming the path, which is
+the signal a caller gets when the context it asked for did not resolve.
 
 Reproducing any of this writes to the same log `--usage` reads.
 Nothing marks a probe as a probe, so a sweep of the eight providers

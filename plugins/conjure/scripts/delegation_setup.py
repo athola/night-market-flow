@@ -21,7 +21,7 @@ import subprocess  # nosec B404
 import sys
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 # Run by path (`python scripts/delegation_setup.py`, as the skill and the
@@ -38,6 +38,7 @@ from scripts.delegation_services import (
     child_environment,
     credential_file_issues,
 )
+from scripts.delegation_verify import readiness_issues
 from scripts.provider_ledger import ProviderLedger, ProviderRecord
 
 _PROBE_TIMEOUT_SECONDS = 10
@@ -153,6 +154,11 @@ def probe_provider(delegator: Delegator, name: str) -> ProviderState:
     # runs no process at all.
     file_issues = credential_file_issues(service)
     issues.extend(issue[0].lower() + issue[1:] for issue in file_issues)
+
+    # A readiness probe asks whether the provider can serve a request (for a
+    # local runtime, whether the model is pulled). It checks no credential.
+    if installed and service.readiness_probe:
+        issues.extend(readiness_issues(service, child_environment(service)[0]))
 
     return ProviderState(
         missing_variables=tuple(missing_variables),
@@ -352,10 +358,28 @@ def write_ledger(
     spawn the probe that would find out; ``auth_checked`` is what says
     so. Only a checked confirmation reaches the ledger, so "we did not
     look" cannot be read back as "it works".
+
+    No probe exercises a credential, so a passing probe leaves a refusal a
+    delegation saw in place until it is older than the TTL.
     """
     stamp = time.time() if now is None else now
     ledger = ProviderLedger(path)
     for state in states:
+        if (
+            not state.issues
+            and state.name in ledger.names()
+            and ledger.get(state.name).refused
+            and ledger.is_fresh(state.name, now=stamp)
+        ):
+            # recorded_at stays at the failure, so that the failure expires.
+            ledger.record(
+                replace(
+                    ledger.get(state.name),
+                    installed=state.installed,
+                    version=state.version,
+                )
+            )
+            continue
         confirmed = state.authenticated and state.auth_checked and not state.issues
         ledger.record(
             ProviderRecord(

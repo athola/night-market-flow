@@ -102,6 +102,7 @@ async def phase_intel(
             "intelligence_officer", "[Intel Officer not invoked - lightweight mode]"
         ),
         "context_files": context_files,
+        "officer_asked": "intelligence_officer" in experts_to_invoke,
     }
     session.phases_completed.append("intel")
 
@@ -146,6 +147,7 @@ async def phase_coa_development(
     session.artifacts["coa"] = {
         "raw_coas": results,
         "count": len(results),
+        "asked": len(experts_to_invoke),
     }
     session.phases_completed.append("coa")
 
@@ -154,11 +156,12 @@ async def should_escalate(session: WarRoomSession) -> bool:
     """Check if Supreme Commander should escalate to full council.
 
     Escalation triggers:
-    1. COA count < 2 (need more perspectives)
+    1. Fewer COAs than the panel could give, up to 2. The lightweight
+       panel asks one expert, so one answer from it is enough.
     2. Keywords indicating complexity in assessment
     """
-    coa_count = session.artifacts.get("coa", {}).get("count", 0)
-    if coa_count < 2:
+    coa = session.artifacts.get("coa", {})
+    if coa.get("count", 0) < min(2, coa.get("asked", 2)):
         session.escalation_reason = "Insufficient COA diversity"
         return True
 
@@ -193,7 +196,7 @@ async def escalate(
     session.mode = "full_council"
 
     # Invoke additional intel if not already done
-    if "intel_report" not in session.artifacts.get("intel", {}):
+    if not session.artifacts.get("intel", {}).get("officer_asked"):
         context_str = ", ".join(context_files) if context_files else "None"
         prompt = INTEL_PROMPT_OFFICER.format(
             problem=session.problem_statement,

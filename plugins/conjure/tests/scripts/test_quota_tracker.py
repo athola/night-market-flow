@@ -371,7 +371,7 @@ class TestGeminiQuotaTracker:
         result = tracker.estimate_file_tokens(empty)
 
         # The heuristic: (len(text) // 4) + 6 = (0 // 4) + 6 = 6
-        assert result >= 0
+        assert result == 6
 
 
 class TestTokenEstimation:

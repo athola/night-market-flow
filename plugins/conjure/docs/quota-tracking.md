@@ -163,8 +163,8 @@ from conjure.scripts.quota_tracker import GeminiQuotaTracker
 tracker = GeminiQuotaTracker()
 
 # Check quota status
-healthy, warnings = tracker.get_quota_status()
-if not healthy:
+level, warnings = tracker.get_quota_status()  # healthy, warning, critical
+if level != "healthy":
     print("Quota issues:")
     for warning in warnings:
         print(f"  - {warning}")
@@ -198,26 +198,21 @@ own per-call log in `~/.claude/hooks/delegation/usage.jsonl`, which
 ### CLI Interface
 
 ```bash
-# Check current quota status
+# Check current quota status. Each meter at 80% or more adds a warning.
 $ python scripts/quota_tracker.py --status
-Status: healthy
-  RPM: 45/60 (75%)
-  TPM: 24560/32000 (76%)
-  Daily requests: 234/1000 (23%)
-  Daily tokens: 456789/1000000 (45%)
+warning
+  WARNING: RPM at 83.3% (50/60)
 
-# Validate configuration
+# Validate configuration. A bad value prints an [ERROR] line and exits 1.
 $ python scripts/quota_tracker.py --validate-config
-Quota configuration validation:
   requests_per_minute: 60
   requests_per_day: 1000
   tokens_per_minute: 32000
   tokens_per_day: 1000000
-  Configuration is valid
 
 # Estimate tokens for files
 $ python scripts/quota_tracker.py --estimate README.md pyproject.toml
-Estimated tokens for ['README.md', 'pyproject.toml']: 2,368
+Estimated tokens: 2368
 ```
 
 ## Storage
@@ -291,36 +286,17 @@ tokens = estimate_tokens_from_gemini_command(
 ### Unit Tests
 
 ```python
-def test_quota_status_checking():
-    """Test quota status returns correct warnings"""
+def test_status_turns_critical_at_the_request_limit():
+    """A tracker at its per-minute request limit reports critical."""
 
     tracker = GeminiQuotaTracker()
+    for _ in range(tracker.limits["requests_per_minute"]):
+        tracker.record_request(tokens=1)
 
-    # Normal usage
-    with patch.object(tracker, "get_current_usage") as mock_usage:
-        mock_usage.return_value = {
-            "requests_last_minute": 30,
-            "tokens_last_minute": 15000,
-            "requests_today": 500,
-            "tokens_today": 500000,
-        }
+    level, warnings = tracker.get_quota_status()
 
-        healthy, warnings = tracker.get_quota_status()
-        assert healthy
-        assert len(warnings) == 0
-
-    # High usage
-    with patch.object(tracker, "get_current_usage") as mock_usage:
-        mock_usage.return_value = {
-            "requests_last_minute": 58,  # Near limit
-            "tokens_last_minute": 31000,  # Near limit
-            "requests_today": 950,  # Near limit
-            "tokens_today": 950000,  # Near limit
-        }
-
-        healthy, warnings = tracker.get_quota_status()
-        assert not healthy
-        assert len(warnings) == 4
+    assert level == "critical"
+    assert warnings[0].startswith("RPM")
 ```
 
 ### Integration Tests

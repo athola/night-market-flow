@@ -94,3 +94,42 @@ def test_make_delegate_target_does_not_expand_make_functions_in_prompt(
     assert not marker.exists()
     args = argv_log.read_text().splitlines()
     assert args[args.index("gemini") + 1] == prompt
+
+
+def test_make_delegate_target_passes_a_file_pattern_unexpanded(
+    tmp_path: Path,
+) -> None:
+    """A shell without globstar reads `**` as `*` and drops most of the tree."""
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    argv_log = tmp_path / "argv"
+    fake_uv = fake_bin / "uv"
+    fake_uv.write_text(
+        f'#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a"; done > "{argv_log}"\n'
+    )
+    fake_uv.chmod(0o755)
+    (tmp_path / "src" / "pkg").mkdir(parents=True)
+    (tmp_path / "src" / "pkg" / "a.py").write_text("")
+    pattern = f"{tmp_path}/src/**/*.py"
+
+    subprocess.run(
+        [
+            "make",
+            "-s",
+            "-C",
+            str(PLUGIN),
+            "delegate-gemini",
+            "PROMPT=p",
+            f"FILES={pattern}",
+        ],
+        env={
+            **{k: v for k, v in os.environ.items() if k != "UV"},
+            "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}",
+        },
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+
+    args = argv_log.read_text().splitlines()
+    assert args[args.index("--files") + 1 :] == [pattern]

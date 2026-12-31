@@ -165,7 +165,7 @@ class TestQuotaTrackerEdgeCases:
         result = tracker.estimate_task_tokens([], prompt_length=0)
 
         assert isinstance(result, int)
-        assert result >= 0
+        assert result == 0
 
 
 class TestUsageLoggerEdgeCases:
@@ -293,7 +293,8 @@ class TestNetworkErrorEdgeCases:
             is_available, issues = delegator.verify_service("gemini")
 
         # Empty API key should not pass authentication
-        assert is_available is False or len(issues) > 0
+        assert is_available is False
+        assert issues
 
 
 class TestConcurrentDelegation:
@@ -360,9 +361,10 @@ class TestSessionStatsAtomicity:
             stats = json.load(f)
         assert stats["total_requests"] == 2
         assert stats["successful_requests"] == 1
-        # usage.jsonl.lock is the persistent rotation lock, not a temp file.
+        # The .lock files are persistent locks, not temp files.
         assert sorted(p.name for p in tmp_path.iterdir()) == [
             "current_session.json",
+            "current_session.json.lock",
             "usage.jsonl",
             "usage.jsonl.lock",
         ]
