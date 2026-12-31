@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from scribe.session_parser import Turn
 
+from scribe.redaction import redact
 from scribe.session_parser import (
     AssistantTurn,
     ThinkingTurn,
@@ -82,49 +83,6 @@ def _sanitize_theme(theme: str) -> str:
         )
         raise ValueError(msg)
     return theme
-
-
-# Shapes of credentials a transcript can carry, replaced before anything is
-# typed into the recording. Every Type line passes through _type_lines.
-_SECRET_RES = (
-    (re.compile(r"\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}"), "[redacted]"),
-    (
-        re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}"),
-        "[redacted]",
-    ),
-    (re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"), "[redacted]"),
-    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[redacted]"),
-    (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{16,}"), "[redacted]"),
-    (
-        # The keyword ends the name, after any prefix: DB_PASSWORD,
-        # GITHUB_TOKEN. A match starts only at a word start, so a run of
-        # underscores is scanned once, not once per underscore. A prefix
-        # stays allowed (PGPASSWORD, dbpass), so the English words ending
-        # in "pass" are excluded by name rather than by requiring a
-        # separator, which would let those secrets through.
-        re.compile(
-            r"(?i)(?<!\w)(\w*?(?:(?<!by)(?<!com)(?<!sur)(?<!over)(?<!under)"
-            r"(?<!tres)pass(?:word|wd|phrase)?|secret|token"
-            r"|(?:api|access|private|secret)[_-]?key))(\s*[:=]\s*)\S+"
-        ),
-        r"\1\2[redacted]",
-    ),
-)
-
-
-def redact(text: str) -> str:
-    """Remove credentials and the home directory from recorded text.
-
-    A replay GIF is shared, and the transcript it types holds whatever the
-    session saw: keys, tokens, and paths naming the user's account.
-    """
-    for pattern, replacement in _SECRET_RES:
-        text = pattern.sub(replacement, text)
-    home = str(Path.home())
-    if home in ("", "/"):
-        return text
-    # Only a whole path component: a home of /Users/al must leave /Users/alex.
-    return re.sub(re.escape(home) + r"(?![\w-]|\.\w)", "~", text)
 
 
 _VHS_DELIMITERS = ('"', "'", "`")
@@ -324,7 +282,7 @@ def _render_multiline_text(
     """
     type_ms = _scale_ms(base_ms, speed)
     elapsed = 0.0
-    for j, text_line in enumerate(text.split("\n")):
+    for j, text_line in enumerate(redact(text).split("\n")):
         full_line = f"{prefixes[0] if j == 0 else prefixes[1]}{text_line}"
         lines.extend(_type_lines(type_ms, full_line))
         lines.append("Enter")
@@ -349,7 +307,7 @@ def _render_tool_use(lines: list[str], turn: ToolUse, config: TapeConfig) -> flo
     type_ms = _scale_ms(100, config.speed)
     # A summary can carry a multi-line command. A raw newline inside the
     # quoted Type string ends the tape line early.
-    lines.extend(_type_lines(type_ms, f"  {' '.join(turn.summary.split())}"))
+    lines.extend(_type_lines(type_ms, f"  {' '.join(redact(turn.summary).split())}"))
     lines.append("Enter")
     return type_ms + _scale_ms(50, config.speed)
 
@@ -374,7 +332,7 @@ def _render_tool_result(
 
     # Include short tool result content as a summary
     if turn.content:
-        content_lines = turn.content.strip().splitlines()
+        content_lines = redact(turn.content).strip().splitlines()
         if 0 < len(content_lines) <= _TOOL_RESULT_MAX_LINES:
             for content_line in content_lines:
                 truncated = content_line[:120]

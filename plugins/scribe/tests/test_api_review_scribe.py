@@ -11,7 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from scribe import pattern_loader
-from scribe.session_parser import detect_format, parse_session
+from scribe.session_parser import _detect_format_from_lines, parse_session
 from scribe.tape_generator import TapeConfig, generate_tape
 
 
@@ -29,7 +29,7 @@ class TestSessionParserRobustness:
     def test_detect_format_skips_non_object_json_lines(self, tmp_path: Path) -> None:
         path = _write(tmp_path / "s.jsonl", ["123", _CODEX_USER])
 
-        assert detect_format(path) == "codex"
+        assert _detect_format_from_lines(path.read_text().splitlines()) == "codex"
 
     @pytest.mark.unit
     def test_parse_session_skips_non_object_json_lines(self, tmp_path: Path) -> None:

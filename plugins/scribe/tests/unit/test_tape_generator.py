@@ -300,6 +300,7 @@ class TestTimingModel:
         config = TapeConfig(output_path="out.gif")
         tape = generate_tape(turns, config)
         lines = [line.strip() for line in tape.split("\n") if line.strip()]
+        assert any(line.startswith("Type") for line in lines)
         for i, line in enumerate(lines):
             if line.startswith("Type"):
                 assert i + 1 < len(lines)

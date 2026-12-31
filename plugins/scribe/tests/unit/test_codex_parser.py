@@ -18,7 +18,7 @@ from scribe.session_parser import (
     ToolResult,
     ToolUse,
     UserTurn,
-    detect_format,
+    _detect_format_from_lines,
     parse_session,
 )
 
@@ -332,7 +332,7 @@ class TestFormatAutoDetection:
             _claude_assistant("hi there"),
         ]
         path = _write_jsonl(tmp_path, records)
-        assert detect_format(path) == "claude"
+        assert _detect_format_from_lines(path.read_text().splitlines()) == "claude"
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -343,7 +343,7 @@ class TestFormatAutoDetection:
             _codex_assistant("hi there"),
         ]
         path = _write_jsonl(tmp_path, records)
-        assert detect_format(path) == "codex"
+        assert _detect_format_from_lines(path.read_text().splitlines()) == "codex"
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -388,7 +388,7 @@ class TestFormatAutoDetection:
         """Scenario: empty file defaults to claude format."""
         path = tmp_path / "empty.jsonl"
         path.write_text("")
-        assert detect_format(path) == "claude"
+        assert _detect_format_from_lines(path.read_text().splitlines()) == "claude"
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -402,22 +402,7 @@ class TestFormatAutoDetection:
         path = tmp_path / "corrupt_header.jsonl"
         valid_record = json.dumps({"type": "message", "role": "user", "content": "hi"})
         path.write_text(f"not json\n{valid_record}\n")
-        assert detect_format(path) == "codex"
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_detect_format_missing_file_raises_like_parse_session(
-        self, tmp_path: Path
-    ) -> None:
-        """Scenario: a missing file is an error, not a format.
-
-        Given a path to a nonexistent file
-        When detecting format
-        Then OSError propagates, as it does from parse_session, instead of
-        a "claude" answer for a file that cannot be read
-        """
-        with pytest.raises(OSError):
-            detect_format(tmp_path / "nonexistent.jsonl")
+        assert _detect_format_from_lines(path.read_text().splitlines()) == "codex"
 
     @pytest.mark.bdd
     @pytest.mark.unit

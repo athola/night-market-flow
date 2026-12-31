@@ -64,7 +64,7 @@ total=$(wc -l < file.md)
 echo "scale=2; $bullets / $total" | bc
 
 # Header depth
-grep -E '^#{1,6}\s' file.md | head -1 | grep -o '#' | wc -c
+grep -E '^#{1,6}\s' file.md | head -1 | grep -o '#' | wc -l
 ```
 
 ## Punctuation Profile

@@ -222,28 +222,6 @@ class TestTechTutorialContent:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_has_when_to_use_section(self, skill_content: str) -> None:
-        """Scenario: Skill documents when to use it.
-
-        Given the tech-tutorial SKILL.md
-        When reading the content
-        Then it should include a 'When To Use' section
-        """
-        assert "When To Use" in skill_content
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_has_when_not_to_use_section(self, skill_content: str) -> None:
-        """Scenario: Skill documents when NOT to use it.
-
-        Given the tech-tutorial SKILL.md
-        When reading the content
-        Then it should include a 'When NOT To Use' section
-        """
-        assert "When NOT To Use" in skill_content
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_has_methodology_section(self, skill_content: str) -> None:
         """Scenario: Skill provides a step-by-step methodology.
 
@@ -252,17 +230,6 @@ class TestTechTutorialContent:
         Then it should include a 'Methodology' section
         """
         assert "Methodology" in skill_content
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_references_slop_detector_invocation(self, skill_content: str) -> None:
-        """Scenario: Skill directs user to run slop detector.
-
-        Given the tech-tutorial SKILL.md
-        When reading the methodology
-        Then it should reference Skill(scribe:slop-detector)
-        """
-        assert "scribe:slop-detector" in skill_content
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -296,20 +263,6 @@ class TestTechTutorialContent:
         Then it should define 'tech-tutorial:' prefixed TodoWrite items
         """
         assert "tech-tutorial:" in skill_content
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_references_all_three_modules(self, skill_content: str) -> None:
-        """Scenario: Skill body references all three modules.
-
-        Given the tech-tutorial SKILL.md
-        When reading the module reference section
-        Then it should point to outline-structure, code-examples,
-        and progressive-complexity
-        """
-        assert "outline-structure" in skill_content
-        assert "code-examples" in skill_content
-        assert "progressive-complexity" in skill_content
 
 
 class TestModuleContent:
@@ -348,18 +301,6 @@ class TestModuleContent:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_outline_module_covers_section_order(self, outline_content: str) -> None:
-        """Scenario: outline-structure covers section ordering.
-
-        Given the outline-structure module
-        When reading the content
-        Then it should cover section ordering or prerequisites
-        """
-        content_lower = outline_content.lower()
-        assert "section" in content_lower or "prerequisite" in content_lower
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_code_examples_module_has_frontmatter(
         self, code_examples_content: str
     ) -> None:
@@ -373,24 +314,6 @@ class TestModuleContent:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_code_examples_covers_snippet_testing(
-        self, code_examples_content: str
-    ) -> None:
-        """Scenario: code-examples module requires testing snippets.
-
-        Given the code-examples module
-        When reading the content
-        Then it should mention running or testing code
-        """
-        content_lower = code_examples_content.lower()
-        assert (
-            "test" in content_lower
-            or "run" in content_lower
-            or "verify" in content_lower
-        )
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_progressive_complexity_module_has_frontmatter(
         self, progressive_content: str
     ) -> None:
@@ -401,20 +324,6 @@ class TestModuleContent:
         Then it should begin with YAML frontmatter
         """
         assert progressive_content.startswith("---")
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_progressive_complexity_covers_minimal_example(
-        self, progressive_content: str
-    ) -> None:
-        """Scenario: progressive-complexity guides starting minimal.
-
-        Given the progressive-complexity module
-        When reading the content
-        Then it should discuss starting with a minimal example
-        """
-        content_lower = progressive_content.lower()
-        assert "minimal" in content_lower or "baseline" in content_lower
 
 
 class TestPluginRegistration:

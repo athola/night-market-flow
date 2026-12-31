@@ -37,7 +37,7 @@ _CONTRACTION = re.compile(
     re.IGNORECASE,
 )
 _FIRST_PERSON = re.compile(
-    r"\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.IGNORECASE
+    r"\b(?:i(?!\.e\b)|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.IGNORECASE
 )
 _FUNCTION_WORDS = frozenset(
     "a an the and but or so of to in on at by for with from as is are was "

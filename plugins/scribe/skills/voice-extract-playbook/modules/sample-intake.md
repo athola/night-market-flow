@@ -24,7 +24,7 @@ mkdir -p "$PROFILE_DIR/learning/snapshots"
 
 # Copy and anonymize samples
 counter=1
-for f in "$SAMPLE_DIR"/*.{md,txt} 2>/dev/null; do
+for f in "$SAMPLE_DIR"/*.{md,txt}; do
   [ -f "$f" ] || continue
   padded=$(printf "%02d" $counter)
   cp "$f" "$PROFILE_DIR/samples/sample-${padded}.md"

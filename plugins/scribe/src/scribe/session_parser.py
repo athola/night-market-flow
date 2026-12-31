@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+from scribe.redaction import redact, redact_parts
+
 logger = logging.getLogger(__name__)
 
 # --- Data classes ---
@@ -68,7 +70,6 @@ class ThinkingTurn(Turn):
 # --- Session discovery ---
 
 
-_PREVIEW_MAX_LINES = 50
 _MESSAGE_TRUNCATE_LEN = 120
 
 
@@ -83,22 +84,46 @@ class SessionInfo:
     project_name: str  # parent directory name
 
 
-def _preview_session(path: Path) -> tuple[str, int]:
-    """Read the first lines of a session file to extract preview metadata.
+def _user_text(record: dict[str, Any]) -> str | None:
+    """Return what a person typed in a user record, or None.
 
-    Returns (first_user_message, turn_count) by scanning up to
-    _PREVIEW_MAX_LINES for user records with string content.
+    Claude Code also files system reminders, peer messages, compaction
+    summaries and task notifications as user records. A person's message
+    is a string, or a list of text blocks when the record says its origin
+    is human.
     """
+    if record.get("isSidechain") or record.get("isMeta"):
+        return None
+    if record.get("isCompactSummary"):
+        return None
+    origin = record.get("origin")
+    kind = origin.get("kind") if isinstance(origin, dict) else None
+    if kind not in (None, "human"):
+        return None
+    message = record.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str):
+        return content
+    if kind == "human" and isinstance(content, list):
+        texts = [
+            str(block.get("text", ""))
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+        ]
+        return "\n".join(texts) if texts else None
+    return None
+
+
+def _preview_session(path: Path) -> tuple[str, int]:
+    """Return a session's first human message and its number of human turns."""
     first_message = ""
     turn_count = 0
 
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
-            for i, line in enumerate(f):
-                if i >= _PREVIEW_MAX_LINES:
-                    break
-                line = line.strip()
-                if not line:
+            for line in f:
+                # Most lines are not user records, and a session is large.
+                if '"user"' not in line:
                     continue
                 try:
                     record = json.loads(line)
@@ -108,18 +133,17 @@ def _preview_session(path: Path) -> tuple[str, int]:
                 if not isinstance(record, dict) or record.get("type") != "user":
                     continue
 
-                message = record.get("message")
-                content = message.get("content") if isinstance(message, dict) else None
-                if not isinstance(content, str):
+                text = _user_text(record)
+                if text is None:
                     continue
 
                 turn_count += 1
                 if not first_message:
-                    first_message = content
+                    first_message = text
     except OSError:
         return "", 0
 
-    # Truncate long messages for display
+    first_message = redact(first_message)
     if len(first_message) > _MESSAGE_TRUNCATE_LEN:
         first_message = first_message[:_MESSAGE_TRUNCATE_LEN] + "..."
 
@@ -201,7 +225,14 @@ def _collapse_tool(name: str, input_data: dict[str, Any]) -> str:
     """Generate a short summary string for a tool call."""
     formatter = _TOOL_SUMMARIES.get(name)
     if formatter is not None:
-        return formatter(input_data)
+        # Redact before a formatter cuts a value short: a cut key no
+        # longer has the shape the rules look for.
+        return formatter(
+            {
+                key: redact(value) if isinstance(value, str) else value
+                for key, value in input_data.items()
+            }
+        )
     return f"Used {name}"
 
 
@@ -289,22 +320,6 @@ def _detect_format_from_lines(lines: list[str]) -> SessionFormat:
     return "claude"
 
 
-def detect_format(path: Path) -> SessionFormat:
-    """Detect session format from file content.
-
-    Reads the first non-empty JSON line and checks for
-    format-specific fields.  Codex records carry a "role"
-    field at the top level; Claude Code records do not.
-
-    Returns:
-        "codex" or "claude".
-
-    Raises:
-        OSError: the file cannot be read, as from ``parse_session``.
-    """
-    return _detect_format_from_lines(_read_lines(path))
-
-
 # --- Main parser ---
 
 
@@ -386,9 +401,11 @@ def parse_session(
 
     # Phase 1: parse all turns from pre-loaded lines
     if format == "codex":
-        all_turns = _parse_codex_lines(lines, cols, rows)
+        all_turns = _parse_codex_lines(lines)
     else:
-        all_turns = _parse_claude_lines(lines, cols, rows)
+        all_turns = _parse_claude_lines(lines)
+
+    all_turns = _redact_and_wrap(all_turns, cols, rows)
 
     # Phase 2: apply turn range filter
     if turns is not None:
@@ -398,6 +415,31 @@ def parse_session(
     all_turns = _apply_layer_filter(all_turns, show_layers)
 
     return all_turns
+
+
+def _redact_and_wrap(turns: list[Turn], cols: int, rows: int) -> list[Turn]:
+    """Redact every turn's text, then wrap it to the viewport.
+
+    Redaction comes first: wrapping splits a long key into pieces that no
+    rule matches. All turns are redacted together, so a key split between
+    two of them is found.
+    """
+    texts: list[str] = []
+    for turn in turns:
+        if isinstance(turn, (UserTurn, AssistantTurn, ThinkingTurn)):
+            texts.append(turn.text)
+        elif isinstance(turn, ToolResult):
+            texts.append(turn.content)
+        elif isinstance(turn, ToolUse):
+            texts.append(turn.summary)
+    for turn, text in zip(turns, redact_parts(texts)):
+        if isinstance(turn, (UserTurn, AssistantTurn, ThinkingTurn)):
+            turn.text = _wrap_and_truncate(text, cols, rows)
+        elif isinstance(turn, ToolResult):
+            turn.content = text
+        elif isinstance(turn, ToolUse):
+            turn.summary = text
+    return turns
 
 
 def _records(lines: list[str]) -> Iterator[dict[str, Any]]:
@@ -416,7 +458,7 @@ def _records(lines: list[str]) -> Iterator[dict[str, Any]]:
             yield record
 
 
-def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
+def _parse_claude_lines(lines: list[str]) -> list[Turn]:
     """Parse Claude Code session lines into raw turns."""
     all_turns: list[Turn] = []
     for record in _records(lines):
@@ -428,13 +470,11 @@ def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
         if record.get("isSidechain", False):
             continue
 
-        message = record.get("message", {})
-        content = message.get("content")
-
         if record_type == "user":
-            all_turns.extend(_parse_user_content(content, cols, rows))
-        elif record_type == "assistant":
-            all_turns.extend(_parse_assistant_content(content, cols, rows))
+            all_turns.extend(_parse_user_record(record))
+        else:
+            content = record.get("message", {}).get("content")
+            all_turns.extend(_parse_assistant_content(content))
 
     return all_turns
 
@@ -442,7 +482,7 @@ def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
 # --- Codex parser ---
 
 
-def _parse_codex_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
+def _parse_codex_lines(lines: list[str]) -> list[Turn]:
     """Parse Codex session lines into raw turns."""
     all_turns: list[Turn] = []
     for record in _records(lines):
@@ -454,11 +494,10 @@ def _parse_codex_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
         if role == "user":
             text = record.get("content", "")
             if isinstance(text, str) and text:
-                wrapped = _wrap_and_truncate(text, cols, rows)
-                all_turns.append(UserTurn(text=wrapped))
+                all_turns.append(UserTurn(text=text))
 
         elif role == "assistant":
-            all_turns.extend(_parse_codex_assistant(record, cols, rows))
+            all_turns.extend(_parse_codex_assistant(record))
 
         elif role == "tool":
             all_turns.append(
@@ -471,7 +510,7 @@ def _parse_codex_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
     return all_turns
 
 
-def _parse_codex_assistant(record: dict[str, Any], cols: int, rows: int) -> list[Turn]:
+def _parse_codex_assistant(record: dict[str, Any]) -> list[Turn]:
     """Parse a Codex assistant record into turns.
 
     Handles text content (string or list of blocks) and
@@ -481,13 +520,11 @@ def _parse_codex_assistant(record: dict[str, Any], cols: int, rows: int) -> list
     content = record.get("content")
 
     if isinstance(content, str) and content:
-        text = _wrap_and_truncate(content, cols, rows)
-        result.append(AssistantTurn(text=text))
+        result.append(AssistantTurn(text=content))
     elif isinstance(content, list):
         for block in content:
             if isinstance(block, dict) and block.get("type") == "text":
-                text = _wrap_and_truncate(block.get("text", ""), cols, rows)
-                result.append(AssistantTurn(text=text))
+                result.append(AssistantTurn(text=block.get("text", "")))
 
     for call in record.get("tool_calls") or []:
         func = call.get("function", {})
@@ -518,38 +555,28 @@ def _result_text(content: Any) -> str:
     return str(content)
 
 
-def _parse_user_content(content: Any, cols: int, rows: int) -> list[Turn]:
-    """Parse user record content into turns."""
-    # Plain string = human input
-    if isinstance(content, str):
-        text = _wrap_and_truncate(content, cols, rows)
-        return [UserTurn(text=text)]
-
-    # List of blocks
-    if isinstance(content, list) and content:
-        first_type = content[0].get("type", "")
-
-        # tool_result blocks
-        if first_type == "tool_result":
-            results: list[Turn] = []
-            for block in content:
-                if block.get("type") == "tool_result":
-                    results.append(
-                        ToolResult(
-                            tool_use_id=block.get("tool_use_id", ""),
-                            content=_result_text(block.get("content", "")),
-                        )
-                    )
-            return results
-
-        # text blocks = system injection, skip
-        if first_type == "text":
-            return []
-
-    return []
+def _parse_user_record(record: dict[str, Any]) -> list[Turn]:
+    """Parse a user record into tool results or a human turn."""
+    message = record.get("message", {})
+    content = message.get("content")
+    if (
+        isinstance(content, list)
+        and content
+        and content[0].get("type", "") == "tool_result"
+    ):
+        return [
+            ToolResult(
+                tool_use_id=block.get("tool_use_id", ""),
+                content=_result_text(block.get("content", "")),
+            )
+            for block in content
+            if block.get("type") == "tool_result"
+        ]
+    text = _user_text(record)
+    return [] if text is None else [UserTurn(text=text)]
 
 
-def _parse_assistant_content(content: Any, cols: int, rows: int) -> list[Turn]:
+def _parse_assistant_content(content: Any) -> list[Turn]:
     """Parse assistant record content blocks into turns."""
     if not isinstance(content, list):
         return []
@@ -559,8 +586,7 @@ def _parse_assistant_content(content: Any, cols: int, rows: int) -> list[Turn]:
         block_type = block.get("type", "")
 
         if block_type == "text":
-            text = _wrap_and_truncate(block.get("text", ""), cols, rows)
-            result.append(AssistantTurn(text=text))
+            result.append(AssistantTurn(text=block.get("text", "")))
 
         elif block_type == "tool_use":
             name = block.get("name", "unknown")
@@ -571,8 +597,7 @@ def _parse_assistant_content(content: Any, cols: int, rows: int) -> list[Turn]:
         elif block_type == "thinking":
             thinking_text = block.get("thinking", "")
             if thinking_text:
-                text = _wrap_and_truncate(thinking_text, cols, rows)
-                result.append(ThinkingTurn(text=text))
+                result.append(ThinkingTurn(text=thinking_text))
 
     return result
 

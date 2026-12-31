@@ -190,12 +190,14 @@ For every config key mentioned in docs, verify the code
 actually reads it:
 
 ```bash
-# Pull config keys from docs (tune the regex per config format)
-rg -o '`[A-Z][A-Z0-9_]+`' --no-filename docs/ *.md | sort -u > docs-keys.txt
+# Pull config keys from docs (tune the regex per config format).
+# -r '$1' keeps the bare name, so both lists compare line for line.
+rg -o '`([A-Z][A-Z0-9_]+)`' -r '$1' --no-filename docs/ *.md |
+  sort -u > docs-keys.txt
 
 # Pull keys actually read in code
-rg -o 'env::var\("([A-Z_]+)"' src/ | sort -u > code-keys.txt
-rg -o 'os.environ\["([A-Z_]+)"\]' src/ | sort -u >> code-keys.txt
+rg -o -e 'env::var\("([A-Z0-9_]+)"' -e 'os\.environ\["([A-Z0-9_]+)"\]' \
+  -r '$1$2' --no-filename src/ | sort -u > code-keys.txt
 
 # Diff
 comm -23 docs-keys.txt code-keys.txt

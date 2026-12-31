@@ -166,3 +166,10 @@ class TestCommandLine:
         run = self._run(tmp_path, "Too short.", "Short.")
         assert f"not judged: a text is under {MIN_WORDS} words" in run.stdout
         assert "drift:" not in run.stdout
+
+
+def test_the_abbreviation_ie_is_not_a_first_person_pronoun() -> None:
+    draft = "word " * 200
+    revised = draft + "Use one, i.e. the first. " * 6
+
+    assert "first_person" not in [f.marker for f in compare(draft, revised).flags]
