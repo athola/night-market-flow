@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **ci**: `issue-labels.yml` labels a new issue from the answers in its form.
+  Only answers the form offers become labels.
+- **sanctum**: tape validation warns when a tape sleeps for more than 60
+  seconds.
 - **memory-palace**: `index review` lists the captures no person has decided
   on and records `--approve` or `--reject` for named files. `index adopt`
   adds captures the index lost to parallel fetches before 1.10.3.
@@ -117,6 +121,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **abstract**: the skill audit, the compliance check, the validator and the
+  listing test share one rule for a skill's trigger. The description must say
+  when to use the skill. A "When To Use" section is optional and does not
+  replace it, because the body is read only after the skill is chosen.
+- **conjure**: `delegation-core` says when to use it in its description.
 - **abstract**: the skill-authoring skill passes its own validator. Its
   modules are under 400 lines and no longer teach the rationalization
   tables and red-flag lists that `bounded-autonomy.md` retired. The
@@ -216,6 +225,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **sanctum**: outside tmux and zellij, each hook call kept its own
+  notification state. The duplicate check never worked, and every prompt
+  left a file in the temp folder. The hooks now share one file per session.
+- **gauntlet**, **abstract**, **sanctum**: a corrected system clock no longer
+  refuses a valid gauntlet pass, blanks a skill's duration or resets the
+  notification timer.
+- **leyline**, **sanctum**: the test suites no longer leave files in the temp
+  folder.
+- **memory-palace**: generated `insight-*.md` staging files are ignored by
+  git.
 - **memory-palace**: a capture file said `pending_review` whatever happened
   to it, so the notice counted drained captures as waiting. `index promote
   --apply` now marks files `triaged` or `archived`. Setting `approved` had
@@ -401,6 +420,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **abstract**, **memory-palace**: `SkillsAuditor.audit_skill`,
+  `KnowledgeOrchestrator.set_signal_handler` and
+  `UsageTracker.get_all_scores`. Only tests called them.
 - **egregore (breaking)**: the `sentinel` agent. No command or skill started it. Run
   `scripts/budget.py status` for the same answer.
 

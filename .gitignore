@@ -156,6 +156,7 @@ plugins/memory-palace/data/wiki/
 # Auto-captured research staging (local evaluation before promotion to wiki)
 plugins/memory-palace/data/staging/webfetch-*.md
 plugins/memory-palace/data/staging/websearch-*.md
+plugins/memory-palace/data/staging/insight-*.md
 plugins/memory-palace/data/staging/archive/
 
 # Keyword index derived from those local captures. Rebuild it with
