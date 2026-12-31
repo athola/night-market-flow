@@ -59,22 +59,11 @@ from memory_palace.garden_metrics import (
 from memory_palace.migration import PalaceMigrator, migrate_sensory_to_computational
 from memory_palace.palace_manager import MemoryPalaceManager
 from memory_palace.paths import persistent_root
+from memory_palace.printable import printable
 from memory_palace.project_palace import ProjectPalaceManager, ReviewEntry
 from memory_palace.session_history import SessionUnit
 from shared.deduplication import get_url_key
 from shared.fetch_checks import detect_null_capture, detect_unconverted_binary
-
-
-def _shown(value: object) -> str:
-    """Return ``value`` with every unprintable character escaped.
-
-    A captured page chooses its title and URL. Raw control characters let
-    it redraw the terminal, in a list a person approves captures from.
-    """
-    return "".join(
-        c if c.isprintable() else c.encode("unicode_escape").decode()
-        for c in str(value)
-    )
 
 
 def _null_reason(text: str) -> str | None:
@@ -635,12 +624,12 @@ class _IndexMixin(_CLIBase):
         )[:top]
         print("\n  Largest topic clusters (domain: count):")
         for domain, keys in top_clusters:
-            print(f"    {_shown(domain)}: {len(keys)}")
+            print(f"    {printable(domain)}: {len(keys)}")
 
         print(f"\n  Top {len(candidates)} promotion candidates:")
         for cand in candidates:
-            print(f"    [{cand.score:.3f}] {_shown(cand.title)}")
-            print(f"        {_shown(', '.join(cand.reasons))}")
+            print(f"    [{cand.score:.3f}] {printable(cand.title)}")
+            print(f"        {printable(', '.join(cand.reasons))}")
         return True
 
     def index_promote(self, apply: bool = False, top: int = 0) -> bool:
@@ -661,7 +650,7 @@ class _IndexMixin(_CLIBase):
 
         shown = proposals if top <= 0 else proposals[:top]
         for proposal in shown:
-            print(f"  [{proposal.action.upper()}] {_shown(proposal.key)}")
+            print(f"  [{proposal.action.upper()}] {printable(proposal.key)}")
             print(f"      changes: {proposal.changes}")
             print(f"      why: {', '.join(proposal.reasons)}")
 
@@ -749,9 +738,9 @@ class _IndexMixin(_CLIBase):
         print(f"  Captures no person has decided on: {len(waiting)}")
         for score, name, status in waiting[: top or None]:
             entry = by_name.get(name, {})
-            print(f"  [{score}] {status}: {_shown(entry.get('title', name))}")
-            print(f"      {_shown(name)}")
-            print(f"      {_shown(entry.get('url', 'not in the index'))}")
+            print(f"  [{score}] {status}: {printable(entry.get('title', name))}")
+            print(f"      {printable(name)}")
+            print(f"      {printable(entry.get('url', 'not in the index'))}")
         return True
 
     def index_retitle(self, apply: bool = False, top: int = 0) -> bool:
@@ -775,7 +764,7 @@ class _IndexMixin(_CLIBase):
         shown = proposals if top <= 0 else proposals[:top]
         for proposal in shown:
             current = index["entries"].get(proposal.key, {}).get("title", "?")
-            print(f"  [RETITLE] {_shown(proposal.key)}")
+            print(f"  [RETITLE] {printable(proposal.key)}")
             print(f"      from: {current!r}")
             print(f"      to:   {proposal.changes['title']!r}")
         if top > 0 and len(proposals) > top:
@@ -822,8 +811,8 @@ class _IndexMixin(_CLIBase):
         shown = keys if top <= 0 else keys[:top]
         for key in shown:
             stored = index["entries"].get(key, {}).get("stored_at", "?")
-            print(f"  [PRUNE] {_shown(key)}")
-            print(f"      stored_at (missing): {_shown(stored)}")
+            print(f"  [PRUNE] {printable(key)}")
+            print(f"      stored_at (missing): {printable(stored)}")
         if top > 0 and len(keys) > top:
             print(f"  ... and {len(keys) - top} more")
 

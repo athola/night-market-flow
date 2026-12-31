@@ -3,8 +3,9 @@
 
 Turns the capture index from a write-only buffer into an active prompt:
 when the session begins, it injects a short note about the highest-value
-already-promoted captures so the model knows what curated knowledge is
-on hand. Pending and archived entries are never surfaced.
+already-promoted captures so the model knows what stored research is
+on hand. A page chose each title and no person need have read it, so the
+titles are marked as external content. Pending and archived entries are never surfaced.
 
 Disabled by default. Enable via ``feature_flags.context_injection: true``
 in ``memory-palace-config.yaml``. Every failure path exits silently so a
@@ -20,6 +21,7 @@ from typing import TYPE_CHECKING
 
 from shared.config import get_config
 from shared.deduplication import _load_index
+from shared.formatting import clean
 
 if TYPE_CHECKING:
     from typing import Any
@@ -76,13 +78,14 @@ def _importance(value: object) -> int | None:
 def format_context(entries: list[dict[str, Any]]) -> str:
     """Render selected entries into a SessionStart context string."""
     lines = [
-        f"Memory Palace: {len(entries)} curated capture(s) on hand "
-        "(promoted from the research index):",
+        f"Memory Palace: {len(entries)} stored web capture(s) on hand, ranked by rule:",
+        "--- EXTERNAL CONTENT [source: memory-palace index] ---",
     ]
     for entry in entries:
-        title = entry.get("title", entry.get("key", "untitled"))
+        title = clean(str(entry.get("title", entry.get("key", "untitled"))))
         score = entry.get("importance_score", "?")
         lines.append(f"  - {title} (importance {score})")
+    lines.append("--- END EXTERNAL CONTENT ---")
     lines.append(
         "Search them with /memory-palace:knowledge-locator before "
         "researching these topics anew.",

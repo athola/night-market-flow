@@ -39,6 +39,7 @@ from memory_palace.corpus.index_analytics import (
     read_capture_index,
 )
 from memory_palace.paths import persistent_root as _persistent_root
+from memory_palace.printable import printable
 
 DEFAULT_INDEX = (
     _persistent_root(Path(__file__).resolve().parents[1])
@@ -96,7 +97,7 @@ def _report(path: Path, pending: list[str]) -> None:
         file=sys.stderr,
     )
     for key in pending[:MAX_LISTED]:
-        print(f"    {key}", file=sys.stderr)
+        print(f"    {printable(key)}", file=sys.stderr)
     if count > MAX_LISTED:
         print(f"    ... and {count - MAX_LISTED} more", file=sys.stderr)
     print("\n  Drain them:", file=sys.stderr)

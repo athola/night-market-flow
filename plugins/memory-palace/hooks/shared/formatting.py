@@ -10,7 +10,7 @@ from typing import Any
 _DELIMITER_RUN = re.compile(r"-{3,}")
 
 
-def _clean(text: str) -> str:
+def clean(text: str) -> str:
     """Neutralize external text before it sits inside the wrapper.
 
     Follows Skill(leyline:content-sanitization): a cached entry began as a
@@ -30,13 +30,13 @@ def _clean(text: str) -> str:
 
 def format_cached_entry_context(entry: dict[str, Any]) -> str:
     """Format a cached entry for context injection, as external content."""
-    title = _clean(str(entry.get("title", "Untitled")))
-    file_path = _clean(str(entry.get("file", "unknown")))
+    title = clean(str(entry.get("title", "Untitled")))
+    file_path = clean(str(entry.get("file", "unknown")))
     match_score = entry.get("match_score", 0.0)
 
     excerpt = ""
     if "content" in entry:
-        content = _clean(str(entry["content"]))
+        content = clean(str(entry["content"]))
         excerpt = content[:200].strip()
         if len(content) > 200:
             excerpt += "..."

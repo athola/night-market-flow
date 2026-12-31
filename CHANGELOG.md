@@ -227,7 +227,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `**total_count:** 1` were stored as page titles. `**Title:** X` is stored
   as X, and `index retitle` repairs old entries.
 - **memory-palace**: a captured page's title or URL could hold terminal
-  control characters and redraw the `index` listings. They are escaped.
+  control characters and redraw the `index` listings and the commit-time
+  drain report. They are escaped.
+- **memory-palace**: the session-start note called captures curated and gave
+  page titles as its own words. It marks them as external content.
 - **memory-palace**: `session-palace-builder` opened with build commands
   that do not exist and have nothing to do with it. They are gone.
 - **sanctum**: the notification hook left one state file in the temp

@@ -17,6 +17,7 @@ import pytest
 import yaml
 
 from memory_palace.capture_status import needs_review, read_status, set_status
+from memory_palace.corpus import capture_review
 from memory_palace.corpus._frontmatter import parse_entry_frontmatter
 from memory_palace.corpus.capture_review import (
     adopt_captures,
@@ -184,6 +185,27 @@ class TestRecordTriage:
             }
         }
         assert record_triage(index, tmp_path) == {}
+
+    def test_a_file_pruned_midway_does_not_stop_the_rest(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A capture hook in another session prunes while the drain runs."""
+        gone = _capture(tmp_path, "gone")
+        kept = _capture(tmp_path, "kept")
+        kept_index = {
+            "entries": {
+                "g": _entry("gone", routing_type="meta"),
+                "k": _entry("kept", routing_type="meta"),
+            }
+        }
+
+        def prune_first(path: Path) -> bool:
+            gone.unlink(missing_ok=True)
+            return needs_review(path)
+
+        monkeypatch.setattr(capture_review, "needs_review", prune_first)
+        assert record_triage(kept_index, tmp_path) == {"triaged": 1}
+        assert read_status(kept) == "triaged"
 
     def test_a_path_outside_the_queue_is_not_written(self, tmp_path: Path) -> None:
         """An index row cannot point the writer at another directory."""

@@ -402,3 +402,18 @@ def test_audit_all_reports_a_research_stub_when_staging_is_absent(
     out = capsys.readouterr().out
     assert "Knowledge queue not checked" not in out
     assert "research-session: 2026-12-01_abc_topic.yaml 'vector search'" in out
+
+
+def test_a_capture_the_drain_sorted_is_not_reported_as_waiting(tmp_path):
+    """memory-palace marks a capture ``triaged`` once its index drain sorts it.
+
+    This audit asks what still needs sorting, as the capture notice does.
+    ``index review`` is where a person finds the triaged ones.
+    """
+    upr = _load_script()
+    for name, status in [("new", "pending_review"), ("sorted", "triaged")]:
+        (tmp_path / f"webfetch-{name}.md").write_text(f"---\nstatus: {status}\n---\n")
+
+    items = upr.KnowledgeQueueChecker(tmp_path).check_queue()
+
+    assert [item["file"] for item in items] == ["webfetch-new.md"]

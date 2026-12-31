@@ -9,6 +9,7 @@ no entry at all.
 
 from __future__ import annotations
 
+import contextlib
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -63,11 +64,13 @@ def record_triage(index: dict[str, Any], root: Path) -> dict[str, int]:
     for entry in index.get("entries", {}).values():
         routing = entry.get("routing_type", INERT_ROUTING_TYPE)
         path = captures.get((root / str(entry.get("stored_at", ""))).resolve())
-        if path is None or routing == INERT_ROUTING_TYPE or not needs_review(path):
+        if path is None or routing == INERT_ROUTING_TYPE:
             continue
         status = ARCHIVED if routing == ARCHIVED_ROUTING_TYPE else TRIAGED
-        if set_status(path, status, by=DRAIN):
-            counts[status] += 1
+        # A capture hook in another session may prune the file meanwhile.
+        with contextlib.suppress(FileNotFoundError):
+            if needs_review(path) and set_status(path, status, by=DRAIN):
+                counts[status] += 1
     return dict(counts)
 
 

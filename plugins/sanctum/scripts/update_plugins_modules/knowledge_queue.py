@@ -1,9 +1,10 @@
 """Phase 4: Knowledge Queue Promotion Check module.
 
-Scans the two places memory-palace leaves work for a person to review:
-web captures in ``data/staging/*.md`` and research-session stubs in
+Scans the two places memory-palace leaves work nobody has sorted: web
+captures in ``data/staging/*.md`` and research-session stubs in
 ``data/research-queue/*.yaml``. Both carry ``status: "pending_review"``
-in frontmatter until someone reviews them.
+until a decision is recorded. For a capture that includes ``triaged``,
+which its index drain writes and which does not mean a person read it.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-# Statuses memory-palace gives a capture nobody has reviewed yet.
+# Statuses memory-palace gives an item with no decision recorded.
 _PENDING = frozenset({"pending", "pending_review"})
 
 # memory-palace's render_frontmatter writes every string JSON-quoted
