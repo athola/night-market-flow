@@ -84,8 +84,12 @@ Show
 ### Basic Execution
 
 ```bash
-vhs tape-file.tape
+timeout 300 vhs tape-file.tape
 ```
+
+A command in the tape that waits for input would otherwise hang the
+recording. Exit code 124 means the time ran out: fix the tape, or give a
+long one more seconds.
 
 ### With Options
 
@@ -102,7 +106,7 @@ vhs tape-file.tape -o custom-output.gif
 ```bash
 # Record all tape files
 for tape in *.tape; do
-  vhs "$tape"
+  timeout 300 vhs "$tape" || echo "FAILED: $tape"
 done
 ```
 

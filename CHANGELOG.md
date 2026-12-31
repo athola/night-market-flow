@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **abstract**: `/abstract:improve-skills --from-issues` works from the
+  issues that auto-promotion opens. Those issues already told people to run
+  it, and the option did not exist.
+- **conserve**: a context scan reports how many files and folders it could
+  not read.
 - **ci**: `issue-labels.yml` labels a new issue from the answers in its form.
   Only answers the form offers become labels.
 - **sanctum**: tape validation warns when a tape sleeps for more than 60
@@ -225,6 +230,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **conjure**: one incomplete war-room session file no longer stops every
+  session from being listed.
+- **leyline**: the usage log warns when it skips damaged lines. A line that
+  is not text, or not an entry, no longer stops the read.
+- **scry**: a recording stops after five minutes when a tape hangs.
 - **sanctum**: outside tmux and zellij, each hook call kept its own
   notification state. The duplicate check never worked, and every prompt
   left a file in the temp folder. The hooks now share one file per session.
