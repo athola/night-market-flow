@@ -114,6 +114,15 @@ _CREDENTIAL_HOME_PATHS = (
     "gnupg",
 )
 
+# A download piped into a shell: by name or path, alone or behind a wrapper
+# that runs its argument. The shell name must end there, so `sha256sum` and
+# `shellcheck` are not shells.
+_WRAPPER = (
+    r"(?:(?:[\w./-]*/)?(?:sudo|env|nohup|exec|time|command|nice)"
+    r"(?:\s+-[^\s|;&]*)*\s+|\w+=[^\s|;&]*\s+)*"
+)
+_PIPED_SHELL = rf"\|&?\s*{_WRAPPER}(?:[\w./-]*/)?(?:ba|z|da|k)?sh(?![\w.-])"
+
 # DANGEROUS patterns - always deny these
 # Order matters: more specific patterns should come first
 DANGEROUS_PATTERNS: list[tuple[str, str]] = [
@@ -132,8 +141,8 @@ DANGEROUS_PATTERNS: list[tuple[str, str]] = [
     (r"^sudo\s+", "Blocked: sudo requires explicit approval"),
     (r"\|\s*sudo\s+", "Blocked: piped sudo is dangerous"),
     # Remote code execution
-    (r"curl\s+.*\|\s*(bash|sh|zsh)", "Blocked: pipe-to-shell pattern"),
-    (r"wget\s+.*\|\s*(bash|sh|zsh)", "Blocked: pipe-to-shell pattern"),
+    (rf"curl\s+.*{_PIPED_SHELL}", "Blocked: pipe-to-shell pattern"),
+    (rf"wget\s+.*{_PIPED_SHELL}", "Blocked: pipe-to-shell pattern"),
     # Any redirect, from any descriptor, to an absolute path other than
     # /dev/null.
     (r"curl\s+.*>>?\s*/(?!dev/null(?:[\s;&|)]|$))", "Blocked: curl to root path"),
@@ -347,6 +356,9 @@ _WRITE_OR_EXEC_OPTIONS = (
     "--no-index",
     "--pager",
     "--hostname-bin",
+    # git runs the configured textconv filter, or gpg.
+    "--textconv",
+    "--show-signature",
 )
 
 
@@ -360,6 +372,230 @@ def _writes_or_executes(word: str) -> bool:
     name = word.split("=", 1)[0]
     return len(name) > len("--") and any(
         option.startswith(name) for option in _WRITE_OR_EXEC_OPTIONS
+    )
+
+
+# The options each command may carry and still be approved. Anything else
+# goes to the dialog, so an option that reads a list of files, loads a
+# rule file, runs a program or writes is left out by not being listed. A
+# long option must be spelled in full.
+@dataclass(frozen=True)
+class _Options:
+    # Short option letters that take no value.
+    letters: str = ""
+    # Short option letters whose value is attached or is the next word.
+    value_letters: str = ""
+    # Long options that take no value, or one only after `=`.
+    long: frozenset[str] = frozenset()
+    # Long options whose value may also be the next word.
+    long_values: frozenset[str] = frozenset()
+    # Whether `-20` is a count.
+    numbers: bool = False
+
+
+def _long(names: str) -> frozenset[str]:
+    return frozenset(f"--{name}" for name in names.split())
+
+
+_GREP_OPTIONS = _Options(
+    letters="EFGPivwxcLloqsbHhnTZzaIrRUy",
+    value_letters="efmABCdD",
+    long=_long(
+        "extended-regexp fixed-strings basic-regexp perl-regexp ignore-case"
+        " no-ignore-case invert-match word-regexp line-regexp count color colour"
+        " files-without-match files-with-matches only-matching quiet silent"
+        " no-messages byte-offset with-filename no-filename line-number"
+        " initial-tab null null-data text recursive dereference-recursive"
+        " line-buffered binary help version context"
+    ),
+    long_values=_long(
+        "regexp file max-count after-context before-context include exclude"
+        " exclude-dir label directories devices binary-files"
+    ),
+    numbers=True,
+)
+_RG_OPTIONS = _Options(
+    letters=".FHILNPSUabchilnopqsuvwx0V",
+    value_letters="eftTgmABCEMrjd",
+    long=_long(
+        "line-number no-line-number ignore-case case-sensitive smart-case"
+        " fixed-strings invert-match word-regexp line-regexp count"
+        " count-matches files-with-matches files-without-match only-matching"
+        " quiet with-filename no-filename no-heading heading hidden no-ignore"
+        " no-ignore-vcs no-ignore-parent follow json stats vimgrep column"
+        " files type-list trim pretty null multiline multiline-dotall pcre2"
+        " no-messages unrestricted text binary byte-offset passthru crlf"
+        " help version"
+    ),
+    long_values=_long(
+        "regexp file glob iglob type type-not type-add max-count context"
+        " after-context before-context encoding max-columns replace threads"
+        " max-depth max-filesize color colors sort sortr"
+    ),
+)
+_AG_OPTIONS = _Options(
+    letters="ABCQaciflnosStuUvwHrR0",
+    value_letters="GgmW",
+    long=_long(
+        "all-text all-types case-sensitive ignore-case smart-case count"
+        " files-with-matches files-without-matches literal word-regexp"
+        " invert-match hidden unrestricted nocolor color nogroup group"
+        " numbers nonumbers noheading heading column follow only-matching"
+        " after before context skip-vcs-ignores one-device help version"
+    ),
+    long_values=_long("file-search-regex max-count width depth ignore"),
+    numbers=True,
+)
+
+_OPTIONS: dict[str, _Options] = {
+    "cat": _Options(
+        letters="AbeEnstTuv",
+        long=_long(
+            "show-all number-nonblank show-ends number squeeze-blank show-tabs"
+            " show-nonprinting help version"
+        ),
+    ),
+    "head": _Options(
+        letters="qvz",
+        value_letters="nc",
+        long=_long("quiet silent verbose zero-terminated help version"),
+        long_values=_long("lines bytes"),
+        numbers=True,
+    ),
+    "tail": _Options(
+        letters="qvzr",
+        value_letters="nc",
+        long=_long("quiet silent verbose zero-terminated help version"),
+        long_values=_long("lines bytes"),
+        numbers=True,
+    ),
+    "wc": _Options(
+        letters="cmlwL",
+        long=_long("bytes chars lines words max-line-length total help version"),
+    ),
+    "file": _Options(
+        letters="biIhLkrN0E",
+        long=_long(
+            "brief mime mime-type mime-encoding no-dereference dereference"
+            " keep-going raw no-pad print0 help version"
+        ),
+    ),
+    "stat": _Options(
+        letters="LftxrnqF",
+        value_letters="c",
+        long=_long("dereference file-system terse help version"),
+        long_values=_long("format printf"),
+    ),
+    "realpath": _Options(
+        letters="emsqzLP",
+        long=_long(
+            "canonicalize-existing canonicalize-missing no-symlinks strip quiet"
+            " zero logical physical relative-to relative-base help version"
+        ),
+    ),
+    "dirname": _Options(letters="z", long=_long("zero help version")),
+    "basename": _Options(
+        letters="az",
+        value_letters="s",
+        long=_long("multiple zero help version"),
+        long_values=_long("suffix"),
+    ),
+    "grep": _GREP_OPTIONS,
+    "rg": _RG_OPTIONS,
+    "ag": _AG_OPTIONS,
+    "pip show": _Options(letters="fvq", long=_long("files verbose quiet help")),
+    "npm list": _Options(
+        letters="ag",
+        long=_long("all global json long parseable prod dev depth omit help"),
+    ),
+    "uv pip list": _Options(
+        letters="qve",
+        long=_long("outdated editable strict quiet verbose help"),
+        long_values=_long("format exclude"),
+    ),
+}
+
+# find's expression words. `-files0-from` reads a list of files, and the
+# actions that run, delete or write are left out.
+_FIND_FLAGS = frozenset(
+    "-L -H -P -print -print0 -prune -empty -not -o -a -and -or -xdev -mount"
+    " -depth -quit -ls -follow -readable -writable -executable -nouser"
+    " -nogroup".split()
+)
+_FIND_VALUES = frozenset(
+    "-name -iname -type -xtype -path -ipath -wholename -regex -iregex"
+    " -regextype -maxdepth -mindepth -size -mtime -mmin -ctime -cmin -atime"
+    " -amin -newer -user -group -perm -links -printf".split()
+)
+
+
+def _find_is_listed(args: list[str]) -> bool:
+    words = iter(args)
+    for word in words:
+        if word in _FIND_VALUES:
+            next(words, None)
+        elif word.startswith("-") and word not in _FIND_FLAGS:
+            return False
+    return True
+
+
+def _cluster_is_listed(cluster: str, spec: _Options) -> tuple[bool, bool]:
+    """Read a short cluster. Returns (listed, takes the next word)."""
+    for index, letter in enumerate(cluster):
+        if letter in spec.value_letters:
+            return True, index == len(cluster) - 1
+        if letter not in spec.letters:
+            # `grep -A3`, `ag -C3`: the rest of the word is a count.
+            return spec.numbers and cluster[index:].isdigit(), False
+    return True, False
+
+
+def _args_are_listed(words: list[str], spec: _Options) -> bool:
+    """Whether every option among a command's arguments is one *spec* allows."""
+    args = iter(words)
+    for word in args:
+        if word == "--":
+            break
+        if word.startswith("--"):
+            option, separator, _ = word.partition("=")
+            if option in spec.long_values:
+                if not separator:
+                    next(args, None)
+            elif option not in spec.long:
+                return False
+        elif word.startswith("-") and len(word) > 1:
+            if spec.numbers and word[1:].isdigit():
+                continue
+            listed, takes_next = _cluster_is_listed(word[1:], spec)
+            if not listed:
+                return False
+            if takes_next:
+                next(args, None)
+    return True
+
+
+def _options_are_listed(words: list[str]) -> bool:
+    """Whether every option of a checked command is one its list allows."""
+    lowered = [word.lower() for word in words[:3]]
+    if lowered[0] == "find":
+        return _find_is_listed(words[1:])
+    for name, spec in _OPTIONS.items():
+        size = len(name.split())
+        if " ".join(lowered[:size]) == name:
+            return _args_are_listed(words[size:], spec)
+    return True
+
+
+# A git pretty format that asks gpg to check a signature.
+_SIGNATURE_FORMAT = re.compile(r"%G[?GSKFPT]")
+
+
+def _options_are_safe(words: list[str]) -> bool:
+    """Whether no option of a command reads, runs or writes beyond its job."""
+    if words[0].lower() == "git" and any(map(_SIGNATURE_FORMAT.search, words[1:])):
+        return False
+    return _options_are_listed(words) and not any(
+        _writes_or_executes(word) for word in words[1:]
     )
 
 
@@ -540,6 +776,22 @@ def _scan_cluster(cluster: str, syntax: _SearchSyntax) -> tuple[bool, bool, bool
     return False, False, False
 
 
+def _pattern_files(head: str, args: list[str]) -> list[str]:
+    """Return the files a searcher reads its patterns or exclusions from."""
+    found = []
+    for index, word in enumerate(args):
+        following = args[index + 1 : index + 2]
+        name, separator, value = word.partition("=")
+        if name in ("--file", "--exclude-from"):
+            found += [value] if separator else following
+        elif head != "ag" and word.startswith("-") and not word.startswith("--"):
+            # `-f FILE`, `-fFILE` and `-rf FILE` carry it inside a cluster.
+            _, given, attached = word[1:].partition("f")
+            if given:
+                found += [attached] if attached else following
+    return found
+
+
 def _path_operands(words: list[str]) -> list[str]:
     """Return the operands of a reader or searcher that name files."""
     # The safe patterns match case-insensitively, and macOS runs GIT as git.
@@ -555,6 +807,7 @@ def _path_operands(words: list[str]) -> list[str]:
         return []
     syntax = _SEARCH_SYNTAX[head]
     positional: list[str] = []
+    pattern_files = _pattern_files(head, rest)
     takes_value = False
     takes_number = False
     pattern_given = False
@@ -583,7 +836,7 @@ def _path_operands(words: list[str]) -> list[str]:
         else:
             positional.append(word)
     # Without a pattern option, the first positional is the pattern.
-    return positional if pattern_given else positional[1:]
+    return pattern_files + (positional if pattern_given else positional[1:])
 
 
 def _file_named_by(word: str) -> str:
@@ -644,7 +897,7 @@ def check_safe(command: str) -> Decision | None:
         return None
 
     words = _shell_words(candidate)
-    if not words or any(_writes_or_executes(word) for word in words[1:]):
+    if not words or not _options_are_safe(words):
         return None
     # The echo pattern names each variable it allows.
     if (words[0] != "echo" and _shell_assembles_a_word(candidate)) or any(

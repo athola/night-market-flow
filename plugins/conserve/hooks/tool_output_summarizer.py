@@ -183,7 +183,9 @@ def archive_large_output(text: str, archive_dir: Path | str | None = None) -> st
     return handle
 
 
-def build_handle_note(text: str, handle: str) -> str:
+def build_handle_note(
+    text: str, handle: str, archive_dir: Path | str | None = None
+) -> str:
     """Name the archive of an output that stays whole in context.
 
     A head/tail digest here repeated up to 4,000 characters of a result the
@@ -194,7 +196,13 @@ def build_handle_note(text: str, handle: str) -> str:
     GPT models that otherwise answered from their own notes (arXiv
     2610.26836).
     """
-    retrieve_cmd = f"python3 {shlex.quote(str(RETRIEVE_SCRIPT))} {handle}"
+    # The script's default archive directory is relative to wherever it runs.
+    if archive_dir is None:
+        archive_dir = Path.cwd() / ARCHIVE_SUBDIR
+    retrieve_cmd = (
+        f"python3 {shlex.quote(str(RETRIEVE_SCRIPT))} {handle} "
+        f"--archive-dir {shlex.quote(str(archive_dir))}"
+    )
     # Characters, not bytes: len(text) counts characters.
     return (
         f"CCR: the output above ({len(text.splitlines())} lines, "

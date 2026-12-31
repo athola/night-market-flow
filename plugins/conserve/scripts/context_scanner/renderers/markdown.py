@@ -225,9 +225,7 @@ def render_markdown(
     lines.extend(_render_config_files(result))
     lines.extend(_render_token_savings(result))
 
-    output = "\n".join(lines)
-    output_tokens = len(output) // 4
-    return output.replace("~calculating", f"~{_round_tokens(output_tokens)} tokens")
+    return "\n".join(lines)
 
 
 def render_json(result: ScanResult) -> str:
@@ -384,9 +382,11 @@ def _section_models(result: ScanResult) -> list[str]:
 
 
 def _section_frameworks(result: ScanResult) -> list[str]:
-    return [
-        f"  - {fw.name} ({', '.join(fw.locations[:3])})" for fw in result.all_frameworks
-    ]
+    lines = []
+    for fw in result.all_frameworks:
+        where = f" ({', '.join(fw.locations[:3])})" if fw.locations else ""
+        lines.append(f"  - {fw.name}{where}")
+    return lines
 
 
 _SECTION_RENDERERS = {

@@ -65,8 +65,13 @@ To read one header without opening the file, run the
 command below. It prints the frontmatter fields and the
 Summary section as JSON.
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+Read, and the Bash tool does not set it. Set it to the conserve
+plugin directory (the one that holds `skills/`) before you run a
+command from this file.
+
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/coordination_workspace.py" \
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conserve plugin directory}/scripts/coordination_workspace.py" \
   parse .coordination/agents/{name}.findings.md
 ```
 

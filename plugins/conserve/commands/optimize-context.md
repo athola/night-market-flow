@@ -66,13 +66,13 @@ claude -p "run /context" --verbose --output-format json
 # Two-call pattern for reliable execution
 # (Claude doesn't always execute /context on first prompt)
 SESSION_ID=$(claude -p "ready" --output-format json | jq -r '.session_id')
-claude --continue "$SESSION_ID" -p "/context" --verbose --output-format json
+claude --resume "$SESSION_ID" -p "/context" --verbose --output-format json
 ```
 
 **Key flags:**
 - `--verbose`: Includes categorical token breakdown
 - `--output-format json`: Machine-parseable output
-- `--continue`: Resumes existing session for reliable command execution
+- `--resume`: Resumes that session for reliable command execution
 
 **Example JSON output:**
 ```json

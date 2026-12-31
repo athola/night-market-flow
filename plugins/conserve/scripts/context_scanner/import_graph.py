@@ -27,8 +27,11 @@ _PY_BARE_RELATIVE_RE = re.compile(
     r"^[ \t]*from[ \t]+(\.+)[ \t]+import[ \t]+(?:\(([\w\s,]+)\)|([\w \t,]+))",
     re.MULTILINE,
 )
+# An import or re-export clause may span lines. Stopping at a quote or a
+# semicolon keeps a match inside one statement.
 _JS_IMPORT_RE = re.compile(
-    r"""(?:import\s+.*?\s+from\s+['"]([^'"]+)['"]|"""
+    r"""(?:(?:import\s+[^;'"]*?|export\s+(?:type\s+)?[*{][^;'"]*?)"""
+    r"""\s+from\s+['"]([^'"]+)['"]|"""
     r"""import\s+['"]([^'"]+)['"]|"""
     r"""require\s*\(\s*['"]([^'"]+)['"]\s*\))""",
     re.MULTILINE,
@@ -36,7 +39,7 @@ _JS_IMPORT_RE = re.compile(
 _GO_IMPORT_RE = re.compile(r'^\s*"([^"]+)"', re.MULTILINE)
 _RUST_USE_RE = re.compile(r"^\s*(?:use|mod)\s+([\w:]+)", re.MULTILINE)
 
-_SOURCE_EXTS: set[str] = {
+SOURCE_EXTS: set[str] = {
     ".py",
     ".js",
     ".jsx",
@@ -219,7 +222,7 @@ def build_import_graph(root: Path) -> ImportGraph:
     for dirpath, _dirs, files in _walk_limited(root, max_depth=8):
         for fname in files:
             fpath = Path(dirpath) / fname
-            if fpath.suffix.lower() in _SOURCE_EXTS:
+            if fpath.suffix.lower() in SOURCE_EXTS:
                 rel = str(fpath.relative_to(root))
                 file_index.setdefault(fname, rel)
                 source_files.append(fpath)

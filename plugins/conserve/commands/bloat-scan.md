@@ -336,4 +336,4 @@ When invoked with `--growth`, bloat-scan includes growth trend analysis (formerl
 - `bloat-detector` skill - Detection modules and patterns
 - `bloat-auditor` agent - Scan orchestration
 - `context-optimization` skill - MECW principles
-- `/context-status` - Current context utilization
+- `/context` - Current context utilization

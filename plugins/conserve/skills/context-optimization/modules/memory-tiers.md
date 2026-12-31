@@ -51,6 +51,11 @@ memory hierarchy to keep context lean and prioritized.
 
 ## Session-End Triage Protocol
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+Read, and the Bash tool does not set it. Set it to the conserve
+plugin directory (the one that holds `skills/`) before you run a
+command from this file.
+
 At the end of every significant session:
 
 1. Review hot tier for stale content (>1 week old,
@@ -59,7 +64,7 @@ At the end of every significant session:
 3. Promote urgent warm-tier findings to hot tier
 4. Archive old warm-tier content to cold tier
 5. Verify hot tier is under 200-line limit:
-   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/agent_memory.py" hot-status DIR`
+   `python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conserve plugin directory}/scripts/agent_memory.py" hot-status DIR`
    prints the count and exits 1 when the tier is over
 
 ## Why This Works

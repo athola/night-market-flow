@@ -8,6 +8,9 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
+# The scan cache, written at the project root and left out of every scan.
+CACHE_FILENAME = ".codesight-cache.json"
+
 
 class Section(str, Enum):
     """Valid section identifiers for render_section()."""
@@ -85,6 +88,7 @@ EXCLUDED_DIRS: set[str] = {
     ".xdg-cache",
     "htmlcov",
     "site-packages",
+    ".codesight",  # this scanner's own wiki
 }
 
 # Frameworks identified by dependency name

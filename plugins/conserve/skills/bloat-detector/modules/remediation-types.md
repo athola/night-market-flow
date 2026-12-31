@@ -42,8 +42,13 @@ Break large, low-cohesion files into focused modules:
 **Counting import sites:** build the import graph once and read the
 direct dependents, rather than grepping each file name:
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+Read, and the Bash tool does not set it. Set it to the conserve
+plugin directory (the one that holds `skills/`) before you run a
+command from this file.
+
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/context_scanner" . --blast path/to/file.py
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conserve plugin directory}/scripts/context_scanner" . --blast path/to/file.py
 ```
 
 `Direct dependents` is the count for the table above, and the transitive

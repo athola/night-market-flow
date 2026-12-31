@@ -25,11 +25,16 @@ the number of areas and the nature of the work.
 
 ## Decision Logic
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+Read, and the Bash tool does not set it. Set it to the conserve
+plugin directory (the one that holds `skills/`) before you run a
+command from this file.
+
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/agent_memory.py" route \
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conserve plugin directory}/scripts/agent_memory.py" route \
   plugins/imbue plugins/conserve
 # subagent (2 areas, under the threshold of 4)
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/agent_memory.py" route --codebase-wide
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conserve plugin directory}/scripts/agent_memory.py" route --codebase-wide
 # sequential
 ```
 

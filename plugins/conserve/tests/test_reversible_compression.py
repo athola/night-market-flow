@@ -21,6 +21,8 @@ import importlib.util
 import io
 import json
 import os
+import shlex
+import subprocess
 import sys
 import time
 import uuid
@@ -310,10 +312,10 @@ def test_handle_note_echoes_none_of_the_output(summarizer):
 
 
 def test_handle_note_stays_short_for_any_output_size(summarizer):
-    script = len(str(summarizer.RETRIEVE_SCRIPT))
+    fixed = len(str(summarizer.RETRIEVE_SCRIPT)) + len(str(Path.cwd()))
     for text in ("x" * 50_000, "\n".join(["y" * 300] * 2_000)):
         note = summarizer.build_handle_note(text, "ccr-aaaaaaaaaaaa")
-        assert len(note) < script + 300
+        assert len(note) < fixed + 360
 
 
 def test_handle_note_retrieve_command_names_a_real_script(summarizer):
@@ -765,3 +767,29 @@ def test_retrieve_invalid_grep_returns_error(retriever, tmp_path):
     (tmp_path / f"{handle}.txt").write_text("a\nb\nc\n", encoding="utf-8")
     rc = retriever.main([handle, "--grep", "(", "--archive-dir", str(tmp_path)])
     assert rc == 2
+
+
+def test_printed_retrieve_command_works_from_another_directory(
+    summarizer, tmp_path, monkeypatch
+):
+    # The archive is written under the hook's cwd, and the model may have
+    # moved by the time it reads the output back.
+    project = tmp_path / "project with space"
+    elsewhere = tmp_path / "elsewhere"
+    project.mkdir()
+    elsewhere.mkdir()
+    monkeypatch.chdir(project)
+    handle = summarizer.archive_large_output("kept text\n")
+    note = summarizer.build_handle_note("kept text\n", handle)
+    command = note.split("read it with: ", 1)[1].split(" [--grep", 1)[0]
+
+    done = subprocess.run(
+        shlex.split(command),
+        cwd=elsewhere,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert done.returncode == 0, done.stderr
+    assert "kept text" in done.stdout

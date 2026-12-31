@@ -88,6 +88,8 @@ def normalize_line(line: str, lang: str = "python") -> str:
     """Normalize a line for comparison (remove comments, normalize whitespace)."""
     # Remove inline comments
     if lang == "python":
+        if line.lstrip().startswith("#"):
+            return ""
         # Remove # comments but not inside strings (simplified)
         if "#" in line and not ('"' in line or "'" in line):
             line = line.split("#", maxsplit=1)[0]
@@ -166,9 +168,10 @@ def extract_blocks(
         end = start + min_lines
         block_lines = lines[start:end]
 
-        # Skip blocks that are mostly empty/whitespace
-        non_empty = [line for line in block_lines if line.strip()]
-        if len(non_empty) < min_lines * 0.6:  # At least 60% non-empty
+        # Skip blocks that are mostly blank or comments: once normalized
+        # they would hash alike whatever the comments say.
+        code = [line for line in block_lines if normalize_line(line, lang)]
+        if len(code) < min_lines * 0.6:  # At least 60% code
             continue
 
         block_hash = hash_block(block_lines, lang)
@@ -233,7 +236,7 @@ def _collect_files(
                     for f in (Path(dirpath, name) for name in filenames)
                     if f.suffix.lower() in extensions and f.is_file()
                 )
-    return [f for f in files if not any(excl in f.parts for excl in EXCLUDED_DIRS)]
+    return files
 
 
 def _drop_overlaps(
@@ -242,12 +245,14 @@ def _drop_overlaps(
 ) -> list[tuple[Path, int, int, str]]:
     """Keep locations that overlap no range already reported in their file.
 
-    ``seen_by_file`` holds each file's reported ranges sorted by start and
-    is updated with every location kept.
+    ``seen_by_file`` holds each file's reported ranges sorted by start. It is
+    updated only when the kept locations make a group worth reporting.
     """
     unique: list[tuple[Path, int, int, str]] = []
+    taken: dict[str, list[tuple[int, int]]] = {}
     for filepath, start, end, content in locations:
-        seen = seen_by_file[str(filepath)]
+        name = str(filepath)
+        seen = taken.setdefault(name, list(seen_by_file[name]))
         idx = bisect.bisect_right(seen, (start,))
         overlaps = any(
             start <= seen[i][1] and end >= seen[i][0]
@@ -256,6 +261,8 @@ def _drop_overlaps(
         if not overlaps:
             unique.append((filepath, start, end, content))
             bisect.insort(seen, (start, end))
+    if len(unique) >= 2:
+        seen_by_file.update(taken)
     return unique
 
 

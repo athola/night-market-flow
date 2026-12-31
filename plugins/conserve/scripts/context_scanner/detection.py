@@ -68,9 +68,7 @@ def _is_test_file(fname: str, rel_path: str) -> bool:
     return (
         fname.startswith("test_")
         or fname.endswith(("_test.py", ".test.ts", ".test.js", ".spec.ts", ".spec.js"))
-        or "/tests/" in rel_path
-        or "/test/" in rel_path
-        or "/__tests__/" in rel_path
+        or not {"tests", "test", "__tests__"}.isdisjoint(Path(rel_path).parts[:-1])
     )
 
 
@@ -151,8 +149,8 @@ def detect_routes(root: Path) -> list[RouteInfo]:  # noqa: PLR0912, C901 - one b
 
 _PY_ENVIRON_RE = re.compile(
     r"""os\.(?:environ\[["'](\w+)["']\]|"""
-    r"""getenv\(["'](\w+)["']|"""
-    r"""environ\.get\(["'](\w+)["'])""",
+    r"""getenv\(\s*["'](\w+)["']|"""
+    r"""environ\.get\(\s*["'](\w+)["'])""",
 )
 _JS_PROCESS_ENV_RE = re.compile(
     r"""process\.env\.(\w+)|process\.env\[["'](\w+)["']\]""",
@@ -197,7 +195,11 @@ def detect_env_vars(root: Path) -> list[EnvVarInfo]:  # noqa: PLR0912, C901 - br
             if ext == ".py":
                 for m in _PY_ENVIRON_RE.finditer(text):
                     name = m.group(1) or m.group(2) or m.group(3)
-                    has_default = "getenv" in m.group(0) or "get(" in m.group(0)
+                    # getenv and environ.get have a default only when a
+                    # second argument follows the name.
+                    has_default = m.group(1) is None and text[
+                        m.end() :
+                    ].lstrip().startswith(",")
                     if name not in found:
                         found[name] = EnvVarInfo(name, rel, has_default)
 
@@ -269,7 +271,7 @@ def detect_middleware(root: Path) -> list[MiddlewareInfo]:
             rel = str(fpath.relative_to(root))
             if _is_test_file(fname, rel):
                 continue
-            if "/scripts/" in rel or "/hooks/" in rel:
+            if not {"scripts", "hooks"}.isdisjoint(Path(rel).parts[:-1]):
                 continue
 
             try:
@@ -337,17 +339,26 @@ _PYTHON_MODEL_RE = re.compile(
 
 _PRISMA_MODEL_RE = re.compile(r"^model\s+(\w+)\s*\{", re.MULTILINE)
 
+# An annotated name, or a name assigned from an ORM column constructor.
 _PYTHON_FIELD_RE = re.compile(
-    r"^\s+(\w+)\s*[=:]\s*"
-    r"(Column|Field|models\.\w+Field|mapped_column"
-    r"|Mapped\[|Optional\[|str|int|float|bool|list\[)",
-    re.MULTILINE,
+    r"(?!model_config\b)\w+\s*(?::\s*[^\s#]"
+    r"|=\s*(?:\w+\.)*(?:Column|Field|\w+Field|mapped_column|ForeignKey)\s*\()"
 )
+_DOCSTRING_RE = re.compile(r'("{3}|\'{3}).*?\1', re.DOTALL)
 
 
 def _count_fields_python(body: str) -> int:
-    """Count field definitions in a Python class body."""
-    return len(_PYTHON_FIELD_RE.findall(body))
+    """Count the fields declared at a Python class body's own indent."""
+    lines = [line for line in _DOCSTRING_RE.sub("", body).splitlines() if line.strip()]
+    indented = [line for line in lines if line[:1] in " \t"]
+    if not indented:
+        return 0
+    indent = indented[0][: len(indented[0]) - len(indented[0].lstrip())]
+    return sum(
+        1
+        for line in indented
+        if line.startswith(indent) and _PYTHON_FIELD_RE.match(line[len(indent) :])
+    )
 
 
 _PRISMA_FIELD_STRIPPED_RE = re.compile(r"^(\w+)\s+\w+")

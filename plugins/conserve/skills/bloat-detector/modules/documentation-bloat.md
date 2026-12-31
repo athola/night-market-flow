@@ -57,7 +57,7 @@ rg -c '\.' file.md  # Approximate sentences (or grep -c)
 
 ```bash
 # Find stale docs
-git log -1 --format="%ar" -- docs/*.md | rg -E "year|months"
+git log -1 --format="%ar" -- docs/*.md | rg "year|months"
 # fallback: grep -E "year|months"
 ```
 

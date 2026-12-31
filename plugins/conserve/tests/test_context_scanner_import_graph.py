@@ -8,6 +8,7 @@ blast-radius traversal over diamonds and cycles.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -271,7 +272,8 @@ class TestDocumentedBlastCommand:
             / "modules"
             / "remediation-types.md"
         ).read_text(encoding="utf-8")
-        assert '"${CLAUDE_PLUGIN_ROOT}/scripts/context_scanner"' in module
+        rooted = r'"\$\{CLAUDE_PLUGIN_ROOT:\?[^}]*\}/scripts/context_scanner"'
+        assert re.search(rooted, module)
         assert "--blast" in module
 
 

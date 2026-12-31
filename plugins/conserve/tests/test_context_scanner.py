@@ -1249,15 +1249,15 @@ class TestBlastRadiusCLI:
         assert "Blast Radius: core.py" in captured.out
         assert "a.py" in captured.out
 
-    def test_blast_unknown_file_shows_no_dependents(self, tmp_path, capsys):
-        """A file outside the graph reports zero dependents rather than failing."""
+    def test_blast_unknown_file_is_an_error(self, tmp_path, capsys):
+        """A missing file is refused: "0 dependents" would read as safe to delete."""
         (tmp_path / "a.py").write_text("x = 1\n")
 
         exit_code = cs.main(["--blast", "nope.py", str(tmp_path)])
         captured = capsys.readouterr()
 
-        assert exit_code == 0
-        assert "Direct dependents: 0" in captured.out
+        assert exit_code == 1
+        assert "not a source file" in captured.err
 
     def test_blast_shows_transitive_via(self, tmp_path, capsys):
         """Indirect dependents are shown with the path that reaches them."""

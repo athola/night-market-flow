@@ -420,6 +420,8 @@ class TestCommandLine:
 
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
+#: The variable, plain or in the ``:?`` form module files use.
+ROOTED = r"\$\{CLAUDE_PLUGIN_ROOT(?::\?[^}]*)?\}/scripts/"
 
 
 @pytest.mark.unit
@@ -435,10 +437,10 @@ def test_every_documented_invocation_is_rooted_at_the_plugin() -> None:
         for directory in ("skills", "commands", "agents")
         for doc in sorted((PLUGIN_ROOT / directory).rglob("*.md"))
         for match in re.finditer(
-            r"\S*coordination_workspace\.py", doc.read_text(encoding="utf-8")
+            rf"(?:{ROOTED})?\S*coordination_workspace\.py",
+            doc.read_text(encoding="utf-8"),
         )
-        if "${CLAUDE_PLUGIN_ROOT}/scripts/coordination_workspace.py"
-        not in match.group(0)
+        if not re.search(ROOTED, match.group(0))
     ]
     assert unrooted == []
 

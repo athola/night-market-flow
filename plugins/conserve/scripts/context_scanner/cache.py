@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .models import (
-    EXCLUDED_DIRS,
+    CACHE_FILENAME,
     Dependency,
     DirectoryInfo,
     EcosystemResult,
@@ -29,49 +29,34 @@ from .renderers import render_json
 # ---------------------------------------------------------------------------
 
 _CACHE_VERSION = 1
-_CACHE_FILENAME = ".codesight-cache.json"
 
 
 def compute_fingerprint(root: Path) -> str:
     """Compute a cheap fingerprint for cache invalidation.
 
-    Hashes: file count, max mtime, sorted top-level dir names.
+    Hashes the path, mtime and size of every file the scan can read.
     """
     root = root.resolve()
-    file_count = 0
-    max_mtime = 0.0
-    top_dirs: list[str] = []
-
-    for entry in sorted(root.iterdir()):
-        if entry.name in EXCLUDED_DIRS or entry.name.startswith("."):
-            continue
-        if entry.is_dir():
-            top_dirs.append(entry.name)
-            for dirpath, dirs, files in _walk_limited(entry, max_depth=6):
-                dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS]
-                file_count += len(files)
-                for f in files:
-                    try:
-                        mt = (Path(dirpath) / f).stat().st_mtime
-                        max_mtime = max(max_mtime, mt)
-                    except OSError:
-                        pass
-        elif entry.is_file():
-            file_count += 1
+    digest = hashlib.sha256()
+    # The import graph walks deepest, to depth 8.
+    for dirpath, _dirs, files in _walk_limited(root, max_depth=8):
+        for name in files:
+            if name == CACHE_FILENAME:
+                continue
+            path = Path(dirpath) / name
             try:
-                mt = entry.stat().st_mtime
-                max_mtime = max(max_mtime, mt)
+                stat = path.stat()
             except OSError:
-                pass
-
-    raw = f"{file_count}:{max_mtime:.6f}:{','.join(top_dirs)}"
-    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+                continue
+            entry = f"{path.relative_to(root)}\0{stat.st_mtime_ns}\0{stat.st_size}\0"
+            digest.update(entry.encode("utf-8", errors="surrogateescape"))
+    return digest.hexdigest()[:16]
 
 
 def save_cache(root: Path, result: ScanResult) -> None:
     """Save scan result to cache file."""
     root = root.resolve()
-    cache_path = root / _CACHE_FILENAME
+    cache_path = root / CACHE_FILENAME
     fingerprint = compute_fingerprint(root)
 
     data = {
@@ -174,7 +159,7 @@ def _rebuild_scan_result(data: dict) -> ScanResult:
 def load_cache(root: Path) -> ScanResult | None:
     """Load cached scan result if fingerprint matches."""
     root = root.resolve()
-    cache_path = root / _CACHE_FILENAME
+    cache_path = root / CACHE_FILENAME
 
     if not cache_path.exists():
         return None

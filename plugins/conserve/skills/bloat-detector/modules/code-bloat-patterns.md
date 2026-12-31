@@ -37,11 +37,11 @@ grep -rn "^#\|^//" --include="*.py" . | cut -d: -f1 | sort | uniq -c | sort -rn 
 ### 3. Dead Code
 **Detection:** Use static analysis (Vulture/Knip) or fallback heuristic:
 ```bash
-# Heuristic: find functions with 0 calls
-grep -rn "^def " --include="*.py" . | while read line; do
-  func=$(echo $line | awk '{print $2}' | cut -d'(' -f1)
-  [ $(git grep -c "$func(" 2>/dev/null || echo 0) -eq 1 ] && echo "DEAD: $func"
-done
+# Heuristic: top-level functions named nowhere but their definition
+git grep -h "^def " -- "*.py" | sed 's/^def \([A-Za-z0-9_]*\).*/\1/' | sort -u |
+  while read -r func; do
+    [ "$(git grep -ow -e "$func" -- "*.py" | wc -l)" -eq 1 ] && echo "DEAD: $func"
+  done
 ```
 **Confidence:** MEDIUM (70%) heuristic, HIGH (90%) with tools | **Action:** DELETE
 
@@ -112,13 +112,13 @@ done
 
 **Also check for intra-file dead wrappers:**
 ```bash
-# Find classes/functions that only delegate to another method with no transformation
-grep -rn "def .*self" --include="*.py" . | while read line; do
-  file=$(echo "$line" | cut -d: -f1)
-  lineno=$(echo "$line" | cut -d: -f2)
-  # Check if function body is just "return self.other_thing(...)"
-  body=$(sed -n "$((lineno+1)),$((lineno+3))p" "$file" 2>/dev/null)
-  if echo "$body" | grep -qP '^\s+return self\.\w+\(' && [ $(echo "$body" | wc -l) -le 2 ]; then
+# Find methods whose whole body delegates to another object, unchanged
+grep -rn "def .*self" --include="*.py" . | while IFS=: read -r file lineno _; do
+  body=$(sed -n "$((lineno+1))p" "$file")
+  after=$(sed -n "$((lineno+2))p" "$file")
+  indent=${body%%[! ]*}
+  if echo "$body" | grep -qP '^\s+return self(\.\w+)+\(.*\)\s*$' &&
+    ! [[ -n "$after" && "$after" == "$indent"* ]]; then
     echo "PASSTHROUGH: $file:$lineno - trivial delegation"
   fi
 done
@@ -133,9 +133,10 @@ done
 
 ```bash
 # Find abstract classes with few inheritors
-grep -rln "ABC\|abstractmethod" --include="*.py" . | while read f; do
-  class=$(grep -oP "class \K\w+" "$f" | head -1)
-  [ $(grep -rc "($class)" --include="*.py" . 2>/dev/null) -lt 3 ] && echo "PREMATURE: $class"
+git grep -l -e "ABC" -e "abstractmethod" -- "*.py" | while read -r f; do
+  class=$(grep -oP "^class \K\w+" "$f" | head -1)
+  [ -n "$class" ] &&
+    [ "$(git grep -e "($class)" -- "*.py" | wc -l)" -lt 3 ] && echo "PREMATURE: $class"
 done
 ```
 **Confidence:** HIGH (80%) | **Action:** INLINE until 3rd use case

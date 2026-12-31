@@ -44,11 +44,12 @@ _MAX_TURNS_ANALYZED = 50
 _MAX_FILE_PATHS = 20
 
 # Patterns for extracting important information
-# Delimiters are lookarounds so a single space between two paths is not
-# consumed by the first match, which made findall skip every other path.
+# A path or a bare file name. The delimiters are lookarounds so a single
+# space between two paths is not consumed by the first match, and the
+# punctuation that ends a sentence or closes a quote is left outside.
 _FILE_PATH_PATTERN = re.compile(
-    r"(?:^|(?<=[\s\"']))([/~][\w/.-]+\.(?:py|md|json|yaml|yml|toml|txt|sh)"
-    r"|[\w-]+\.[\w]{1,4})(?=$|[\s\"'])"
+    r"(?:^|(?<=[\s\"'`(\[]))((?:~/|/)?(?:[\w.-]+/)*[\w.-]*[\w-]\.\w{1,5})"
+    r"(?=$|[\s\"'`)\]:,;!?]|\.(?:\s|$))"
 )
 _DECISION_PATTERN = re.compile(
     r"(?:decision|decided|chose|selected|will use|going with|settled on)"
@@ -132,27 +133,35 @@ def _entry_texts(entry: dict, tool_output: bool = True) -> Iterator[str]:
             yield text
 
 
+def _entry_paths(entry: dict) -> Iterator[str]:
+    """Yield the paths one entry names, its latest tool call first."""
+    content = entry.get("content")
+    for block in reversed(content if isinstance(content, list) else []):
+        if isinstance(block, dict) and block.get("type") == "tool_use":
+            tool_input = block.get("input")
+            if isinstance(tool_input, dict):
+                for key in ("file_path", "notebook_path"):
+                    if isinstance(tool_input.get(key), str):
+                        yield tool_input[key]
+    for text in _entry_texts(entry):
+        yield from _FILE_PATH_PATTERN.findall(text)
+
+
 def extract_file_paths(entries: list[dict]) -> list[str]:
-    """Extract file paths mentioned in conversation."""
-    file_paths = {
-        match
-        for entry in entries
-        for text in _entry_texts(entry)
-        for match in _FILE_PATH_PATTERN.findall(text)
-    }
-
-    # Filter to existing files and limit
-    valid_paths: list[str] = []
-    for path in file_paths:
-        try:
-            expanded = Path(path).expanduser()
-            if expanded.exists() and len(valid_paths) < _MAX_FILE_PATHS:
-                valid_paths.append(str(expanded))
-        # RuntimeError: expanduser on "~name/..." when name has no home.
-        except (OSError, ValueError, RuntimeError):
-            continue
-
-    return valid_paths
+    """Extract the existing files a conversation names, newest first."""
+    valid_paths: dict[str, None] = {}
+    for entry in reversed(entries):
+        for path in _entry_paths(entry):
+            try:
+                expanded = Path(path).expanduser()
+                if expanded.is_file():
+                    valid_paths[str(expanded)] = None
+            # RuntimeError: expanduser on "~name/..." when name has no home.
+            except (OSError, ValueError, RuntimeError):
+                continue
+            if len(valid_paths) >= _MAX_FILE_PATHS:
+                return list(valid_paths)
+    return list(valid_paths)
 
 
 def _extract_matches(
@@ -312,7 +321,7 @@ def main() -> int:
                 f"- {len(file_paths)} files tracked\n"
                 f"- {len(decisions)} decisions saved\n"
                 f"- {len(errors)} errors logged\n"
-                f"Archive location: .claude/context-archive/"
+                f"Archive location: {archive_file.parent}"
             ),
             "archivePath": str(archive_file),
         }

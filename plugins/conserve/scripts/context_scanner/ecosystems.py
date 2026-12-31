@@ -17,6 +17,7 @@ from .detection import (
 )
 from .import_graph import build_import_graph, detect_hot_files
 from .models import (
+    CACHE_FILENAME,
     EXCLUDED_DIRS,
     EXTENSION_LANGUAGES,
     GO_FRAMEWORKS,
@@ -100,6 +101,8 @@ def _scan_directory_structure(root: Path) -> ScanResult:
         rel_parts = dirpath.relative_to(root).parts
         top_dir = rel_parts[0] if rel_parts else None
         for filename in files:
+            if filename == CACHE_FILENAME:
+                continue
             total_files += 1
             rel = str(dirpath.relative_to(root) / filename)
             if filename in _CONFIG_PATTERNS:
@@ -181,77 +184,75 @@ def scan_directory(root: Path) -> ScanResult:
 # ---------------------------------------------------------------------------
 
 
-def _parse_optional_group_line(
-    stripped: str, current_group: str
-) -> tuple[str, list[Dependency]]:
-    """Parse one inline group assignment: ``group = ["pkg1", "pkg2"]``.
+# A quoted TOML string, or the `]` or `#` that ends the useful part of a line.
+_ARRAY_TOKEN = re.compile(r""""([^"]*)"|'([^']*)'|([\]#])""")
 
-    Returns the resolved group name and any dependencies found on this line.
-    """
-    deps: list[Dependency] = []
-    if "=" not in stripped or "[" not in stripped:
-        return current_group, deps
-    group = stripped.split("=", maxsplit=1)[0].strip()
-    items_part = stripped.split("[", 1)[1]
-    if "]" in items_part:
-        items_part = items_part.split("]")[0]
-    for item in items_part.split(","):
-        name = _extract_pkg_name(item.strip().strip("\"' "))
+
+def _read_array_line(text: str) -> tuple[list[str], bool]:
+    """Return the strings on one line of an array, and whether it closed."""
+    items: list[str] = []
+    for match in _ARRAY_TOKEN.finditer(text):
+        if match.group(3):
+            return items, match.group(3) == "]"
+        items.append(match.group(1) or match.group(2) or "")
+    return items, False
+
+
+def _as_dependencies(specs: list[str], category: str) -> list[Dependency]:
+    found = []
+    for spec in specs:
+        name = _extract_pkg_name(spec)
         if name:
-            cat = "dev" if group in ("dev", "test", "testing") else "runtime"
-            deps.append(Dependency(name, _extract_version(item), cat))
-    return group, deps
+            found.append(Dependency(name, _extract_version(spec), category))
+    return found
 
 
 def _parse_project_deps(text: str) -> tuple[list[Dependency], list[Dependency]]:
-    """Parse [project.dependencies] and optional-dependency groups."""
+    """Parse [project.dependencies] and optional or Poetry dependency groups."""
     runtime_deps: list[Dependency] = []
     dev_deps: list[Dependency] = []
 
-    in_deps = False
-    in_optional = False
-    current_group = ""
+    table = ""
+    poetry_group = ""
+    array_into: list[Dependency] | None = None
+    category = "runtime"
 
     for line in text.splitlines():
         stripped = line.strip()
 
-        if stripped == "dependencies = [" or stripped.startswith("dependencies = ["):
-            in_deps = True
-            if stripped.endswith("]") and stripped != "dependencies = [":
-                items = stripped.split("[", 1)[1].rstrip("]")
-                for item in items.split(","):
-                    name = _extract_pkg_name(item.strip().strip("\"'"))
-                    if name:
-                        runtime_deps.append(
-                            Dependency(name, _extract_version(item), "runtime")
-                        )
-                in_deps = False
-            continue
-        if stripped.startswith(
-            ("[project.optional-dependencies]", "[tool.poetry.group")
-        ):
-            in_optional = True
-            in_deps = False
-            continue
-        if stripped.startswith("[") and not stripped.startswith("[["):
-            in_deps = False
-            in_optional = False
-            continue
-
-        if in_deps and stripped == "]":
-            in_deps = False
-            continue
-
-        if in_deps:
-            name = _extract_pkg_name(stripped.strip("\"', "))
-            if name:
-                runtime_deps.append(
-                    Dependency(name, _extract_version(stripped), "runtime")
+        if array_into is None:
+            if stripped.startswith("["):
+                table = stripped.split("#", 1)[0].strip()
+                match = re.match(
+                    r"\[tool\.poetry\.group\.([\w-]+)\.dependencies\]", table
                 )
+                poetry_group = match.group(1) if match else ""
+                continue
+            key, separator, value = stripped.partition("=")
+            key = key.strip().strip("\"'")
+            if not separator or key.startswith("#"):
+                continue
+            if poetry_group:
+                kind = "dev" if poetry_group in ("dev", "test") else "runtime"
+                version = value.strip().strip("\"'{}^ ")
+                dev_deps.append(Dependency(key.lower(), version, kind))
+                continue
+            value = value.strip()
+            if not value.startswith("["):
+                continue
+            if table == "[project]" and key == "dependencies":
+                array_into, category = runtime_deps, "runtime"
+            elif table == "[project.optional-dependencies]":
+                category = "dev" if key in ("dev", "test", "testing") else "runtime"
+                array_into = dev_deps
+            else:
+                continue
+            stripped = value[1:]
 
-        if in_optional:
-            current_group, found = _parse_optional_group_line(stripped, current_group)
-            dev_deps.extend(found)
+        specs, closed = _read_array_line(stripped)
+        array_into.extend(_as_dependencies(specs, category))
+        if closed:
+            array_into = None
 
     return runtime_deps, dev_deps
 

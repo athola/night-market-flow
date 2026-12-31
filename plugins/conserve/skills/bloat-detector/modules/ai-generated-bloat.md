@@ -22,12 +22,17 @@ AI coding has created qualitatively different bloat than traditional development
 
 **Definition**: Same pattern repeated 3+ times instead of abstracted into shared function.
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+Read, and the Bash tool does not set it. Set it to the conserve
+plugin directory (the one that holds `skills/`) before you run a
+command from this file.
+
 ```bash
 # Detect similar code blocks (built-in, no external deps)
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/detect_duplicates.py" . --min-lines 5
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conserve plugin directory}/scripts/detect_duplicates.py" . --min-lines 5
 
 # JSON output for CI integration
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/detect_duplicates.py" . --format json --threshold 15
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the conserve plugin directory}/scripts/detect_duplicates.py" . --format json --threshold 15
 
 # Heuristic: functions with near-identical signatures
 grep -rn "^def " --include="*.py" . | cut -d: -f2 | sort | uniq -c | sort -rn | head -10

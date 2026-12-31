@@ -844,3 +844,43 @@ class TestClaudeConfigDir:
         monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "session-123")
 
         assert preserve_module.resolve_session_file() == target
+
+
+class TestEditedFilesAreTracked:
+    """The files a session edited are the ones worth naming after compaction."""
+
+    def test_relative_paths_and_tool_inputs_are_tracked_newest_first(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The list is cut to a limit, so the order decides what survives."""
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "src").mkdir()
+        for name in ("src/a.py", "src/b.py", "README.md", "nb.ipynb"):
+            (tmp_path / name).write_text("x")
+        entries = [
+            {"role": "user", "content": "I edited src/a.py and `README.md`."},
+            {
+                "role": "assistant",
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "name": "NotebookEdit",
+                        "input": {"notebook_path": str(tmp_path / "nb.ipynb")},
+                    },
+                    {
+                        "type": "tool_use",
+                        "name": "Edit",
+                        "input": {"file_path": str(tmp_path / "src/b.py")},
+                    },
+                ],
+            },
+        ]
+
+        paths = extract_file_paths(entries)
+
+        assert paths == [
+            str(tmp_path / "src/b.py"),
+            str(tmp_path / "nb.ipynb"),
+            "src/a.py",
+            "README.md",
+        ]

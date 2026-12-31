@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
 from .cache import load_cache, save_cache
 from .ecosystems import scan_directory
-from .import_graph import blast_radius, build_import_graph
+from .import_graph import SOURCE_EXTS, blast_radius, build_import_graph
 from .models import ScanResult
 from .renderers import (
     _VALID_SECTIONS,
@@ -95,8 +96,22 @@ def _emit(text: str, output_path: str | None) -> None:
 
 def _run_blast(root: Path, blast_target: str, output_path: str | None) -> int:
     """Render blast radius for one file."""
+    target = Path(os.path.normpath(root / blast_target))
+    if not target.is_relative_to(root):
+        # An absolute path spelled through a symlink.
+        target = target.resolve()
+    if not (
+        target.is_relative_to(root)
+        and target.is_file()
+        and target.suffix.lower() in SOURCE_EXTS
+    ):
+        print(
+            f"Error: '{blast_target}' is not a source file under {root}",
+            file=sys.stderr,
+        )
+        return 1
     graph = build_import_graph(root)
-    br = blast_radius(graph, blast_target)
+    br = blast_radius(graph, target.relative_to(root).as_posix())
     _emit(render_blast_radius(br), output_path)
     return 0
 
