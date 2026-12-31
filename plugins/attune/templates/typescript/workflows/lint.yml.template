@@ -22,13 +22,15 @@ jobs:
       with:
         persist-credentials: false
 
+    - name: Enable pnpm and yarn
+      run: corepack enable
+
     - name: Setup Node.js
       uses: actions/setup-node@v7
       with:
         node-version: '24.x'
-
-    - name: Enable pnpm and yarn
-      run: corepack enable
+        # setup-node stops when it is told to cache and finds no lockfile
+        cache: ${{ hashFiles('package-lock.json', 'pnpm-lock.yaml', 'yarn.lock') != '' && '{{PACKAGE_MANAGER}}' || '' }}
 
     - name: Install dependencies
       run: {{PACKAGE_MANAGER}} install

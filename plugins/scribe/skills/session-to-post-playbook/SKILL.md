@@ -69,7 +69,8 @@ Use them when the post needs more than prose.
 ### Recording Integration (scry)
 
 When the post describes something visual (a running app, a test suite,
-a build pipeline) capture it instead of describing it.
+a build pipeline) capture it instead of describing it. Without the scry
+plugin, paste the output as text and say that no recording was made.
 
 **Terminal recordings** (build output, test runs, CLI demos):
 ```
@@ -97,7 +98,8 @@ from the markdown with relative paths.
 
 ### Proof-of-Work Integration (imbue)
 
-Every claim in the post should be verifiable. Before finalizing:
+Every claim in the post should be verifiable. Without the imbue plugin, run
+a command for each claim and keep its output. Before finalizing:
 
 ```
 Invoke Skill(imbue:proof-of-work) to:

@@ -119,7 +119,8 @@ Write the tape to a temp file:
 
 Invoke `Skill(scry:vhs-recording)` with the tape file path.
 Scry validates the tape, runs VHS, and produces the GIF at
-the path specified in the Output directive.
+the path specified in the Output directive. Without the scry plugin, run
+`vhs` on the tape yourself.
 
 After successful rendering, delete the temp tape file.
 

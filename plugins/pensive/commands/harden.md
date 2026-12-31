@@ -70,7 +70,7 @@ practices for Python and Rust.
    type-check) to confirm no behavior change.
 7. **Report.** Markdown report saved to
    `reviews/harden-<date>.md`. On a PR, the abstract plugin's
-   `scripts/post_review_insights.py` posts a summary to GitHub
+   `post_review_insights.py` posts a summary to GitHub
    Discussions when `ABSTRACT_GITHUB_POSTING=1` is set, and prints the
    findings otherwise.
 

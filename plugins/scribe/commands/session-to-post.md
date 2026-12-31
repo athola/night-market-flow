@@ -37,6 +37,10 @@ Convert the current session's work into a shareable blog post, case study, or so
 5. Invoke `Skill(imbue:proof-of-work)` to verify all claims
 6. Invoke `Skill(scribe:slop-detector)` for final quality pass
 
+Recording needs the scry plugin and step 5 needs imbue. Without scry, leave
+the recordings out. Without imbue, run a command for each claim. Tell the
+user which was missing.
+
 ## Examples
 
 ```bash

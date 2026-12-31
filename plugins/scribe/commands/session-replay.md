@@ -44,7 +44,8 @@ and WebM output formats. Auto-detects the session format
 2. If no session path given, list recent sessions from
    `~/.claude/projects/` for the user to pick
 3. Show session date and first user message for confirmation
-4. Parse, generate tape, render via `Skill(scry:vhs-recording)`
+4. Parse, generate tape, render via `Skill(scry:vhs-recording)`. Without
+   the scry plugin, run `vhs` on the tape yourself
 
 ## Examples
 

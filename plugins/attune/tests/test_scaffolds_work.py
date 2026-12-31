@@ -98,8 +98,12 @@ def test_every_typescript_script_has_the_files_it_needs(
     assert "import React " not in (project / "src" / "App.tsx").read_text()
     for workflow in (project / ".github" / "workflows").glob("*.yml"):
         text = workflow.read_text()
-        assert "cache:" not in text, workflow.name
-        assert "corepack enable" in text, workflow.name
+        # A new project has no lockfile, and setup-node fails without one.
+        cache = [line for line in text.splitlines() if "cache:" in line]
+        assert cache and all("hashFiles(" in line for line in cache), workflow.name
+        # The cache step asks pnpm or yarn for its folder, so they come first.
+        enabled = text.index("corepack enable")
+        assert enabled < text.index("actions/setup-node"), workflow.name
 
 
 def test_rust_keeps_the_lock_file_that_install_requires(
