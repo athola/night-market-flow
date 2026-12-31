@@ -485,40 +485,6 @@ class TestKnowledgeOrchestrator:
         events = orchestrator.usage_tracker.get_events("entry-1")
         assert len(events) == 1
 
-    def test_rl_signal_emission(self, orchestrator: KnowledgeOrchestrator) -> None:
-        """Should emit RL signals on integration decisions."""
-        # This test verifies the RL integration point
-        source = SourceReference(
-            source_id="src-1",
-            source_type=SourceType.WEB_ARTICLE,
-            url="https://example.com/article",
-        )
-
-        # Hook for tracking emitted signals
-        emitted_signals = []
-
-        def signal_handler(entry_id: str, signal: UsageSignal, context: dict) -> None:
-            emitted_signals.append((entry_id, signal, context))
-
-        orchestrator.set_signal_handler(signal_handler)
-
-        entry_id, decision = orchestrator.ingest_with_lineage(
-            content="# Test Content",
-            title="Test",
-            source=source,
-        )
-
-        # Novel content into an empty corpus is stored, and storing it
-        # emits exactly one ACCESS signal naming the entry and decision
-        assert decision != IntegrationDecision.SKIP
-        assert emitted_signals == [
-            (
-                entry_id,
-                UsageSignal.ACCESS,
-                {"action": "ingested", "decision": decision.value},
-            )
-        ]
-
 
 class TestMP015GetStatisticsSinglePass:
     """MP-015: get_statistics must call assess_entry once per entry, not per-stat."""

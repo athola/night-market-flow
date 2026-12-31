@@ -240,24 +240,6 @@ class UsageTracker:
         # Clamp to range
         return max(SCORE_MIN, min(SCORE_MAX, normalized))
 
-    def get_all_scores(
-        self, decay_factors: dict[str, float] | None = None
-    ) -> list[UsageScore]:
-        """Get scores for all tracked entries.
-
-        Args:
-            decay_factors: Optional dict of entry_id -> decay_factor
-
-        Returns:
-            List of UsageScores for all entries
-
-        """
-        decay_factors = decay_factors or {}
-        return [
-            self.get_score(entry_id, decay_factors.get(entry_id, 1.0))
-            for entry_id in self._aggregates
-        ]
-
     def get_events(
         self,
         entry_id: str,

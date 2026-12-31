@@ -209,43 +209,6 @@ class TestHighUsageRecommendation:
         assert not any("evergreen" in rec for rec in assessment.recommendations)
 
 
-class TestRecordUsageSignalHandler:
-    """record_usage forwards each event to the configured handler."""
-
-    def test_record_usage_calls_handler_with_context(
-        self, orchestrator: KnowledgeOrchestrator
-    ) -> None:
-        """GIVEN a handler WHEN usage is recorded THEN it gets id, signal, context."""
-        calls: list[tuple[str, UsageSignal, dict]] = []
-        orchestrator.set_signal_handler(lambda *args: calls.append(args))
-
-        orchestrator.record_usage("entry-1", UsageSignal.CITATION, {"from": "doc"})
-
-        assert calls == [("entry-1", UsageSignal.CITATION, {"from": "doc"})]
-
-    def test_record_usage_passes_empty_dict_when_context_omitted(
-        self, orchestrator: KnowledgeOrchestrator
-    ) -> None:
-        """GIVEN no context THEN the handler receives an empty dict, not None."""
-        calls: list[tuple[str, UsageSignal, dict]] = []
-        orchestrator.set_signal_handler(lambda *args: calls.append(args))
-
-        orchestrator.record_usage("entry-1", UsageSignal.ACCESS)
-
-        assert calls == [("entry-1", UsageSignal.ACCESS, {})]
-
-    def test_validate_entry_emits_correction_signal_to_handler(
-        self, orchestrator: KnowledgeOrchestrator
-    ) -> None:
-        """GIVEN a handler WHEN an entry is validated THEN CORRECTION is emitted."""
-        calls: list[tuple[str, UsageSignal, dict]] = []
-        orchestrator.set_signal_handler(lambda *args: calls.append(args))
-
-        orchestrator.validate_entry("entry-1")
-
-        assert calls == [("entry-1", UsageSignal.CORRECTION, {"action": "validated"})]
-
-
 class TestMarginalValueFilterWiring:
     """The filter is created only when both directories are supplied."""
 
@@ -287,9 +250,6 @@ class TestMarginalValueFilterWiring:
             None,
             _plan(IntegrationDecision.SKIP),
         )
-        calls: list[tuple] = []
-        orchestrator.set_signal_handler(lambda *args: calls.append(args))
-
         with patch.object(
             orchestrator._marginal_filter, "evaluate_content", return_value=verdict
         ):
@@ -299,7 +259,6 @@ class TestMarginalValueFilterWiring:
 
         assert (entry_id, decision) == ("", IntegrationDecision.SKIP)
         assert orchestrator.lineage_manager.export_lineage() == {}
-        assert calls == []
 
     def test_ingest_passes_content_title_and_tags_to_the_filter(
         self, tmp_path, web_source: SourceReference
