@@ -584,14 +584,3 @@ def _index_lock() -> Iterator[None]:
     """
     with file_lock(_get_index_path(), timeout=_LOCK_TIMEOUT_SECONDS):
         yield
-
-
-def get_index_stats() -> dict[str, int]:
-    """Get statistics about the index."""
-    index = _load_index()
-    return {
-        "total_entries": len(index.get("entries", {})),
-        "total_hashes": len(index.get("hashes", {})),
-        "urls": sum(1 for e in index.get("entries", {}).values() if "url" in e),
-        "local_docs": sum(1 for e in index.get("entries", {}).values() if "path" in e),
-    }

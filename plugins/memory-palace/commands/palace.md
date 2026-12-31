@@ -70,9 +70,11 @@ Shows recommendations and **prompts for user approval** before any changes.
 
 ### Apply Cleanup
 ```
-/palace prune --apply
+/palace prune --apply [--stale-days 90]
 ```
-Apply cleanup after reviewing recommendations. **Only run after reviewing the prune check output.**
+Apply cleanup after reviewing recommendations. **Only run after reviewing the
+prune check output.** Pass the same `--stale-days` as the check, because
+`--apply` deletes what that threshold selects.
 
 ### Status
 ```
@@ -151,7 +153,8 @@ uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" <command> [args]
 
 # Available commands: enable, disable, status, skills, install,
-#                     garden, export, import, create, list, sync, prune, search, manager
+#                     create, delete, list, search, sync, prune, export, import,
+#                     garden, index, migrate, handoff, review-room
 ```
 
 **Requirements**:

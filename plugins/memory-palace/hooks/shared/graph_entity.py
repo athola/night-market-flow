@@ -25,6 +25,8 @@ def try_register_graph_entity(  # noqa: PLR0913 - four entity fields plus the lo
             KnowledgeGraph,  # noqa: PLC0415 - deferred import inside try/except for graceful degradation
         )
 
+        # On a fresh install nothing else has created the folder yet.
+        palaces_dir.mkdir(parents=True, exist_ok=True)
         db_path = palaces_dir / "knowledge_graph.db"
         graph = KnowledgeGraph(str(db_path))
         try:

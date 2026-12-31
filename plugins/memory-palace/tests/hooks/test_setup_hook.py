@@ -50,7 +50,7 @@ def _run(
 def test_setup_emits_parseable_json_with_an_empty_home(
     trigger: str, tmp_path: Path
 ) -> None:
-    """Scenario: no knowledge garden exists yet
+    """Scenario: nothing has been created yet
     Given a HOME with no ``.claude`` tree
     When the Setup hook runs under stock bash 3.2
     Then it exits 0 and stdout parses as the Setup hook schema.
@@ -94,48 +94,6 @@ def test_maintenance_runs_when_the_input_has_no_trailing_newline(
 def _context(result: subprocess.CompletedProcess) -> str:
     assert result.returncode == 0, f"hook aborted: {result.stderr}"
     return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
-
-
-@pytest.mark.unit
-def test_init_completes_a_garden_missing_its_meta_dir(tmp_path: Path) -> None:
-    """Scenario: the garden root exists but meta/ does not.
-
-    Writing meta/index.json failed under set -e and the hook printed
-    nothing.
-    """
-    (tmp_path / ".claude" / "knowledge-garden").mkdir(parents=True)
-    _context(_run("init", tmp_path))
-    assert (tmp_path / ".claude" / "knowledge-garden" / "meta" / "index.json").is_file()
-
-
-@pytest.mark.unit
-def test_maintenance_counts_a_garden_missing_a_category(tmp_path: Path) -> None:
-    """Scenario: seeds/ is absent.
-
-    find's nonzero status killed the hook under pipefail.
-    """
-    garden = tmp_path / ".claude" / "knowledge-garden"
-    for name in ("seedlings", "evergreen", "compost", "meta"):
-        (garden / name).mkdir(parents=True)
-    (garden / "evergreen" / "a.md").write_text("x")
-    assert "1 active entries" in _context(_run("maintenance", tmp_path))
-
-
-@pytest.mark.unit
-def test_a_corrupt_index_is_reported_not_called_rebuilt(tmp_path: Path) -> None:
-    """Scenario: index.json does not parse.
-
-    jq failed inside an && list, the hook still said "Rebuilt index", and
-    a stray .tmp was left behind.
-    """
-    meta = tmp_path / ".claude" / "knowledge-garden" / "meta"
-    meta.mkdir(parents=True)
-    (meta / "index.json").write_text("{broken")
-    context = _context(_run("maintenance", tmp_path))
-    if shutil.which("jq"):
-        assert "Rebuilt index" not in context
-        assert "rebuild failed" in context
-    assert not (meta / "index.json.tmp").exists()
 
 
 @pytest.mark.unit
@@ -203,22 +161,6 @@ def test_maintenance_trigger_is_read_without_jq(tmp_path: Path) -> None:
 
 
 @pytest.mark.unit
-def test_an_unreadable_capture_subdirectory_does_not_abort_maintenance(
-    tmp_path: Path,
-) -> None:
-    """Find exits 1 on it, which pipefail turned into a hook with no JSON."""
-    locked = tmp_path / ".claude" / "web-captures" / "locked"
-    locked.mkdir(parents=True)
-    locked.chmod(0)
-    try:
-        result = _run("maintenance", tmp_path)
-    finally:
-        locked.chmod(0o755)
-    assert result.returncode == 0, result.stderr
-    json.loads(result.stdout)
-
-
-@pytest.mark.unit
 def test_maintenance_keeps_old_skill_logs(tmp_path: Path) -> None:
     """Scenario: skill logs are usage evidence, not cache
     Given a skill log last written 200 days ago
@@ -241,24 +183,67 @@ def test_maintenance_keeps_old_skill_logs(tmp_path: Path) -> None:
     assert old.exists()
 
 
-@pytest.mark.unit
-def test_an_unreadable_garden_subdirectory_does_not_abort_maintenance(
-    tmp_path: Path,
-) -> None:
-    """Scenario: a category holds a directory find cannot enter.
+def _staged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("MEMORY_PALACE_DATA_DIR", str(tmp_path / "root"))
+    staging = tmp_path / "root" / "data" / "staging"
+    staging.mkdir(parents=True)
+    return staging
 
-    find exits 1 on it, and pipefail inside the count substitution ended
-    the hook before it printed any JSON. The readable entries still count.
+
+@pytest.mark.unit
+def test_maintenance_reports_old_captures_in_the_staging_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Scenario: the capture hook's own directory holds an old capture.
+
+    It is reported and left where it is, because it awaits review.
     """
-    garden = tmp_path / ".claude" / "knowledge-garden"
-    for name in ("seeds", "seedlings", "evergreen", "compost", "meta"):
-        (garden / name).mkdir(parents=True)
-    (garden / "evergreen" / "a.md").write_text("x")
-    locked = garden / "evergreen" / "locked"
+    staging = _staged(tmp_path, monkeypatch)
+    old, new = staging / "old.md", staging / "new.md"
+    old.write_text("x")
+    new.write_text("y")
+    stamp = time.time() - 40 * 86400
+    os.utime(old, (stamp, stamp))
+
+    context = _context(_run("maintenance", tmp_path))
+
+    assert "1 staged captures older than 30 days" in context
+    assert old.exists() and new.exists()
+
+
+@pytest.mark.unit
+def test_an_unreadable_staging_subdirectory_does_not_abort_maintenance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Find exits 1 on it, which pipefail turns into a hook with no JSON."""
+    locked = _staged(tmp_path, monkeypatch) / "locked"
     locked.mkdir()
     locked.chmod(0)
     try:
         context = _context(_run("maintenance", tmp_path))
     finally:
         locked.chmod(0o755)
-    assert "1 active entries" in context
+    assert "0 staged captures" in context
+
+
+@pytest.mark.unit
+def test_init_creates_nothing_under_the_user_claude_directory(tmp_path: Path) -> None:
+    """Scenario: no code reads a knowledge garden or a web-captures folder."""
+    _context(_run("init", tmp_path))
+
+    assert not (tmp_path / ".claude").exists()
+
+
+@pytest.mark.unit
+def test_maintenance_answers_when_the_staging_lookup_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Under set -e a failed substitution would end the hook with no JSON."""
+    shims = tmp_path / "bin"
+    shims.mkdir()
+    broken = shims / "python3"
+    broken.write_text("#!/bin/sh\nexit 1\n")
+    broken.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{shims}{os.pathsep}{os.environ['PATH']}")
+
+    assert "Staged captures not checked" in _context(_run("maintenance", tmp_path))

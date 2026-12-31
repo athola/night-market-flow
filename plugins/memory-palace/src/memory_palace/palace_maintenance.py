@@ -15,7 +15,6 @@ from memory_palace._vendored_leyline_atomic_file import file_lock, write_atomic
 from memory_palace._vendored_leyline_session_store import validate_session_id
 from memory_palace.palace_repository import PalaceRepository
 
-MIN_KEYWORD_LENGTH = 2
 LOW_QUALITY_THRESHOLD = 0.3
 
 
@@ -28,6 +27,12 @@ def _empty_sync_results(dry_run: bool) -> dict[str, Any]:
         "unmatched": [],
         "dry_run": dry_run,
     }
+
+
+def _matched_domains(entry: dict[str, Any]) -> list[str]:
+    """Return the domains the intake hook matched this query to, lowercased."""
+    alignment = entry.get("intake_payload", {}).get("domain_alignment", {})
+    return [domain.lower() for domain in alignment.get("matched_domains", [])]
 
 
 class PalaceMaintenance:
@@ -126,11 +131,20 @@ class PalaceMaintenance:
                     f"palace_maintenance: dropping malformed queue entry: {line[:100]}\n"
                 )
                 continue
+            if not isinstance(entry, dict):
+                sys.stderr.write(
+                    f"palace_maintenance: dropping malformed queue entry: {line[:100]}\n"
+                )
+                continue
 
             query = entry.get("query", "")
-            domain = self._extract_domain(query)
+            matched = _matched_domains(entry)
+            domain = next(
+                (d for d in matched + query.lower().split() if d in palace_by_domain),
+                "",
+            )
 
-            if domain in palace_by_domain:
+            if domain:
                 palace = palace_by_domain[domain]
                 if not dry_run:
                     self._add_entry_to_palace(palace, entry)
@@ -138,7 +152,8 @@ class PalaceMaintenance:
                 if palace["id"] not in results["palaces_updated"]:
                     results["palaces_updated"].append(palace["id"])
                 results["processed"] += 1
-            elif auto_create and domain:
+            elif auto_create and matched:
+                domain = matched[0]
                 if not dry_run:
                     new_palace = self._repo.create_palace(
                         name=domain.title(),
@@ -156,18 +171,6 @@ class PalaceMaintenance:
                 entries_to_keep.append(line)
 
         return results, entries_to_keep
-
-    def _extract_domain(self, query: str) -> str:
-        """Extract a domain keyword from a query string.
-
-        Simple heuristic: return the first significant noun/keyword.
-        """
-        stopwords = {"test", "query", "the", "a", "an", "how", "what", "why"}
-        words = query.lower().split()
-        for word in words:
-            if word not in stopwords and len(word) > MIN_KEYWORD_LENGTH:
-                return word
-        return ""
 
     def _add_entry_to_palace(
         self, palace: dict[str, Any], entry: dict[str, Any]
@@ -352,11 +355,15 @@ class PalaceMaintenance:
         with open(source, encoding="utf-8") as f:
             bundle = json.load(f)
 
+        if not isinstance(bundle, dict):
+            raise ValueError("bundle is not a JSON object")
+
         imported = 0
         skipped = 0
         for palace in bundle.get("palaces", []):
             # A bundle is outside input; `../x` wrote outside palaces_dir.
-            if not validate_session_id(palace["id"]):
+            palace_id = palace.get("id") if isinstance(palace, dict) else None
+            if not (isinstance(palace_id, str) and validate_session_id(palace_id)):
                 skipped += 1
                 continue
             palace_file = Path(self._repo.palaces_dir) / f"{palace['id']}.json"
@@ -367,8 +374,7 @@ class PalaceMaintenance:
             if palace_file.exists():
                 self._repo.create_backup(palace["id"])
 
-            with open(palace_file, "w", encoding="utf-8") as f_out:
-                json.dump(palace, f_out, indent=2)
+            write_atomic(palace_file, json.dumps(palace, indent=2), mode=None)
             imported += 1
 
         self._repo.update_master_index()

@@ -350,12 +350,11 @@ class TestKnowledgeOrchestrator:
         }
 
         assessment = orchestrator.assess_entry(entry)
-        if assessment.decay_score < 0.7:
-            assert len(assessment.recommendations) > 0
-            assert any(
-                "validate" in r.lower() or "review" in r.lower()
-                for r in assessment.recommendations
-            )
+        assert assessment.decay_score < 0.7
+        assert any(
+            "validate" in r.lower() or "review" in r.lower()
+            for r in assessment.recommendations
+        )
 
     def test_recommendations_for_low_usage(
         self, orchestrator: KnowledgeOrchestrator

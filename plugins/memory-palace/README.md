@@ -106,13 +106,11 @@ Skill(memory-palace:knowledge-intake)
 | `local_doc_processor.py` | PostToolUse | Monitors Read operations for indexing suggestions. |
 | `user_prompt.py` | UserPromptSubmit | One process for URL detection (`_url_detector.py`) and `+recall` (`_recall.py`). |
 | `web_research_handler.py` | PostToolUse | Processes web content for knowledge extraction. |
-| `skill_tracker_pre.py` | PreToolUse | Records start time when Skill tool is invoked. |
-| `skill_tracker_post.py` | PostToolUse | Logs completion, calculates metrics, stores memory. |
 | `research_queue.py` | SessionEnd | Queues the session's web research for corpus evaluation ([details](hooks/research-queue-integration.md)). |
 
 Setup hook (`claude --init-only`,
-`claude -p --maintenance "<prompt>"`) handles one-time initialization
-and periodic garden maintenance. See `hooks/hooks.json` for configuration.
+`claude -p --maintenance "<prompt>"`) creates the project palace and reports
+staged captures older than 30 days. See `hooks/hooks.json` for configuration.
 
 ## Architecture
 

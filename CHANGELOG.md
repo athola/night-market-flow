@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **memory-palace**: `memory_palace_cli.py delete <id>` deletes one palace and
+  keeps a backup. `/palace delete` had no command behind it.
 - **gauntlet**: a graph build stores the code communities and names the
   algorithm that found them. The challenge engine takes `--categories`,
   `--min-level` and `--max-level`.
@@ -132,6 +134,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **memory-palace**: intake writes everything under the plugin data folder
+  and requires `summary.title`. Queued queries go to the palace of the domain
+  they matched.
+- **minister**: the DORA report counts `bug` and `bugfix` issues as failures
+  and dates each deployment from the oldest commit its merge brought in.
+- **oracle**: the inference daemon listens on loopback only. It has no
+  authentication.
+- **attune**: TypeScript workflows cache dependencies once the project has a
+  lockfile. A new project has none, and `setup-node` fails without one.
 - **gauntlet**: a knowledge entry's id comes from its path and full name, so
   two methods with one name no longer share history. `extractor.py --output`
   moves saved progress to the new ids where one old id has one successor.
@@ -249,6 +260,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **memory-palace**: `prune --apply` deletes by the `--stale-days` it was
+  given. It used 90 days whatever the preview had shown. `garden tend
+  --apply` acts on single plots, where one name used to select every plot
+  that shared it. `install` writes to `~/.claude/skills` only and no longer
+  into another plugin's cache.
+- **memory-palace**: two intakes with one title keep both notes. A local
+  document is announced once per version, a session records one journey, and
+  semantic search stays inside the palace it was asked about.
+- **memory-palace**: a malformed queue line, bundle item or note no longer
+  stops the run.
+- **minister**: `/update-labels` deletes an old label only after it finds no
+  issue or pull request using it. The tracker rejects impossible dates, hours
+  and percentages.
+- **oracle**: a successful setup turns the daemon on. A daemon started by
+  another plugin version is recognized.
+- **herald**: the completion judge reads the CLI's `structured_output`.
+- **pensive**: `/harden` writes a report that the posting script can read. The
+  two used different headings, so the script found nothing and posted nothing.
+- **pensive, scribe, memory-palace**: a step that calls a skill from another
+  plugin says what to do when that plugin is not installed. The citation
+  check, which an exit criterion requires, had no such path.
 - **gauntlet**: git diffs read the same under any user git configuration.
   Incremental builds see untracked and non-ASCII files and drop deleted ones.
 - **gauntlet**: `graph_query.py impact` honors `--depth`, and the queries
@@ -489,6 +521,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **oracle**: the unused `OracleClient`.
+- **memory-palace**: setup no longer creates the knowledge garden, skill log
+  and web capture folders, which nothing read. Existing folders are left
+  alone.
 - **gauntlet**: the `query` module, `OnboardingProgress` and
   `curate_problems.py --verbose`, none of which anything used.
 - **spec-kit**: the unused caching module.

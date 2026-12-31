@@ -201,8 +201,15 @@ def _rank(query: str, units: list[dict]) -> list[tuple[dict, float]]:
     return scored[:MAX_UNITS_RETURNED]
 
 
-def _changed_dependencies(units: list[dict], root: Path) -> dict[str, list[str]]:
-    """Map each unit's thread to the dependencies that have moved.
+def _unit_key(unit: dict) -> tuple[str, str]:
+    """Return what tells one ledger unit of a thread from another."""
+    return str(unit.get("thread", "")), str(unit.get("type", ""))
+
+
+def _changed_dependencies(
+    units: list[dict], root: Path
+) -> dict[tuple[str, str], list[str]]:
+    """Map each unit's thread and type to the dependencies that have moved.
 
     Returns an empty map when the signal module is unavailable, so
     recall degrades to decay-only ranking rather than failing.
@@ -214,21 +221,21 @@ def _changed_dependencies(units: list[dict], root: Path) -> dict[str, list[str]]
         )
     except ImportError:
         return {}
-    flagged: dict[str, list[str]] = {}
+    flagged: dict[tuple[str, str], list[str]] = {}
     for unit in units:
         digests = unit.get("file_digests") or {}
         if not digests:
             continue
         moved = changed_paths(check_dependencies(digests, root=root))
         if moved:
-            flagged[str(unit.get("thread", ""))] = moved
+            flagged[_unit_key(unit)] = moved
     return flagged
 
 
 def _render(
     ranked: list[tuple[dict, float]],
     visible: bool,
-    changed: dict[str, list[str]] | None = None,
+    changed: dict[tuple[str, str], list[str]] | None = None,
 ) -> str:
     """Format retrieved units for injection.
 
@@ -252,7 +259,7 @@ def _render(
             f"- ({unit.get('type', '?')}, {unit.get('date', '?')}) "
             f"{unit.get('thread', '')}: {unit.get('state', '')}"
         )
-        moved = changed.get(str(unit.get("thread", "")))
+        moved = changed.get(_unit_key(unit))
         if moved:
             lines.append(
                 f"    STALE SIGNAL: changed since this was written: "

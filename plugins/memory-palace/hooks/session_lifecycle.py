@@ -90,9 +90,12 @@ def _try_record_journey_completion(
 
         graph = KnowledgeGraph(str(db_path))
         try:
+            entity_id = f"session_{session_id[:16]}"
+            if graph.has_journey(entity_id):
+                return  # Stop fires after every turn
             tracker = JourneyTracker(graph)
             journey_id = tracker.start_journey(
-                entity_id=f"session_{session_id[:16]}",
+                entity_id=entity_id,
                 trigger="session_stop",
             )
             tracker.complete_journey(journey_id, outcome="completed")

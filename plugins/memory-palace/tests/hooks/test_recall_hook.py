@@ -161,7 +161,9 @@ class TestChangedDependencyFlagging:
             "files": ["ranking.py"],
         }
         rendered = recall._render(
-            [(unit, 1.0)], visible=False, changed={"Ranking": ["ranking.py"]}
+            [(unit, 1.0)],
+            visible=False,
+            changed={("Ranking", "decision"): ["ranking.py"]},
         )
         assert "ranking.py" in rendered
         assert "changed" in rendered.lower()
@@ -187,7 +189,9 @@ class TestChangedDependencyFlagging:
             "state": "Similarity times decay.",
         }
         rendered = recall._render(
-            [(unit, 1.0)], visible=False, changed={"Ranking": ["ranking.py"]}
+            [(unit, 1.0)],
+            visible=False,
+            changed={("Ranking", "decision"): ["ranking.py"]},
         )
         assert "Similarity times decay." in rendered
 

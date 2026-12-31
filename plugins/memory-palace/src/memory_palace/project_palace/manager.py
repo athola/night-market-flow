@@ -23,6 +23,8 @@ from .rooms import (
     SortBy,
 )
 
+_SEMANTIC_RESULT_LIMIT = 50
+
 
 class ProjectPalaceManager(MemoryPalaceManager):
     """Manages project-scoped palaces with PR review room support.
@@ -47,7 +49,7 @@ class ProjectPalaceManager(MemoryPalaceManager):
         super().__init__(config_path, palaces_dir_override)
         self.project_palaces_dir = os.path.join(self.palaces_dir, "projects")
         os.makedirs(self.project_palaces_dir, exist_ok=True)
-        self._cached_embedding_index: Any = None
+        self._cached_embedding_indexes: dict[str, Any] = {}
 
     def create_project_palace(
         self,
@@ -171,7 +173,7 @@ class ProjectPalaceManager(MemoryPalaceManager):
         palace_file = self._repo.palace_file(palace["id"], self.project_palaces_dir)
 
         # Invalidate cached embedding index since palace data changed
-        self._cached_embedding_index = None
+        self._cached_embedding_indexes.pop(palace["id"], None)
 
         # Create backup
         self.create_backup(palace["id"], self.project_palaces_dir)
@@ -310,15 +312,13 @@ class ProjectPalaceManager(MemoryPalaceManager):
         )
 
         # Cache the index to avoid rebuilding on every call
-        if self._cached_embedding_index is None:
+        index = self._cached_embedding_indexes.get(palace["id"])
+        if index is None:
             embeddings_path = os.path.join(
                 self.project_palaces_dir, f"{palace['id']}_embeddings.yaml"
             )
-            self._cached_embedding_index = EmbeddingIndex(
-                embeddings_path, provider="hash"
-            )
-
-        index = self._cached_embedding_index
+            index = EmbeddingIndex(embeddings_path, provider="hash")
+            self._cached_embedding_indexes[palace["id"]] = index
 
         # Map entry IDs to their data and subroom for later retrieval
         entry_map: dict[str, tuple[str, dict[str, Any]]] = {}
@@ -350,7 +350,13 @@ class ProjectPalaceManager(MemoryPalaceManager):
 
         # Search across the rooms we indexed
         target_rooms = [room_type] if room_type else None
-        scored = index.search_across_rooms(query, rooms=target_rooms, top_k=50)
+        # Ask for every indexed entry: cutting at the limit before dropping
+        # the ones filtered out here would let those take the places.
+        total = sum(
+            len(subroom.get("entries", []))
+            for subroom in review_chamber.get("subrooms", {}).values()
+        )
+        scored = index.search_across_rooms(query, rooms=target_rooms, top_k=total)
 
         results = []
         for entry_id, _room_name, score in scored:
@@ -367,7 +373,7 @@ class ProjectPalaceManager(MemoryPalaceManager):
                 }
             )
 
-        return results
+        return results[:_SEMANTIC_RESULT_LIMIT]
 
     def get_review_chamber_stats(self, palace_id: str) -> dict[str, Any]:
         """Get statistics for a project palace's review chamber."""

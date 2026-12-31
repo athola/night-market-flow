@@ -6,6 +6,7 @@ Uses simple keyword-based similarity scoring without requiring external dependen
 
 from __future__ import annotations
 
+import logging
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -18,6 +19,8 @@ from memory_palace.corpus._frontmatter import parse_entry_frontmatter
 from memory_palace.corpus.content_features import _STOP_WORDS
 
 MIN_WORD_LEN = 3
+
+logger = logging.getLogger(__name__)
 
 
 class QueryTemplateManager:
@@ -176,11 +179,15 @@ class QueryTemplateManager:
             # Create entry ID from filename
             relative = md_file.relative_to(self.corpus_dir)
             relative_str = relative.as_posix()
-            entry_id = relative_str.removesuffix(".md").replace("/", "-")
+            entry_id = relative_str.removesuffix(".md")
 
             # Read the file once. Pass content to both query extraction and
             # frontmatter parsing to avoid a second disk read.
-            file_content = md_file.read_text(encoding="utf-8")
+            try:
+                file_content = md_file.read_text(encoding="utf-8")
+            except UnicodeDecodeError as exc:
+                logger.warning("Skipping unreadable note %s: %s", md_file, exc)
+                continue
             queries = self.extract_queries(md_file, content=file_content)
 
             title = entry_id

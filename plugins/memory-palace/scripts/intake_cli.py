@@ -9,6 +9,9 @@ Workflow:
    - Palace entry markdown (data/staging)
    - Developer-facing doc stub (docs/developer-drafts)
 5. Append an audit row to docs/curation-log.md
+
+The three outputs sit under one root, the plugin's data folder unless
+--output-root says otherwise. The redundancy check reads that staging folder.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -30,13 +34,16 @@ _SRC_DIR = str(Path(__file__).resolve().parent.parent / "src")
 if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
+from memory_palace.corpus.cache_lookup import (  # noqa: E402 - needs sys.path above
+    CacheLookup,
+)
 from memory_palace.corpus.marginal_value import (  # noqa: E402 - needs sys.path above
     IntegrationDecision,
     IntegrationPlan,
     MarginalValueFilter,
 )
 from memory_palace.paths import (  # noqa: E402 - needs sys.path above
-    user_data_dir as _user_data_dir,
+    persistent_root as _persistent_root,
 )
 
 # Make hooks/shared importable for slugify reuse
@@ -49,7 +56,6 @@ from shared.text_utils import (  # noqa: E402 - import after sys.path setup
 )
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = PLUGIN_ROOT.parents[1]
 PROMPT_TEMPLATE_DIR = PLUGIN_ROOT / "skills" / "knowledge-intake" / "prompts"
 DEFAULT_PROMPT_PACK = "marginal-value-dual"
 
@@ -64,8 +70,8 @@ class Candidate:
     @property
     def title(self) -> str:
         """Return candidate title or fallback."""
-        summary = self.raw.get("summary", {})
-        return summary.get("title") or "Untitled Intake Candidate"
+        title: str = self.raw["summary"]["title"]
+        return title
 
     @property
     def tags(self) -> list[str]:
@@ -114,12 +120,24 @@ def load_candidate(path: Path) -> Candidate:
         if not content_path:
             raise ValueError("candidate requires `content` or `content_path`")
         content = Path(content_path).read_text(encoding="utf-8")
+    if not data.get("summary", {}).get("title"):
+        raise ValueError("candidate requires `summary.title`")
     return Candidate(raw=data, content=content)
 
 
 def ensure_dirs(path: Path) -> None:
     """Validate parent directory exists."""
     path.parent.mkdir(parents=True, exist_ok=True)
+
+
+def free_slug(root: Path, slug: str) -> str:
+    """Return ``slug``, numbered if an earlier intake already took it."""
+    taken = (root / "data" / "staging", root / "docs" / "developer-drafts")
+    candidate, number = slug, 1
+    while any((folder / f"{candidate}.md").exists() for folder in taken):
+        number += 1
+        candidate = f"{slug}-{number}"
+    return candidate
 
 
 def write_palace_entry(
@@ -327,7 +345,7 @@ def process_candidate(  # noqa: PLR0913 - pipeline step needs all I/O paths and 
             summary["status"] = "aborted"
             return summary
 
-    slug = slugify(candidate.title)
+    slug = free_slug(output_root, slugify(candidate.title))
     palace_path = write_palace_entry(
         output_root, candidate, integration.decision, slug, integration.confidence
     )
@@ -365,17 +383,24 @@ def main(argv: list[str] | None = None) -> None:
         "--candidate", required=True, type=Path, help="Path to intake_candidate.json"
     )
     parser.add_argument(
-        "--corpus-dir", type=Path, default=_user_data_dir(PLUGIN_ROOT) / "staging"
+        "--corpus-dir",
+        type=Path,
+        help="Notes to compare against (default: <output-root>/data/staging)",
     )
     parser.add_argument(
-        "--index-dir", type=Path, default=PLUGIN_ROOT / "data" / "indexes"
+        "--index-dir",
+        type=Path,
+        help="Prebuilt search indexes (default: built afresh from the corpus)",
     )
-    parser.add_argument("--output-root", type=Path, default=PLUGIN_ROOT)
+    parser.add_argument(
+        "--output-root",
+        type=Path,
+        help="Root for every output (default: the plugin's data folder)",
+    )
     parser.add_argument(
         "--curation-log",
         type=Path,
-        default=REPO_ROOT / "docs" / "curation-log.md",
-        help="Path to curation log markdown file",
+        help="Curation log (default: <output-root>/docs/curation-log.md)",
     )
     parser.add_argument(
         "--auto-accept", action="store_true", help="Apply decision without prompt"
@@ -393,16 +418,25 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    summary = process_candidate(
-        candidate_path=args.candidate,
-        corpus_dir=args.corpus_dir,
-        index_dir=args.index_dir,
-        output_root=args.output_root,
-        curation_log=args.curation_log,
-        auto_accept=args.auto_accept,
-        dual_output=args.dual_output,
-        prompt_pack=args.prompt_pack,
-    )
+    output_root = args.output_root or _persistent_root(PLUGIN_ROOT)
+    corpus_dir = args.corpus_dir or output_root / "data" / "staging"
+    with tempfile.TemporaryDirectory() as scratch:
+        index_dir = args.index_dir
+        if index_dir is None:
+            # A saved index predates the notes staged since it was built, and
+            # the plugin's own one belongs to the research hook.
+            index_dir = Path(scratch)
+            CacheLookup(str(corpus_dir), scratch).build_indexes()
+        summary = process_candidate(
+            candidate_path=args.candidate,
+            corpus_dir=corpus_dir,
+            index_dir=index_dir,
+            output_root=output_root,
+            curation_log=args.curation_log or output_root / "docs" / "curation-log.md",
+            auto_accept=args.auto_accept,
+            dual_output=args.dual_output,
+            prompt_pack=args.prompt_pack,
+        )
 
     print(json.dumps(summary, indent=2))
 

@@ -66,51 +66,6 @@ def sample_palace() -> dict[str, Any]:
     }
 
 
-class TestExtractDomain:
-    """Feature: Domain extraction from query strings.
-
-    As a maintenance module
-    I want to extract a domain keyword from a query
-    So that entries can be routed to the right palace
-    """
-
-    @pytest.mark.unit
-    def test_extract_domain_returns_first_significant_word(
-        self, maintenance: PalaceMaintenance
-    ) -> None:
-        """Scenario: Extract domain from a simple query
-        Given a query "test python decorators"
-        When I extract the domain
-        Then "python" is returned (first word > 2 chars, not a stopword).
-        """
-        domain = maintenance._extract_domain("test python decorators")
-        assert domain == "python"
-
-    @pytest.mark.unit
-    def test_extract_domain_skips_stopwords(
-        self, maintenance: PalaceMaintenance
-    ) -> None:
-        """Scenario: Stopwords are skipped during extraction
-        Given a query that starts with "the"
-        When I extract the domain
-        Then the first non-stopword is returned.
-        """
-        domain = maintenance._extract_domain("the async patterns")
-        assert domain == "async"
-
-    @pytest.mark.unit
-    def test_extract_domain_returns_empty_for_all_stopwords(
-        self, maintenance: PalaceMaintenance
-    ) -> None:
-        """Scenario: All words are stopwords
-        Given a query consisting entirely of stopwords
-        When I extract the domain
-        Then an empty string is returned.
-        """
-        domain = maintenance._extract_domain("the a an")
-        assert domain == ""
-
-
 class TestSyncFromQueue:
     """Feature: Syncing intake queue entries into palaces.
 

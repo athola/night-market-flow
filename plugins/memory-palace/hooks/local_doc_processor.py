@@ -43,6 +43,20 @@ def _try_register_graph_entity(
     )
 
 
+def _remember_doc(content_hash: str, file_path: str) -> None:
+    """Index the version just announced so it is not announced again.
+
+    The routing type keeps it out of the capture queue, which holds web
+    captures waiting for review.
+    """
+    from shared.deduplication import update_index
+
+    try:
+        update_index(content_hash, file_path, 0, path=file_path, routing_type="local")
+    except (OSError, TimeoutError) as exc:
+        logging.warning("local_doc_processor: could not index %s: %s", file_path, exc)
+
+
 def main() -> None:  # noqa: PLR0912, PLR0915 - hook entry point with many validation branches
     """Process local documents through the hook."""
     try:
@@ -159,6 +173,9 @@ def main() -> None:  # noqa: PLR0912, PLR0915 - hook entry point with many valid
             name=str(rel_path),
             entity_type="local_doc",
         )
+
+    if context_parts:
+        _remember_doc(content_hash, file_path)
 
     # Output response
     if context_parts:

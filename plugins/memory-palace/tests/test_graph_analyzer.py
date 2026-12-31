@@ -243,6 +243,7 @@ class TestLinkPrediction:
         """An edge that already exists is never proposed again."""
         suggestions = analyzer.predict_links(top_n=10)
         existing = {("a", "b"), ("b", "c"), ("c", "d"), ("a", "c"), ("d", "e")}
+        assert suggestions
         for u, v, _ in suggestions:
             assert (u, v) not in existing
 

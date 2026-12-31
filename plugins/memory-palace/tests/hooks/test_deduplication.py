@@ -18,7 +18,6 @@ import shared.deduplication as dedup_module
 from shared.deduplication import (
     get_content_hash,
     get_entry,
-    get_index_stats,
     get_url_key,
     is_known,
     needs_update,
@@ -106,59 +105,6 @@ class TestNeedsUpdate:
         """New content (not in index) should need update."""
         unique_hash = get_content_hash(f"new-{os.urandom(16).hex()}")
         assert needs_update(unique_hash, url="https://new-url-12345.com")
-
-
-class TestGetIndexStats:
-    """Tests for index statistics, read from a throwaway index file."""
-
-    @pytest.fixture(autouse=True)
-    def _isolated_index(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-        index_path = tmp_path / "memory-palace-index.yaml"
-        monkeypatch.setattr(dedup_module, "_get_index_path", lambda: index_path)
-        monkeypatch.setattr(dedup_module, "yaml", real_yaml)
-        monkeypatch.setattr(dedup_module, "_index_cache", None)
-        monkeypatch.setattr(dedup_module, "_index_mtime", 0)
-        self.index_path = index_path
-        return index_path
-
-    def test_stats_count_url_and_path_entries_separately(self) -> None:
-        """Entries split into URLs and local docs; hashes count on their own."""
-        self.index_path.write_text(
-            real_yaml.safe_dump(
-                {
-                    "entries": {
-                        "u1": {"url": "https://a.example"},
-                        "u2": {"url": "https://b.example"},
-                        "p1": {"path": "docs/notes.md"},
-                    },
-                    "hashes": {"xxh:1": "u1", "xxh:2": "u2"},
-                }
-            )
-        )
-        assert get_index_stats() == {
-            "total_entries": 3,
-            "total_hashes": 2,
-            "urls": 2,
-            "local_docs": 1,
-        }
-
-    def test_stats_has_required_keys(self) -> None:
-        """Stats should have required keys."""
-        self.index_path.write_text("entries: {}\nhashes: {}\n")
-        stats = get_index_stats()
-        assert "total_entries" in stats
-        assert "total_hashes" in stats
-        assert "urls" in stats
-        assert "local_docs" in stats
-
-    def test_stats_of_a_missing_index_are_all_zero(self) -> None:
-        """No index file yet reads as an empty index, not an error."""
-        assert get_index_stats() == {
-            "total_entries": 0,
-            "total_hashes": 0,
-            "urls": 0,
-            "local_docs": 0,
-        }
 
 
 class TestYamlUnavailable:
@@ -348,15 +294,14 @@ class TestYamlUnavailable:
         assert isinstance(dedup_module._index_cache, dict)
         assert content_hash in dedup_module._index_cache.get("hashes", {})
 
-    def test_get_index_stats_works_when_yaml_unavailable(
+    def test_index_reads_as_empty_when_yaml_unavailable(
         self, monkeypatch: object
     ) -> None:
-        """When yaml is None, stats should still return valid structure."""
+        """When yaml is None, the index loads with no entries or hashes."""
         monkeypatch.setattr(dedup_module, "yaml", None)
-        stats = get_index_stats()
-        assert isinstance(stats, dict)
-        assert stats["total_entries"] == 0
-        assert stats["total_hashes"] == 0
+        index = dedup_module._load_index()
+        assert index["entries"] == {}
+        assert index["hashes"] == {}
 
 
 class TestUpdateIndexIntegration:
@@ -565,8 +510,7 @@ class TestUpdateIndexIntegration:
         """GIVEN an isolated empty index
         WHEN update_index is called N times with distinct URLs and
              distinct content
-        THEN get_index_stats reports total_entries == N and
-             total_hashes == N.
+        THEN the index holds N entries and N hashes.
 
         The diff added 9 entries in one ingest pass. This test
         guards the counter invariant under a small N=3 batch so a
@@ -590,11 +534,10 @@ class TestUpdateIndexIntegration:
                 routing_type="meta",
             )
 
-        stats = get_index_stats()
-        assert stats["total_entries"] == 3
-        assert stats["total_hashes"] == 3
-        assert stats["urls"] == 3
-        assert stats["local_docs"] == 0
+        index = dedup_module._load_index()
+        assert len(index["entries"]) == 3
+        assert len(index["hashes"]) == 3
+        assert all("url" in entry for entry in index["entries"].values())
 
     def test_hashes_and_entries_agree_on_stored_at(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -814,7 +757,7 @@ class TestImportanceScoreBounds:
             )
         # Index must remain untouched on validation failure.
         assert get_entry(url=f"https://example.com/score-{score}") is None
-        assert get_index_stats()["total_entries"] == 0
+        assert dedup_module._load_index()["entries"] == {}
 
 
 class TestNullCapturePersisted:

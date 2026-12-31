@@ -196,9 +196,13 @@ class TestProposePromotions:
 
     def test_importance_scores_within_bounds(self, sample_index: dict) -> None:
         """Every proposed importance score stays in [0, 100]."""
-        for proposal in propose_promotions(sample_index):
-            if "importance_score" in proposal.changes:
-                assert 0 <= proposal.changes["importance_score"] <= 100
+        scores = [
+            proposal.changes["importance_score"]
+            for proposal in propose_promotions(sample_index)
+            if "importance_score" in proposal.changes
+        ]
+        assert scores
+        assert all(0 <= score <= 100 for score in scores)
 
 
 class TestApplyPromotions:

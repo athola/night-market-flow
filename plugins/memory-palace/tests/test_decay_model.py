@@ -101,18 +101,13 @@ class TestDecayState:
         assert state.days_since_validation == 10
         assert state.status == "fresh"
 
-    def test_valid_statuses(self) -> None:
-        """Status should be one of the valid values."""
-        valid_statuses = ["fresh", "stale", "critical", "archived"]
-        for status in valid_statuses:
-            state = DecayState(
-                entry_id="test",
-                maturity="growing",
-                decay_factor=0.5,
-                days_since_validation=0,
-                status=status,
-            )
-            assert state.status == status
+    @pytest.mark.parametrize(
+        ("factor", "status"),
+        [(0.7, "fresh"), (0.4, "stale"), (0.2, "critical"), (0.19, "archived")],
+    )
+    def test_status_follows_the_decay_factor(self, factor: float, status: str) -> None:
+        """Each threshold is the lowest factor of its status."""
+        assert DecayModel()._determine_status(factor) == status
 
 
 class TestDecayModel:
@@ -248,7 +243,7 @@ class TestDecayModel:
         # Should include entries with decay below threshold
         entry_ids = [s.entry_id for s in stale]
         assert "fresh-1" not in entry_ids
-        assert "critical-1" in entry_ids or len(stale) > 0
+        assert "critical-1" in entry_ids
 
     def test_default_threshold_returns_entries_whose_status_is_stale(
         self, model: DecayModel

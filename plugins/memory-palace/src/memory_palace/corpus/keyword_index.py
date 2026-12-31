@@ -49,6 +49,8 @@ def is_unreviewed(metadata: dict[str, Any] | None) -> bool:
 
 MIN_WORD_LEN = 3
 
+logger = logging.getLogger(__name__)
+
 
 class KeywordIndexer:
     """Extract and index keywords from palace entries for fast lookup.
@@ -208,7 +210,11 @@ class KeywordIndexer:
 
             # Read file once and pass content to both keyword extraction and
             # frontmatter parsing to avoid a second disk read.
-            file_content = md_file.read_text(encoding="utf-8")
+            try:
+                file_content = md_file.read_text(encoding="utf-8")
+            except UnicodeDecodeError as exc:
+                logger.warning("Skipping unreadable note %s: %s", md_file, exc)
+                continue
 
             title = entry_id
             tags = []

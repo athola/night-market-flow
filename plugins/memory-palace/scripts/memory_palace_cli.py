@@ -256,9 +256,9 @@ class _LifecycleMixin(_CLIBase):
 
         self._save_claude_config(config)
 
-        # Create palace directory
-        palaces_dir = Path.home() / "memory-palaces"
-        palaces_dir.mkdir(exist_ok=True)
+        # Create the directory palaces are read from
+        palaces_dir = Path(self._manager().palaces_dir)
+        palaces_dir.mkdir(parents=True, exist_ok=True)
 
         self.print_success("Memory Palace plugin enabled!")
         self.print_status(f"Palace storage directory: {palaces_dir}")
@@ -492,6 +492,13 @@ class _GardenMixin(_CLIBase):
         """
         self.print_status(f"Tending report for {ctx.target_path}")
         if opts.prometheus:
+            label = opts.label or ctx.target_path.stem
+            print("# TYPE garden_tending_actions gauge")
+            for action, plots in ctx.actions.items():
+                print(
+                    f'garden_tending_actions{{garden="{label}",action="{action}"}} '
+                    f"{len(plots)}"
+                )
             return
 
         if ctx.actions["prune"]:
@@ -526,25 +533,29 @@ class _GardenMixin(_CLIBase):
         compost = ctx.data.get("garden", {}).setdefault("compost", [])
         archived: list[dict[str, Any]] = []
 
-        archive_names = {name for name, _ in ctx.actions["archive"]}
-        prune_names = {name for name, _ in ctx.actions["prune"]}
-
         for plot in ctx.plots:
-            name = plot.get("name", "<unnamed>")
-            if name in archive_names:
+            # Classified one at a time: names are not unique, and every
+            # unnamed plot shares "<unnamed>".
+            own = self._compute_tending_actions(
+                [plot],
+                ctx.now_dt,
+                opts.prune_days,
+                opts.stale_days,
+                opts.archive_days,
+            )
+            if own["archive"]:
                 plot["archived_at"] = ctx.now_dt.isoformat()
                 compost.append(plot)
                 archived.append(plot)
                 continue
-            if name in prune_names:
+            if own["prune"]:
                 plot["last_tended"] = ctx.now_dt.isoformat()
             updated_plots.append(plot)
 
         ctx.data.setdefault("garden", {})["plots"] = updated_plots
         ctx.data["garden"]["compost"] = compost
 
-        with ctx.target_path.open("w", encoding="utf-8") as file:
-            json.dump(ctx.data, file, indent=2)
+        write_atomic(ctx.target_path, json.dumps(ctx.data, indent=2), mode=None)
 
         if opts.archive_export and archived:
             export_path = Path(opts.archive_export)
@@ -891,6 +902,14 @@ class _PalaceMixin(_CLIBase):
             self.print_error(f"Failed to create palace: {e}")
             return False
 
+    def delete_palace(self, palace_id: str) -> bool:
+        """Delete one palace. The repository keeps a backup of it."""
+        if not self._manager().delete_palace(palace_id):
+            self.print_error(f"No palace with id {palace_id}")
+            return False
+        self.print_status(f"Deleted palace {palace_id}")
+        return True
+
     def list_palaces(self) -> bool:
         """List all available memory palaces."""
         try:
@@ -999,11 +1018,15 @@ class _PalaceMixin(_CLIBase):
             self.print_error(f"Failed to check palaces: {e}")
             return False
 
-    def prune_apply(self, actions: list[str]) -> bool:
-        """Apply prune actions after user approval."""
+    def prune_apply(self, actions: list[str], stale_days: int = 90) -> bool:
+        """Apply prune actions after user approval.
+
+        ``stale_days`` is the threshold the preview was run with, since this
+        call deletes what it selects.
+        """
         try:
             manager = self._manager()
-            results = manager.prune_check()
+            results = manager.prune_check(stale_days=stale_days)
             if not results["recommendations"]:
                 print("No cleanup needed.")
                 return True
@@ -1056,18 +1079,11 @@ class _PalaceMixin(_CLIBase):
         """Install the Memory Palace skills into Claude's skill directory."""
         self.print_status("Installing Memory Palace skills...")
 
-        # Find Claude's skills directory
-        claude_dir = Path.home() / ".claude"
-        skills_dir = None
-
-        # Look for possible skills directories
-        for path in claude_dir.rglob("skills"):
-            if path.is_dir():
-                skills_dir = path
-                break
-
-        if not skills_dir:
-            self.print_error("Could not find Claude skills directory")
+        # Only the user's own directory: any other ``skills`` directory
+        # under ~/.claude belongs to a plugin in the cache.
+        skills_dir = Path.home() / ".claude" / "skills"
+        if not skills_dir.is_dir():
+            self.print_error(f"Claude skills directory not found: {skills_dir}")
             return False
 
         memory_palace_skills_dir = skills_dir / "memory-palace"
@@ -1110,7 +1126,7 @@ class _PalaceMixin(_CLIBase):
                 print(f"  {domain}: {count} palaces")
             return True
 
-        self.print_warning(f"Manager command not supported: {' '.join(args)}")
+        self.print_error(f"Manager command not supported: {' '.join(args)}")
         return False
 
     def export_palaces(self, destination: str, palaces_dir: str | None = None) -> None:
@@ -1139,6 +1155,8 @@ class _PalaceMixin(_CLIBase):
             self.print_error(f"Import failed: file not found: {e}")
         except json.JSONDecodeError as e:
             self.print_error(f"Import failed: corrupt JSON in source: {e}")
+        except ValueError as e:
+            self.print_error(f"Import failed: {e}")
 
 
 class _HandoffMixin(_CLIBase):
@@ -1536,6 +1554,14 @@ def _add_create_command(subparsers: Any) -> None:
     )
 
 
+def _add_delete_command(subparsers: Any) -> None:
+    """Register the ``delete`` subcommand."""
+    delete_parser = subparsers.add_parser(
+        "delete", help="Delete a palace, keeping a backup"
+    )
+    delete_parser.add_argument("palace_id", help="Id shown by list")
+
+
 def _add_sync_command(subparsers: Any) -> None:
     """Register the ``sync`` subcommand."""
     sync_parser = subparsers.add_parser("sync", help="Sync intake queue into palaces")
@@ -1678,6 +1704,7 @@ Examples:
     _add_index_command(subparsers)
     _add_bundle_commands(subparsers)
     _add_create_command(subparsers)
+    _add_delete_command(subparsers)
     _add_sync_command(subparsers)
     _add_prune_command(subparsers)
     _add_search_command(subparsers)
@@ -1762,15 +1789,16 @@ def main() -> None:
         "skills": cli.list_skills,
         "install": cli.install_skills,
         "create": lambda: cli.create_palace(args.name, args.domain, args.metaphor),
+        "delete": lambda: cli.delete_palace(args.palace_id),
         "list": cli.list_palaces,
         "sync": lambda: cli.sync_queue(
             auto_create=getattr(args, "auto_create", False),
             dry_run=getattr(args, "dry_run", False),
         ),
         "prune": lambda: (
-            cli.prune_apply(["stale", "low_quality"])
+            cli.prune_apply(["stale", "low_quality"], stale_days=args.stale_days)
             if getattr(args, "apply", False)
-            else cli.prune_check(stale_days=getattr(args, "stale_days", 90))
+            else cli.prune_check(stale_days=args.stale_days)
         ),
         "search": lambda: cli.search_palaces(args.query, args.type),
         "garden": handle_garden,

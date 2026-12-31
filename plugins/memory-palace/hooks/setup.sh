@@ -3,19 +3,12 @@
 # Triggered via: claude --init, claude --init-only, or claude --maintenance
 #
 # This hook handles tasks that should NOT run on every session:
-# - Knowledge garden directory creation
-# - Index rebuilding
-# - Stale entry cleanup (maintenance)
-# - Web capture cleanup (maintenance)
+# - Project palace creation
+# - Reporting captures that have waited too long for review (maintenance)
 #
 # Claude Code 2.1.10+ required for Setup hook support.
 
 set -euo pipefail
-
-# Knowledge garden paths
-readonly GARDEN_ROOT="${HOME}/.claude/knowledge-garden"
-readonly SKILL_LOGS_ROOT="${HOME}/.claude/skills/logs"
-readonly WEB_CAPTURES_DIR="${HOME}/.claude/web-captures"
 
 # Absolute directory of this script. A bare filename (no slash)
 # resolves against the working directory.
@@ -28,12 +21,12 @@ script_dir() {
   (cd "${src:-/}" && pwd)
 }
 
-# Count markdown files under a directory, 0 when it does not exist. A
-# missing category, or a subdirectory find cannot enter, made find fail,
-# and pipefail ended the hook. The readable entries are still counted.
-count_markdown() {
+# Count captures under the staging directory that are older than 30 days.
+# find exits 1 on a subdirectory it cannot enter. The readable entries
+# are still counted.
+count_stale_captures() {
   if [ -d "${1}" ]; then
-    { find "${1}" -type f -name '*.md' 2>/dev/null || true; } | wc -l | tr -d ' '
+    { find "${1}" -type f -name '*.md' -mtime +30 2>/dev/null || true; } | wc -l | tr -d ' '
   else
     printf '0'
   fi
@@ -75,17 +68,7 @@ main() {
     init)
       init_tasks=()
 
-      # 1. Create knowledge garden structure
-      # The subdirectories are created even when the root exists: a root
-      # without meta/ made the index write below fail.
-      if [ ! -d "${GARDEN_ROOT}" ]; then
-        init_tasks+=("Created knowledge garden: ${GARDEN_ROOT}")
-      else
-        init_tasks+=("Knowledge garden: exists")
-      fi
-      mkdir -p "${GARDEN_ROOT}"/{seeds,seedlings,evergreen,compost,meta}
-
-      # 2. Create project palace structure if in a git repo
+      # Create project palace structure if in a git repo
       # -e, not -d: in a linked worktree .git is a file.
       if [ -e "${PROJECT_DIR}/.git" ]; then
         PALACE_DIR="${PROJECT_DIR}/.claude/palace"
@@ -95,53 +78,8 @@ main() {
         else
           init_tasks+=("Project palace: exists")
         fi
-      fi
-
-      # 3. Create skill logs directory
-      if [ ! -d "${SKILL_LOGS_ROOT}" ]; then
-        mkdir -p "${SKILL_LOGS_ROOT}"
-        init_tasks+=("Created skill logs directory: ${SKILL_LOGS_ROOT}")
       else
-        init_tasks+=("Skill logs directory: exists")
-      fi
-
-      # 4. Create web captures directory
-      if [ ! -d "${WEB_CAPTURES_DIR}" ]; then
-        mkdir -p "${WEB_CAPTURES_DIR}"
-        init_tasks+=("Created web captures directory: ${WEB_CAPTURES_DIR}")
-      else
-        init_tasks+=("Web captures directory: exists")
-      fi
-
-      # 5. Initialize index file if missing
-      INDEX_FILE="${GARDEN_ROOT}/meta/index.json"
-      if [ ! -f "${INDEX_FILE}" ]; then
-        cat >"${INDEX_FILE}" <<'INDEX'
-{
-  "version": "1.0.0",
-  "created": "{{timestamp}}",
-  "last_maintenance": null,
-  "entry_count": 0,
-  "categories": {
-    "seeds": 0,
-    "seedlings": 0,
-    "evergreen": 0,
-    "compost": 0
-  }
-}
-INDEX
-        # Replace timestamp
-        # -i.bak works on both GNU and BSD sed.
-        sed -i.bak "s/{{timestamp}}/$(date -u +%Y-%m-%dT%H:%M:%SZ)/" "${INDEX_FILE}" 2>/dev/null || true
-        rm -f "${INDEX_FILE}.bak" 2>/dev/null || true
-        init_tasks+=("Created garden index: ${INDEX_FILE}")
-      fi
-
-      # 6. Set environment variables via CLAUDE_ENV_FILE
-      if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
-        printf 'export MEMORY_PALACE_GARDEN_ROOT=%q\n' "${GARDEN_ROOT}" >>"${CLAUDE_ENV_FILE}"
-        printf 'export MEMORY_PALACE_SKILL_LOGS=%q\n' "${SKILL_LOGS_ROOT}" >>"${CLAUDE_ENV_FILE}"
-        init_tasks+=("Persisted environment variables")
+        init_tasks+=("Not a git repository: nothing to create")
       fi
 
       # Build context message
@@ -158,62 +96,17 @@ $(printf '  - %s\n' "${init_tasks[@]+"${init_tasks[@]}"}")"
     maintenance)
       maint_tasks=()
 
-      # 1. Clean stale web captures (older than 30 days, pending_review status)
-      if [ -d "${WEB_CAPTURES_DIR}" ]; then
-        stale_count=$({ find "${WEB_CAPTURES_DIR}" -name "*.md" -type f -mtime +30 2>/dev/null || true; } | wc -l | tr -d ' ')
-        if [ "${stale_count}" -gt 0 ]; then
-          # Move to compost, don't delete
-          COMPOST_DIR="${GARDEN_ROOT}/compost/web-captures-$(date +%Y%m%d)"
-          mkdir -p "${COMPOST_DIR}"
-          find "${WEB_CAPTURES_DIR}" -name "*.md" -type f -mtime +30 -exec mv -n {} "${COMPOST_DIR}/" \; 2>/dev/null || true
-          maint_tasks+=("Composted ${stale_count} stale web captures (>30 days)")
-        else
-          maint_tasks+=("Web captures: no stale entries")
-        fi
-      fi
-
-      # Skill logs are not rotated here. They are the usage evidence
-      # pensive skill-review and skill-history and sanctum's
-      # performance analysis read, and a 90-day delete destroyed it.
-
-      # 2. Rebuild index counts
-      if [ -d "${GARDEN_ROOT}" ]; then
-        seeds_count=$(count_markdown "${GARDEN_ROOT}/seeds")
-        seedlings_count=$(count_markdown "${GARDEN_ROOT}/seedlings")
-        evergreen_count=$(count_markdown "${GARDEN_ROOT}/evergreen")
-        compost_count=$(count_markdown "${GARDEN_ROOT}/compost")
-        total=$((seeds_count + seedlings_count + evergreen_count))
-
-        INDEX_FILE="${GARDEN_ROOT}/meta/index.json"
-        if [ -f "${INDEX_FILE}" ] && command -v jq >/dev/null 2>&1; then
-          if jq --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --argjson seeds "${seeds_count}" \
-            --argjson seedlings "${seedlings_count}" \
-            --argjson evergreen "${evergreen_count}" \
-            --argjson compost "${compost_count}" \
-            --argjson total "${total}" \
-            '.last_maintenance = $ts | .entry_count = $total | .categories = {seeds: $seeds, seedlings: $seedlings, evergreen: $evergreen, compost: $compost}' \
-            "${INDEX_FILE}" >"${INDEX_FILE}.tmp" 2>/dev/null; then
-            mv "${INDEX_FILE}.tmp" "${INDEX_FILE}"
-            maint_tasks+=("Rebuilt index: ${total} active entries (${compost_count} composted)")
-          else
-            rm -f "${INDEX_FILE}.tmp"
-            maint_tasks+=("Index rebuild failed: ${INDEX_FILE} does not parse (${total} active entries)")
-          fi
-        else
-          maint_tasks+=("Garden stats: ${total} active entries (${compost_count} composted)")
-        fi
-      fi
-
-      # 3. Check for duplicate web captures
-      if [ -d "${WEB_CAPTURES_DIR}" ] && command -v md5sum >/dev/null 2>&1; then
-        dupes=$({ find "${WEB_CAPTURES_DIR}" -name "*.md" -type f -exec md5sum {} \; 2>/dev/null || true; } |
-          awk '{print $1}' | sort | uniq -d | wc -l | tr -d ' ')
-        if [ "${dupes}" -gt 0 ]; then
-          maint_tasks+=("Found ${dupes} potential duplicate captures (manual review recommended)")
-        else
-          maint_tasks+=("No duplicate captures detected")
-        fi
+      # Staged captures wait for a person, so they are reported, never moved.
+      # memory_palace.paths is stdlib only and is what the capture hook uses.
+      if STAGING_DIR="$(python3 -c 'import sys
+sys.path.insert(0, sys.argv[1] + "/src")
+from pathlib import Path
+from memory_palace.paths import user_data_dir
+print(user_data_dir(Path(sys.argv[1])) / "staging")' "${PLUGIN_ROOT}")"; then
+        stale_count="$(count_stale_captures "${STAGING_DIR}")"
+        maint_tasks+=("${stale_count} staged captures older than 30 days in ${STAGING_DIR}")
+      else
+        maint_tasks+=("Staged captures not checked: could not resolve the data directory")
       fi
 
       # Build context message

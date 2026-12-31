@@ -187,7 +187,9 @@ def corpus_stats(index: dict[str, Any], plugin_root: Path | None = None) -> Corp
     for entry in entries.values():
         routing = entry.get("routing_type", "(unset)")
         maturity = entry.get("maturity", "(unset)")
-        score = int(entry.get("importance_score", 0))
+        raw = entry.get("importance_score", 0)
+        # The index is hand-editable, so a word can stand where a number belongs.
+        score = int(raw) if isinstance(raw, (int, float)) else 0
         by_routing_type[routing] = by_routing_type.get(routing, 0) + 1
         by_maturity[maturity] = by_maturity.get(maturity, 0) + 1
         bucket = _importance_bucket(score)

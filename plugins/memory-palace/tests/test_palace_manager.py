@@ -522,13 +522,10 @@ class TestSearchOperations:
             palaces_dir_override=str(temp_palaces_dir),
         )
 
-        results = manager.search_palaces("ownership")
+        results = manager.search_palaces("decorators")
 
-        if results:
-            result = results[0]
-            assert "palace_id" in result
-            assert "palace_name" in result
-            assert "matches" in result
+        assert results
+        assert {"palace_id", "palace_name", "matches"} <= set(results[0])
 
 
 class TestExportImport:

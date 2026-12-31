@@ -44,7 +44,6 @@
     "cross_domain_connections": true,
     "session_integration": true,
     "storage": {
-      "palace_directory": "~/memory-palaces",
       "index_format": "json",
       "backup_enabled": true,
       "backup_frequency": "daily",

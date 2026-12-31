@@ -375,6 +375,13 @@ class KnowledgeGraph(SqliteGraphBase):
     # Journeys and Waypoints
     # ------------------------------------------------------------------
 
+    def has_journey(self, entity_id: str) -> bool:
+        """Return whether a journey was ever started for the entity."""
+        row = self._conn.execute(
+            "SELECT 1 FROM journeys WHERE entity_id = ? LIMIT 1", (entity_id,)
+        ).fetchone()
+        return row is not None
+
     def create_journey(
         self,
         entity_id: str,

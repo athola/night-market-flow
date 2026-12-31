@@ -115,6 +115,9 @@ Step 2 (EVALUATE).
 
 **All knowledge corpus entries MUST pass scribe validation before finalizing.**
 
+The steps below use the scribe plugin. Without it, make the same checks by
+reading the entry, and tell the user that the detector did not run.
+
 Run `Skill(scribe:slop-detector)` on the new entry:
 - Score must be < 2.5 (Clean to Light)
 - No Tier 1 markers (delve, tapestry, comprehensive, leveraging, etc.)
@@ -344,9 +347,15 @@ Web captures in `data/staging/` have commands for it. See "Review" in
 - Run `uv tool run --with pyyaml python
   "${CLAUDE_PLUGIN_ROOT}/scripts/intake_cli.py" --candidate
   path/to/intake_candidate.json --auto-accept`
-- The CLI runs marginal value filter, creates palace entries (`docs/knowledge-corpus/*.md`),
-  developer drafts (`docs/developer-drafts/`), and appends audit rows to `docs/curation-log.md`.
-- Use `--output-root` in tests or sandboxes to avoid mutating the main corpus.
+- The candidate file needs `source` (`type`, `identifier`), `summary.title`
+  and `content` or `content_path`. `summary.tags`, `summary.palace`,
+  `summary.district` and `evaluation.autonomy_level` are optional.
+  `${CLAUDE_PLUGIN_ROOT}/docs/templates/intake_candidate.json` is the schema
+  for the metadata fields.
+- The CLI compares the candidate with what is staged, then writes a palace
+  entry (`data/staging/`), a developer draft (`docs/developer-drafts/`) and an
+  audit row (`docs/curation-log.md`), all under the plugin's data folder.
+- Use `--output-root` in tests or sandboxes to write somewhere else.
 
 ## Detailed Resources
 
