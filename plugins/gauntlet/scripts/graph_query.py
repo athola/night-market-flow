@@ -45,7 +45,11 @@ def main() -> None:
     )
     parser.add_argument("--query", help="Search query string")
     parser.add_argument("--kind", help="Filter by node kind")
-    parser.add_argument("--depth", type=int, default=2, help="BFS depth")
+    parser.add_argument(
+        "--depth",
+        type=int,
+        help="Traversal depth (default: 2 for impact, 15 for flows)",
+    )
     parser.add_argument("--entry", help="Entry point for flow tracing")
     parser.add_argument("--limit", type=int, default=20, help="Result limit")
     parser.add_argument("--base-ref", default="HEAD", help="Git base ref")
@@ -85,10 +89,12 @@ def _dispatch(
         return {"results": results, "count": len(results)}
 
     if args.action == "impact":
-        return analyze_changes(graph, base_ref=args.base_ref, weights=weights)
+        depth = {} if args.depth is None else {"depth": args.depth}
+        return analyze_changes(graph, base_ref=args.base_ref, weights=weights, **depth)
 
     if args.action == "flows":
-        flows = trace_flows(graph, max_depth=args.depth)
+        depth = {} if args.depth is None else {"max_depth": args.depth}
+        flows = trace_flows(graph, **depth)
         if args.entry:
             flows = [f for f in flows if args.entry in f["entry_point"]]
         return {"flows": flows, "count": len(flows)}

@@ -185,8 +185,9 @@ _IMPLICIT_RECEIVER_SUFFIXES = (
 )
 
 # Languages that define a method away from its class: ``void A::g() {}``
-# beside a header, or a function stored in a Lua table.
-_DETACHED_METHOD_SUFFIXES = (".cpp", ".cc", ".hpp", ".lua")
+# beside a header, a Go method beside its type, or a function stored in a
+# Lua table.
+_DETACHED_METHOD_SUFFIXES = (".cpp", ".cc", ".hpp", ".lua", ".go")
 
 
 def _own_method(
@@ -919,6 +920,11 @@ class GraphStore(SqliteGraphBase):
                         "VALUES (?, ?)",
                         (comm_id, qn),
                     )
+
+    def has_communities(self) -> bool:
+        """Report whether any community is stored."""
+        row = self._conn.execute("SELECT 1 FROM communities LIMIT 1").fetchone()
+        return row is not None
 
     def get_community_for_node(self, qualified_name: str) -> int | None:
         """Get the community ID for a node, or None."""

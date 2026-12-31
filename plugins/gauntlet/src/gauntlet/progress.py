@@ -39,6 +39,20 @@ def _sanitize(developer_id: str) -> str:
     return _SAFE_RE.sub("_", developer_id)
 
 
+def private_dir(path: Path) -> Path:
+    """Create *path* so that git never offers its contents for commit.
+
+    Progress files are named after developer emails, and the state files
+    hold a pending answer. The ignore file sits inside the directory, so it
+    holds whether or not a graph build ever wrote ``.gauntlet/.gitignore``.
+    """
+    path.mkdir(parents=True, exist_ok=True)
+    ignore = path / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("*\n")
+    return path
+
+
 # ---------------------------------------------------------------------------
 # ProgressTracker
 # ---------------------------------------------------------------------------
@@ -88,9 +102,33 @@ class ProgressTracker:
 
     def save(self, progress: DeveloperProgress) -> None:
         """Persist *progress* to disk."""
-        self._progress_dir.mkdir(parents=True, exist_ok=True)
+        private_dir(self._progress_dir)
         path = self._path_for(progress.developer_id)
         write_atomic(path, json.dumps(progress.to_dict(), indent=2), mode=None)
+
+    def rekey(self, ids: dict[str, str]) -> None:
+        """Move every developer's history from old entry ids to new ones."""
+        if not ids:
+            return
+        for path in sorted(self._progress_dir.glob("*.json")):
+            try:
+                progress = DeveloperProgress.from_dict(json.loads(path.read_text()))
+            except (ValueError, TypeError, KeyError) as exc:
+                # get_or_create sets an unreadable file aside when it is next
+                # loaded, so leave it untouched here.
+                _log.warning("not rekeying unreadable %s: %s", path, exc)
+                continue
+            stale = [r for r in progress.history if r.knowledge_entry_id in ids]
+            seen = [old for old in progress.last_seen if old in ids]
+            if not stale and not seen:
+                continue
+            for record in stale:
+                record.knowledge_entry_id = ids[record.knowledge_entry_id]
+            for old in seen:
+                when = progress.last_seen.pop(old)
+                new = ids[old]
+                progress.last_seen[new] = max(when, progress.last_seen.get(new, when))
+            self.save(progress)
 
     # ------------------------------------------------------------------
     # Recording

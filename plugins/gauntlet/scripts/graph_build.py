@@ -18,6 +18,7 @@ from gauntlet.build_lock import (  # noqa: E402 - sys.path modified above
     BUSY_EXIT_CODE,
     writer_lock,
 )
+from gauntlet.communities import run_detection  # noqa: E402 - path set above
 from gauntlet.flows import trace_flows  # noqa: E402 - sys.path modified above
 from gauntlet.graph import GraphStore  # noqa: E402 - sys.path modified above
 from gauntlet.incremental import (  # noqa: E402 - sys.path modified above
@@ -41,7 +42,8 @@ def _head_commit(root: Path) -> str | None:
     return result.stdout.strip() if result.returncode == 0 else None
 
 
-#: Everything gauntlet writes under .gauntlet/ except config.
+#: What gauntlet writes under .gauntlet/ for one developer or one machine.
+#: config, knowledge.json and annotations/ are meant to be shared.
 _IGNORED = (
     "graph.db",
     "*.db-wal",
@@ -49,6 +51,8 @@ _IGNORED = (
     "graph.lock",
     "rebuild.*",
     "update.*",
+    "state/",
+    "progress/",
 )
 
 
@@ -149,6 +153,16 @@ def _build(
         flows = trace_flows(graph)
         graph.store_flows(flows)
         report["flows_stored"] = len(flows)
+        # blast_radius's cross-community factor reads these.
+        run = run_detection(graph)
+        report["community_algorithm"] = run.algorithm
+        report["communities_stored"] = len(run.communities) if run.stored else 0
+        if not run.stored and run.stored_algorithm in ("leiden", "unknown"):
+            report["communities_note"] = (
+                "igraph is unavailable, so the stored communities "
+                f"(algorithm: {run.stored_algorithm}) were kept and may be "
+                "stale. Rebuild with the graph extra."
+            )
         print(json.dumps(report, indent=2))
     finally:
         graph.close()

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gauntlet**: a graph build stores the code communities and names the
+  algorithm that found them. The challenge engine takes `--categories`,
+  `--min-level` and `--max-level`.
 - **attune**: new Python projects get a smoke test and a CLI module. Rust and
   TypeScript projects get pre-commit configs, and TypeScript projects get the
   lint config, entry page and test their Makefile already called for.
@@ -129,6 +132,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **gauntlet**: a knowledge entry's id comes from its path and full name, so
+  two methods with one name no longer share history. `extractor.py --output`
+  moves saved progress to the new ids where one old id has one successor.
+- **gauntlet**: the graph hooks install the `graph` extra, which the Leiden
+  algorithm needs. A build without it keeps the communities already stored
+  and says they may be stale.
+- **gauntlet**: an entry with no detail is stored but never asked, because
+  there is no answer to score against.
 - **attune**: custom templates are read from `~/.claude/attune/templates` and
   `ATTUNE_TEMPLATES_PATH`. A template folder inside the project is not read,
   because templates render into Makefiles and CI workflows.
@@ -238,6 +249,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **gauntlet**: git diffs read the same under any user git configuration.
+  Incremental builds see untracked and non-ASCII files and drop deleted ones.
+- **gauntlet**: `graph_query.py impact` honors `--depth`, and the queries
+  return the rows the diagram skills draw. Go methods and nested classes keep
+  their owner's name.
+- **gauntlet**: progress files, which are named after developer emails, and
+  gate state can no longer be committed. Files committed earlier need
+  `git rm --cached`.
+- **pensive**: the Rust checks find workspace, target, table and hyphenated
+  dependencies, inline SQL placeholders and un-awaited calls to any async
+  function in the file. They no longer flag literals, `lifetime` in prose or
+  code after a macro.
+- **pensive**: the pull request hook reads `--base` from `gh pr create`
+  alone. The parity sweep reports a dead align agent as a failure, where it
+  used to report parity.
+- **cartograph**: the refresh hook updates the graph that was built and
+  ignores text that only mentions a build.
 - **scribe**: session replay hides secrets before it wraps and shortens text,
   so no part of a key reaches the recording. It now knows AWS, Stripe,
   GitLab, Google, npm and Hugging Face keys, JWTs, PEM blocks, passwords in
@@ -461,6 +489,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **gauntlet**: the `query` module, `OnboardingProgress` and
+  `curate_problems.py --verbose`, none of which anything used.
 - **spec-kit**: the unused caching module.
 - **parseltongue, spec-kit**: make targets that selected no test.
 - **abstract**, **memory-palace**: `SkillsAuditor.audit_skill`,

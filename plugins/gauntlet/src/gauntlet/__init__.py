@@ -17,14 +17,8 @@ from gauntlet.models import (
     GraphNode,
     KnowledgeEntry,
     NodeKind,
-    OnboardingProgress,
 )
 from gauntlet.problem_bank import load_bank
-from gauntlet.query import (
-    get_context_for_files,
-    query_knowledge,
-    validate_understanding,
-)
 
 __version__ = "2.0.0"
 
@@ -42,10 +36,6 @@ __all__ = [
     "KnowledgeEntry",
     "KnowledgeStore",
     "NodeKind",
-    "OnboardingProgress",
-    "get_context_for_files",
     "load_bank",
-    "query_knowledge",
     "score_answer_quality",
-    "validate_understanding",
 ]

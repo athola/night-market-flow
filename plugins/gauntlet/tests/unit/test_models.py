@@ -13,7 +13,6 @@ from gauntlet.models import (
     EdgeKind,
     GraphEdge,
     KnowledgeEntry,
-    OnboardingProgress,
     _sanitize_name,
 )
 
@@ -372,81 +371,6 @@ class TestDeveloperProgress:
         assert len(restored.history) == 2
         assert restored.streak == 3
         assert abs(restored.overall_accuracy() - 0.5) < 1e-9
-
-
-# ---------------------------------------------------------------------------
-# OnboardingProgress
-# ---------------------------------------------------------------------------
-
-
-class TestOnboardingProgress:
-    """Unit tests for OnboardingProgress stage advancement and graduation."""
-
-    def test_initial_state(self):
-        op = OnboardingProgress(developer_id="dev-1")
-        assert op.current_stage == 1
-        assert op.graduated is False
-
-    def test_can_advance_true(self):
-        """80% accuracy across 10+ challenges in stage 1 -> can advance."""
-        op = OnboardingProgress(
-            developer_id="dev-1",
-            stage_scores={1: 0.85},
-            stage_challenge_count={1: 12},
-        )
-        assert op.can_advance() is True
-
-    def test_cannot_advance_low_accuracy(self):
-        """Below 80% accuracy -> cannot advance."""
-        op = OnboardingProgress(
-            developer_id="dev-1",
-            stage_scores={1: 0.70},
-            stage_challenge_count={1: 15},
-        )
-        assert op.can_advance() is False
-
-    def test_cannot_advance_few_challenges(self):
-        """High accuracy but fewer than 10 challenges -> cannot advance."""
-        op = OnboardingProgress(
-            developer_id="dev-1",
-            stage_scores={1: 0.90},
-            stage_challenge_count={1: 7},
-        )
-        assert op.can_advance() is False
-
-    def test_advance_moves_stage(self):
-        op = OnboardingProgress(
-            developer_id="dev-1",
-            stage_scores={1: 0.85},
-            stage_challenge_count={1: 12},
-        )
-        op.advance()
-        assert op.current_stage == 2
-        assert op.graduated is False
-
-    def test_graduation(self):
-        """Advancing past stage 5 graduates the developer."""
-        op = OnboardingProgress(
-            developer_id="dev-1",
-            current_stage=5,
-            stage_scores={5: 0.90},
-            stage_challenge_count={5: 10},
-        )
-        op.advance()
-        assert op.graduated is True
-
-    def test_to_dict_keys(self):
-        op = OnboardingProgress(developer_id="dev-1")
-        d = op.to_dict()
-        for key in (
-            "developer_id",
-            "current_stage",
-            "stage_scores",
-            "stage_challenge_count",
-            "entries_mastered",
-            "graduated",
-        ):
-            assert key in d
 
 
 # ---------------------------------------------------------------------------

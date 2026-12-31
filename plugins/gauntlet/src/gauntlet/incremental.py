@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -81,21 +82,32 @@ class ChangedFilesUnavailableError(RuntimeError):
 
 
 def get_changed_files(base_ref: str = "HEAD", cwd: str | None = None) -> list[str]:
-    """Get files changed since base_ref using git diff.
+    """Get files changed since base_ref, plus untracked files git does not ignore.
 
     A nonzero git exit, a timeout or a missing binary raises
     ChangedFilesUnavailableError, so a caller can tell "nothing changed"
     from "could not tell".
 
-    With ``cwd`` the diff runs there with ``--relative``: paths come back
+    With ``cwd`` git runs there with ``--relative``: paths come back
     relative to ``cwd`` and limited to its subtree, which is what a graph
     rooted at a subdirectory joins them to. git's default is paths
     relative to the repository top level.
     """
     ref = validate_ref(base_ref)
+    tracked = _git_lines(
+        ["diff", "--name-only", "--no-renames", "--relative", ref], cwd
+    )
+    untracked = _git_lines(["ls-files", "--others", "--exclude-standard"], cwd)
+    return tracked + untracked
+
+
+def _git_lines(args: list[str], cwd: str | None) -> list[str]:
+    """Run one git listing command and return its non-empty lines."""
+    label = f"git {' '.join(args)}"
     try:
+        # quotepath off: a non-ASCII name arrives as itself, not C-quoted.
         result = subprocess.run(
-            ["git", "diff", "--name-only", "--no-renames", "--relative", ref],
+            ["git", "-c", "core.quotepath=off", *args],
             capture_output=True,
             text=True,
             timeout=10,
@@ -103,15 +115,15 @@ def get_changed_files(base_ref: str = "HEAD", cwd: str | None = None) -> list[st
             cwd=cwd,
         )
     except subprocess.TimeoutExpired as exc:
-        msg = "git diff timed out"
+        msg = f"{label} timed out"
         raise ChangedFilesUnavailableError(msg) from exc
     except FileNotFoundError as exc:
         msg = "git not found on PATH"
         raise ChangedFilesUnavailableError(msg) from exc
     if result.returncode != 0:
-        msg = f"git diff {ref} exited with {result.returncode}"
+        msg = f"{label} exited with {result.returncode}"
         raise ChangedFilesUnavailableError(msg)
-    return [f.strip() for f in result.stdout.splitlines() if f.strip()]
+    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
 
 
 def find_dependents(graph: GraphStore, file_path: str) -> list[str]:
@@ -135,16 +147,18 @@ def find_dependents(graph: GraphStore, file_path: str) -> list[str]:
     return list(dependent_files)
 
 
+def _is_skipped_dir(name: str) -> bool:
+    """Return True for a hidden dir or a common build and vendor dir."""
+    return name.startswith(".") or name in _SKIP_DIRS
+
+
 def collect_files(root_dir: str) -> list[str]:
     """Walk directory tree and collect parseable source files."""
     files: list[str] = []
 
     for dirpath, dirnames, filenames in os.walk(root_dir):
-        # Prune hidden dirs and common exclusions in place, so the walk
-        # never descends into them.
-        dirnames[:] = [
-            d for d in dirnames if not d.startswith(".") and d not in _SKIP_DIRS
-        ]
+        # Prune in place, so the walk never descends into skipped dirs.
+        dirnames[:] = [d for d in dirnames if not _is_skipped_dir(d)]
         for name in filenames:
             path = Path(dirpath) / name
             if (
@@ -254,14 +268,14 @@ def _no_work_report(**reason: str) -> dict[str, Any]:
 
 
 def _changed_or_report(
-    base_ref: str, root_dir: str | None = None
+    base_ref: str, root_dir: str | None = None, gone: Sequence[str] = ()
 ) -> tuple[list[str], dict[str, Any] | None]:
     """Return the changed files, or a finished report when there is no work."""
     try:
         changed = get_changed_files(base_ref, cwd=root_dir)
     except ChangedFilesUnavailableError as exc:
         return [], _no_work_report(error=f"{exc}; run a full build")
-    if not changed:
+    if not changed and not gone:
         return [], _no_work_report(skipped="no changes detected")
     return changed, None
 
@@ -273,7 +287,14 @@ def incremental_update(
 ) -> dict[str, Any]:
     """Update only changed files and their dependents."""
     start = time.monotonic()
-    changed, early_report = _changed_or_report(base_ref, root_dir)
+    # git never reports the removal of an untracked file, so ask the disk.
+    root = Path(root_dir)
+    gone = sorted(
+        path
+        for path in graph.get_file_paths()
+        if Path(path).is_relative_to(root) and not Path(path).exists()
+    )
+    changed, early_report = _changed_or_report(base_ref, root_dir, gone)
     if early_report is not None:
         return early_report
     if not parser_available():
@@ -292,6 +313,8 @@ def incremental_update(
         abs_path = str(Path(root_dir) / fp) if not Path(fp).is_absolute() else fp
         if not (Path(abs_path).exists() and detect_language(abs_path)):
             continue
+        if any(_is_skipped_dir(part) for part in Path(fp).parts[:-1]):
+            continue
         try:
             current_hash = hashlib.sha256(Path(abs_path).read_bytes()).hexdigest()
         except OSError as exc:
@@ -307,16 +330,11 @@ def incremental_update(
     # skip would drop every one of them. It is re-parsed regardless: its
     # CALLS edges still target names the changed file may have removed.
     dependents: set[str] = set()
-    for fp in changed_files + unreadable:
+    for fp in changed_files + unreadable + gone:
         dependents.update(d for d in find_dependents(graph, fp) if Path(d).exists())
     files_to_parse = changed_files + sorted(dependents - set(changed_files))
 
-    # Handle deleted files
-    for fp in changed:
-        abs_path = str(Path(root_dir) / fp) if not Path(fp).is_absolute() else fp
-        if not Path(abs_path).exists():
-            graph.delete_nodes_in_file(abs_path)
-            graph.delete_edges_in_file(abs_path)
+    graph.delete_files(gone)
 
     total_nodes = 0
     total_edges = 0

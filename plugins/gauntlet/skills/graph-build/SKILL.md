@@ -21,13 +21,13 @@ for the current codebase.
 
    For full build:
    ```bash
-   uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+   uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}[graph]" python \
      "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py" <dir>
    ```
 
    For incremental update:
    ```bash
-   uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}" python \
+   uv tool run --with-editable "${CLAUDE_PLUGIN_ROOT}[graph]" python \
      "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py" <dir> --incremental
    ```
 
@@ -44,8 +44,8 @@ for the current codebase.
    once.
 
 4. **Report results**: Show the JSON output including
-   files parsed, nodes created, edges created, and
-   duration.
+   files parsed, nodes created, edges created,
+   duration and the community algorithm.
 
 5. **Suggest next steps**: Recommend searching the graph
    or running blast radius analysis.
@@ -64,7 +64,7 @@ for the current codebase.
 
 ## What Gets Parsed
 
-The graph extracts nodes (File, Class, Function, Type,
+The graph extracts nodes (File, Class, Function,
 Test) and edges (CALLS, IMPORTS_FROM, INHERITS, CONTAINS)
 from 16 languages: Python, JavaScript, TypeScript, Go,
 Rust, Java, C, C++, C#, Ruby, PHP, Kotlin, Swift, Scala,
@@ -110,7 +110,7 @@ it through a resolved CALLS edge.
   the skill completes; `.gauntlet/.gitignore` exists to prevent
   the database from being committed
 - [ ] Build report JSON includes all four keys: `files_parsed`,
-  `nodes_created`, `edges_created`, `duration`; values are
+  `nodes_created`, `edges_created`, `duration_sec`; values are
   non-zero for non-empty codebases
 - [ ] Incremental update path used when `.gauntlet/graph.db` already
   exists (script invoked with `--incremental`); full build only

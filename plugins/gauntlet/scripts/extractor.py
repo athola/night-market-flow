@@ -12,8 +12,12 @@ from pathlib import Path
 _SCRIPTS_DIR = Path(__file__).parent
 sys.path.insert(0, str(_SCRIPTS_DIR.parent / "src"))
 
-from gauntlet.extraction import extract_from_directory  # noqa: E402 - path set above
+from gauntlet.extraction import (  # noqa: E402 - path set above
+    extract_from_directory,
+    legacy_id_map,
+)
 from gauntlet.knowledge_store import KnowledgeStore  # noqa: E402 - path set above
+from gauntlet.progress import ProgressTracker  # noqa: E402 - path set above
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -62,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.output is not None:
         store = KnowledgeStore(args.output)
         store.save(entries)
+        ProgressTracker(args.output).rekey(legacy_id_map(entries))
         if args.format == "text":
             print(f"Saved {len(entries)} entries to {args.output / 'knowledge.json'}")
         else:

@@ -14,9 +14,14 @@ _SCRIPTS_DIR = Path(__file__).parent
 sys.path.insert(0, str(_SCRIPTS_DIR.parent / "src"))
 
 from gauntlet.challenges import (  # noqa: E402 - path set above
+    CHALLENGE_TYPES,
     generate_bank_challenge,
     generate_challenge,
     select_challenge_type,
+)
+from gauntlet.constants import (  # noqa: E402 - path set above
+    MAX_DIFFICULTY,
+    MIN_DIFFICULTY,
 )
 from gauntlet.graph import GraphStore  # noqa: E402 - path set above
 from gauntlet.graph_challenges import (  # noqa: E402 - path set above
@@ -61,6 +66,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--type",
         dest="challenge_type",
+        choices=list(CHALLENGE_TYPES),
         default=None,
         help="Force a specific challenge type.",
     )
@@ -85,6 +91,26 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Bank source only: draw at this difficulty.",
     )
     parser.add_argument(
+        "--categories",
+        nargs="+",
+        default=None,
+        help="Knowledge source only: draw from these entry categories.",
+    )
+    parser.add_argument(
+        "--min-level",
+        type=int,
+        choices=range(MIN_DIFFICULTY, MAX_DIFFICULTY + 1),
+        default=MIN_DIFFICULTY,
+        help="Knowledge source only: lowest entry difficulty.",
+    )
+    parser.add_argument(
+        "--max-level",
+        type=int,
+        choices=range(MIN_DIFFICULTY, MAX_DIFFICULTY + 1),
+        default=MAX_DIFFICULTY,
+        help="Knowledge source only: highest entry difficulty.",
+    )
+    parser.add_argument(
         "--format",
         choices=["json", "text"],
         default="json",
@@ -97,9 +123,20 @@ def _knowledge_challenge(
     gauntlet_dir: Path, args: argparse.Namespace
 ) -> tuple[Challenge | None, str]:
     store = KnowledgeStore(gauntlet_dir)
-    entries = store.query(files=args.files)
+    entries = store.query(
+        files=args.files,
+        categories=args.categories,
+        min_difficulty=args.min_level,
+        max_difficulty=args.max_level,
+    )
     if not entries:
         return None, "No knowledge entries found. Run /gauntlet-extract first."
+    entries = [e for e in entries if e.challengeable]
+    if not entries:
+        return None, (
+            "No matching knowledge entry has a detail to ask about. "
+            "Run /gauntlet-extract to enrich them."
+        )
     tracker = ProgressTracker(gauntlet_dir)
     progress: DeveloperProgress = tracker.get_or_create(args.developer)
     entry = tracker.select_entry(progress, entries)

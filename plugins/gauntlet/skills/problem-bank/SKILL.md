@@ -76,6 +76,7 @@ Each proposed entry must follow this schema:
 ```yaml
 - id: category-NNN
   title: Problem Title
+  category: category
   difficulty: easy       # easy | medium | hard | extra_hard
   prompt: |
     Problem statement with constraints and examples.
@@ -87,10 +88,10 @@ Each proposed entry must follow this schema:
   tags: [tag1, tag2]
   neetcode_id: neetcode-NNN
   challenge_type: explain_why  # explain_why | multiple_choice | trace
-                                # | code_complete | debug | rank
+                                # | code_completion | spot_bug | dependency_map
 ```
 
-Required fields: `id`, `title`, `difficulty`, `prompt`.
+Required fields: `id`, `title`, `category`, `difficulty`, `prompt`.
 Optional fields default to empty values.
 
 ## Safety Constraints
@@ -123,5 +124,5 @@ Human review is required before any YAML file changes.
   all proposals appear only in the report under "Proposed New
   Problems"
 - [ ] Every proposed YAML entry passes `BankProblem.from_dict()`
-  validation (required fields: `id`, `title`, `difficulty`,
-  `prompt`) before appearing in the report
+  validation (required fields: `id`, `title`, `category`,
+  `difficulty`, `prompt`) before appearing in the report

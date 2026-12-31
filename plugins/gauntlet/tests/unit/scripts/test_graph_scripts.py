@@ -257,7 +257,9 @@ class TestGraphQueryInProcess:
         )
         graph = GraphStore(tmp_path / "graph.db")
         try:
-            args = argparse.Namespace(action="impact", base_ref="origin/main")
+            args = argparse.Namespace(
+                action="impact", base_ref="origin/main", depth=None
+            )
             report = graph_query._dispatch(args, graph, weights={"test_gap": 0.9})
         finally:
             graph.close()

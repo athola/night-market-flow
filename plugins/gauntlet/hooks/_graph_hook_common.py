@@ -25,7 +25,7 @@ def context(event_name: str, message: str) -> dict[str, Any]:
 
 
 def graph_build_argv(uv: str, root: Path, *extra: str) -> list[str]:
-    """Run graph_build.py with the plugin's dependencies, tree-sitter included.
+    """Run graph_build.py with tree-sitter and, for Leiden communities, igraph.
 
     ``--with-editable`` builds the environment in uv's cache. ``--project``
     would write a ``.venv`` with the test tools into the installed plugin.
@@ -38,7 +38,7 @@ def graph_build_argv(uv: str, root: Path, *extra: str) -> list[str]:
         "tool",
         "run",
         "--with-editable",
-        str(PLUGIN_ROOT),
+        f"{PLUGIN_ROOT}[graph]",
         "python",
         str(PLUGIN_ROOT / "scripts" / "graph_build.py"),
         str(root),

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from gauntlet.graph import GraphStore
@@ -28,15 +29,33 @@ _MAX_COMMUNITY_SIZE = 50
 _COUPLING_WARNING_THRESHOLD = 10
 _COUPLING_HIGH_SEVERITY_THRESHOLD = 20
 
+_ALGORITHM_KEY = "community_algorithm"
+
+
+@dataclass(frozen=True)
+class CommunityRun:
+    """One detection run: what ran, and whether it replaced the stored result."""
+
+    communities: list[dict]
+    algorithm: str
+    stored: bool
+    stored_algorithm: str | None
+
 
 def detect_communities(
     graph: GraphStore,
     language: str | None = None,
 ) -> list[dict]:
+    """Return the communities of :func:`run_detection`."""
+    return run_detection(graph, language).communities
+
+
+def run_detection(graph: GraphStore, language: str | None = None) -> CommunityRun:
     """Detect architectural communities in the graph.
 
-    Uses Leiden algorithm if igraph is available,
-    otherwise falls back to file-based grouping.
+    Uses the Leiden algorithm when igraph is available (the ``graph``
+    extra), otherwise groups by file. A file grouping never replaces a
+    stored Leiden result, or stored communities with no recorded algorithm.
     """
     all_nodes = graph.get_all_nodes()
     if language:
@@ -46,18 +65,21 @@ def detect_communities(
     nodes = [n for n in all_nodes if n.kind not in (NodeKind.FILE,)]
 
     if not nodes:
-        return []
+        stored_as = graph.get_metadata(_ALGORITHM_KEY)
+        return CommunityRun([], "none", False, stored_as)
 
     all_edges = graph.get_all_edges()
 
     # Try Leiden algorithm
     try:
         communities = _leiden_communities(nodes, all_edges)
+        algorithm = "leiden"
     except (ImportError, AttributeError, ValueError, RuntimeError) as exc:
         _log.warning(
             "Leiden community detection failed (%s), using file-based fallback", exc
         )
         communities = _file_based_communities(nodes)
+        algorithm = "file"
 
     # Subdivide large communities
     final: list[dict] = []
@@ -79,9 +101,16 @@ def detect_communities(
     # store_communities replaces every stored row, so a language subset
     # would erase the other languages' communities. Only a full run
     # persists; a filtered one is computed and returned.
-    if language is None:
+    stored_as = graph.get_metadata(_ALGORITHM_KEY)
+    if stored_as is None and graph.has_communities():
+        stored_as = "unknown"
+    keeps_stored = algorithm == "file" and stored_as in ("leiden", "unknown")
+    stored = language is None and not keeps_stored
+    if stored:
         graph.store_communities(final)
-    return final
+        graph.set_metadata(_ALGORITHM_KEY, algorithm)
+        stored_as = algorithm
+    return CommunityRun(final, algorithm, stored, stored_as)
 
 
 def _leiden_communities(
@@ -234,7 +263,8 @@ def cohesion_by_community(
 
 def get_architecture_overview(graph: GraphStore) -> dict:
     """Generate architecture overview with coupling warnings."""
-    communities = detect_communities(graph)
+    run = run_detection(graph)
+    communities = run.communities
 
     warnings: list[dict] = []
     all_edges = graph.get_all_edges()
@@ -271,9 +301,20 @@ def get_architecture_overview(graph: GraphStore) -> dict:
                 "name": c["name"],
                 "node_count": len(c["node_qns"]),
                 "cohesion": c.get("cohesion", 0.0),
+                "members": c["node_qns"],
             }
             for c in communities
         ],
         "warnings": warnings,
+        "coupling": [
+            {
+                "communities": [communities[i]["name"], communities[j]["name"]],
+                "edges": count,
+            }
+            for (i, j), count in sorted(pair_counts.items())
+        ],
         "total_communities": len(communities),
+        "algorithm": run.algorithm,
+        "stored": run.stored,
+        "stored_algorithm": run.stored_algorithm,
     }

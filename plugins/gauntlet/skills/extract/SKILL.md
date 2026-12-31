@@ -19,8 +19,12 @@ Build or rebuild the `.gauntlet/knowledge.json` knowledge base.
 
 2. **Run AST extraction**: invoke the extractor script
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/extractor.py" <target-dir>
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/extractor.py" <target-dir> \
+     --output .gauntlet
    ```
+
+   This writes `.gauntlet/knowledge.json` and moves recorded progress
+   onto the current entry ids.
 
 3. **AI enrichment**: for each extracted entry, enhance the `detail`
    field with natural language explanation of business logic, data
@@ -32,7 +36,9 @@ Build or rebuild the `.gauntlet/knowledge.json` knowledge base.
 5. **Merge with annotations**: preserve existing curated entries
    in `.gauntlet/annotations/`
 
-6. **Save**: write to `.gauntlet/knowledge.json`
+6. **Save**: write the enriched entries back to
+   `.gauntlet/knowledge.json`, keeping each `id`. An entry whose
+   `detail` stays empty is never asked about
 
 7. **Report**: show summary by category, coverage gaps, difficulty
    distribution

@@ -163,7 +163,8 @@ class KnowledgeStore:
                     category=data.get("category", "business_logic"),
                     module=module,
                     concept=concept,
-                    detail=data.get("detail", ""),
+                    # Annotations may carry the rationale as `why`.
+                    detail=data.get("detail") or data.get("why") or "",
                     difficulty=difficulty,
                     extracted_at=data.get("extracted_at", ""),
                     source="curated",

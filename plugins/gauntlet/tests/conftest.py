@@ -243,6 +243,8 @@ def fake_git(
     """
 
     def run(argv: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "-c":
+            argv = [argv[0], *argv[3:]]
         if argv[:3] == ["git", "diff", "--cached"]:
             if staged_files is None:
                 raise subprocess.CalledProcessError(128, argv, "", "not a repo")

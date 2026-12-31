@@ -159,6 +159,7 @@ def trace_flows(
         flow_nodes.append(entry)
         flow_files.add(entry.file_path)
         actual_max_depth = 0
+        calls: dict[tuple[str, str], None] = {}
 
         while queue and len(flow_nodes) < _MAX_FLOW_NODES:
             current_qn, depth = queue.popleft()
@@ -172,6 +173,8 @@ def trace_flows(
                     continue
                 target = edge.target_qn
                 if target in visited:
+                    if reads.get_node(target):
+                        calls[current_qn, target] = None
                     continue
                 visited.add(target)
                 target_node = reads.get_node(target)
@@ -179,17 +182,20 @@ def trace_flows(
                     flow_nodes.append(target_node)
                     flow_files.add(target_node.file_path)
                     queue.append((target, depth + 1))
+                    calls[current_qn, target] = None
 
         # Only return non-trivial flows
         if len(flow_nodes) >= _MIN_NONTRIVIAL_FLOW_NODES:
-            criticality = compute_criticality(flow_nodes, reads, actual_max_depth)
+            factors = criticality_factors(flow_nodes, reads, actual_max_depth)
             flows.append(
                 {
                     "entry_point": entry.qualified_name,
                     "node_count": len(flow_nodes),
                     "file_count": len(flow_files),
                     "max_depth": actual_max_depth,
-                    "criticality": criticality,
+                    "criticality": _weighted(factors),
+                    "criticality_factors": factors,
+                    "edges": [list(call) for call in calls],
                     "node_qns": [n.qualified_name for n in flow_nodes],
                 }
             )
@@ -207,24 +213,37 @@ def compute_criticality(
     """Compute criticality score (0.0-1.0) for a flow of ``max_depth`` levels."""
     if not flow_nodes:
         return 0.0
+    return _weighted(criticality_factors(flow_nodes, graph, max_depth))
 
-    score = 0.0
 
-    # Factor 1: File spread (weight: 0.30)
+_CRITICALITY_WEIGHTS = {
+    "file_spread": 0.30,
+    "security": 0.25,
+    "external_calls": 0.20,
+    "test_gap": 0.15,
+    "depth": 0.10,
+}
+
+
+def _weighted(factors: dict[str, float]) -> float:
+    score = sum(weight * factors[name] for name, weight in _CRITICALITY_WEIGHTS.items())
+    return min(round(score, 4), 1.0)
+
+
+def criticality_factors(
+    flow_nodes: list[GraphNode],
+    graph: GraphStore | CachedGraphReads,
+    max_depth: int,
+) -> dict[str, float]:
+    """Return each criticality factor of a non-empty flow, scaled to 0.0-1.0."""
     unique_files = len({n.file_path for n in flow_nodes})
-    file_spread = min(unique_files / 5, 1.0)
-    score += 0.30 * file_spread
 
-    # Factor 2: Security sensitivity (weight: 0.25)
     security_nodes = sum(
         1
         for n in flow_nodes
         if any(kw in n.qualified_name.lower() for kw in SECURITY_KEYWORDS)
     )
-    security_factor = min(security_nodes / 3, 1.0)
-    score += 0.25 * security_factor
 
-    # Factor 3: External/unresolved calls (weight: 0.20)
     unresolved = 0
     for n in flow_nodes:
         for edge in graph.get_edges_by_source(n.qualified_name):
@@ -232,16 +251,13 @@ def compute_criticality(
                 target = graph.get_node(edge.target_qn)
                 if target is None:
                     unresolved += 1
-    external_factor = min(unresolved / 5, 1.0)
-    score += 0.20 * external_factor
 
-    # Factor 4: Test coverage gap (weight: 0.15)
     untested = sum(1 for n in flow_nodes if not is_tested(n.qualified_name, graph))
-    test_gap = untested / len(flow_nodes)
-    score += 0.15 * test_gap
 
-    # Factor 5: Depth (weight: 0.10)
-    depth_factor = min(max_depth / 10, 1.0)
-    score += 0.10 * depth_factor
-
-    return min(round(score, 4), 1.0)
+    return {
+        "file_spread": min(unique_files / 5, 1.0),
+        "security": min(security_nodes / 3, 1.0),
+        "external_calls": min(unresolved / 5, 1.0),
+        "test_gap": untested / len(flow_nodes),
+        "depth": min(max_depth / 10, 1.0),
+    }

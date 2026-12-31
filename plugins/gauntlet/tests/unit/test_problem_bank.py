@@ -13,7 +13,6 @@ from gauntlet.problem_bank import (
     bank_problem_to_challenge,
     filter_problems,
     load_bank,
-    load_manifest,
 )
 
 # ---------------------------------------------------------------------------
@@ -581,67 +580,6 @@ class TestBankProblemToChallenge:
         challenge = bank_problem_to_challenge(problem)
 
         assert challenge.scope_files == []
-
-
-# ---------------------------------------------------------------------------
-# Feature: load_manifest
-# ---------------------------------------------------------------------------
-
-
-class TestLoadManifest:
-    """
-    Feature: Loading the problem bank manifest
-
-    As a gauntlet engine
-    I want to load category metadata from _manifest.yaml
-    So that the UI can display category information
-    """
-
-    @pytest.mark.unit
-    def test_loads_manifest(self, tmp_path):
-        """
-        Scenario: Valid manifest file is loaded
-        Given a _manifest.yaml with version and categories
-        When load_manifest is called
-        Then the returned dict contains version and categories
-        """
-        manifest_data = {
-            "version": "1.0",
-            "categories": [
-                {"id": "trees", "name": "Trees", "neetcode_count": 15},
-            ],
-        }
-        _write_yaml(tmp_path / "_manifest.yaml", manifest_data)
-        result = load_manifest(tmp_path)
-
-        assert result["version"] == "1.0"
-        assert len(result["categories"]) == 1
-        assert result["categories"][0]["id"] == "trees"
-
-    @pytest.mark.unit
-    def test_missing_manifest_returns_empty_dict(self, tmp_path):
-        """
-        Scenario: Missing manifest file returns empty dict
-        Given a directory with no _manifest.yaml
-        When load_manifest is called
-        Then an empty dict is returned
-        """
-        result = load_manifest(tmp_path)
-
-        assert result == {}
-
-    @pytest.mark.unit
-    def test_empty_manifest_returns_empty_dict(self, tmp_path):
-        """
-        Scenario: Empty manifest file returns empty dict
-        Given an empty _manifest.yaml
-        When load_manifest is called
-        Then an empty dict is returned
-        """
-        (tmp_path / "_manifest.yaml").write_text("")
-        result = load_manifest(tmp_path)
-
-        assert result == {}
 
 
 # ---------------------------------------------------------------------------

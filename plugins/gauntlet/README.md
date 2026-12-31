@@ -43,9 +43,9 @@ active recall and spaced repetition.
    weighting (weak categories and unseen entries get higher weight),
    generates a question, and evaluates your answer.
 
-4. **Progress**: every answer is recorded. Difficulty adapts. A
-   streak of correct answers raises the target difficulty, and wrong
-   answers bring it back down.
+4. **Progress**: every answer is recorded. Selection adapts. Unseen
+   entries, entries due for a retest and weak categories are drawn
+   more often.
 
 5. **Curate**: tribal knowledge that cannot be inferred from code
    goes into `.gauntlet/annotations/*.yaml` and feeds future
@@ -158,7 +158,7 @@ The final score blends word-overlap (40%) with ML (60%)
 at configurable weights, falling back to word-overlap alone
 when the model file is missing or corrupt.
 
-**OnnxSidecarScorer** calls the oracle daemon for ONNX
+**SidecarScorer** calls the oracle daemon for ONNX
 model inference.
 It activates automatically when oracle's port file exists
 and its `/health` endpoint responds.

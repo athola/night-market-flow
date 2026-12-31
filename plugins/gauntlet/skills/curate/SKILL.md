@@ -26,8 +26,11 @@ Add developer-authored annotations to the knowledge base.
 - [ ] A YAML file exists at `.gauntlet/annotations/<slug>.yaml`
   after the skill completes, where `<slug>` is derived from the
   annotated module and concept
-- [ ] The YAML file contains at minimum a `concept` field (key
-  insight or rule) and a `why` field (rationale/history/context)
+- [ ] The YAML file contains a `module` field (file stem), a
+  `concept` field (key insight or rule), a `detail` field
+  (rationale, history, context; this is the reference answer), a
+  `related_files` list of repository-relative paths and a
+  `difficulty` from 1 to 4
 - [ ] Confirmation message states the annotation will be included
   in future challenges, indicating it is on the discovery path
   for `gauntlet:extract`

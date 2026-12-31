@@ -544,7 +544,8 @@ class TestCouplingWarnings:
             {"name": "B", "node_qns": b_nodes, "cohesion": 0.5},
             {"name": "C", "node_qns": ["c1"], "cohesion": 1.0},
         ]
-        monkeypatch.setattr(comms, "detect_communities", lambda graph: fixed)
+        run = comms.CommunityRun(fixed, "file", False, None)
+        monkeypatch.setattr(comms, "run_detection", lambda graph: run)
         # Both directions count; one internal edge must not.
         pairs = [
             (a, b) if n % 2 else (b, a)

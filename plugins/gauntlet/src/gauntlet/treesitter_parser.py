@@ -256,6 +256,8 @@ def _extract_from_tree(
     if node_type in class_types:
         cls_name = _definition_name(node, language)
         if cls_name:
+            if parent_name:
+                cls_name = f"{parent_name}.{cls_name}"
             qn = f"{file_path}::{cls_name}"
             graph_node = GraphNode(
                 kind=NodeKind.CLASS,
@@ -298,6 +300,7 @@ def _extract_from_tree(
         func_name = _definition_name(node, language)
         if func_name:
             is_test = _is_test_function(func_name)
+            parent_name = _method_owner(node, language, parent_name)
             if parent_name:
                 qn = f"{file_path}::{parent_name}.{func_name}"
             else:
@@ -491,6 +494,25 @@ def _lua_assigned_name(node: Any, parent: Any) -> str:
     targets = parent.parent.named_children[0].named_children
     index = parent.named_children.index(node)
     return _dotted(_node_text(targets[index]), "lua") if index < len(targets) else ""
+
+
+def _method_owner(node: Any, language: str, enclosing: str) -> str:
+    """Return the scope a function belongs to.
+
+    Go declares a method outside its type and names the type in the
+    receiver. Every other language nests it in *enclosing*.
+    """
+    if language != "go" or node.type != "method_declaration":
+        return enclosing
+    pending = [node.child_by_field_name("receiver")]
+    while pending:
+        current = pending.pop(0)
+        if current is None:
+            continue
+        if current.type == "type_identifier":
+            return _node_text(current)
+        pending.extend(current.children)
+    return enclosing
 
 
 def _extract_name(node: Any) -> str:

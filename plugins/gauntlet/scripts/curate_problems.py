@@ -16,7 +16,6 @@ Arguments:
     PROBLEMS_DIR    Path to data/problems/ directory.
                     Defaults to data/problems/ relative to repo root.
     --output PATH   Write the markdown report to PATH instead of stdout.
-    --verbose       Print per-category counts in addition to gaps.
 
 """
 
@@ -136,12 +135,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help="Write the markdown report to this file instead of stdout.",
-    )
-    parser.add_argument(
-        "--verbose",
-        "-v",
-        action="store_true",
-        help="Print per-category counts in addition to gap analysis.",
     )
     return parser
 
@@ -263,8 +256,8 @@ def _build_report_lines(
         "  challenge_type: explain_why",
         "```",
         "",
-        "Run `python scripts/curate_problems.py --validate-proposals FILE`",
-        "to validate entries before submitting a pull request.",
+        "Validate each entry with `BankProblem.from_dict()` before you submit",
+        "a pull request.",
         "",
         "## Notes",
         "",

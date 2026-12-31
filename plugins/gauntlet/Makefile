@@ -58,7 +58,7 @@ demo-gauntlet-extract: ## Demo: extract knowledge entries from gauntlet's own so
 
 demo-gauntlet-curate: ## Demo: read-only survey of the bundled problem bank (LIVE)
 	@echo "=== gauntlet-curate Demo: read-only problem-bank survey (LIVE) ==="
-	@out=$$($(UV_RUN) python scripts/curate_problems.py --verbose 2>&1) \
+	@out=$$($(UV_RUN) python scripts/curate_problems.py 2>&1) \
 		|| { printf '%s\n' "$$out" | head -30; \
 		     echo "  [FAIL] curate_problems.py exited non-zero"; exit 1; }; \
 	printf '%s\n' "$$out" | sed -n '1,30p'

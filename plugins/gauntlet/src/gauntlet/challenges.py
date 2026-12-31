@@ -228,7 +228,15 @@ def select_challenge_type(
 
 
 def generate_challenge(entry: KnowledgeEntry, challenge_type: str) -> Challenge:
-    """Delegate to the registered generator for *challenge_type*."""
+    """Delegate to the registered generator for *challenge_type*.
+
+    Raises:
+        ValueError: the entry has no detail, so no answer could pass.
+
+    """
+    if not entry.challengeable:
+        msg = f"knowledge entry {entry.id} has no detail to ask about"
+        raise ValueError(msg)
     return CHALLENGE_TYPES[challenge_type](entry)
 
 

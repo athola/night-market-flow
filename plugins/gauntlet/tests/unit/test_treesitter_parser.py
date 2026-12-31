@@ -463,7 +463,7 @@ class TestGoExtraction:
         fp = _write_fixture(fixtures_dir, "greeter.go", GO_SAMPLE)
         nodes, _ = parse_file(str(fp))
         functions = _function_symbols(nodes)
-        assert "Greet" in functions
+        assert "Greeter.Greet" in functions
         assert "string" not in functions, (
             f"the return type was recorded as a function name: {functions}"
         )
@@ -473,7 +473,7 @@ class TestGoExtraction:
         fp = _write_fixture(fixtures_dir, "greeter.go", GO_SAMPLE)
         nodes, _ = parse_file(str(fp))
         functions = set(_function_symbols(nodes))
-        assert {"Greet", "Run", "helper"} <= functions
+        assert {"Greeter.Greet", "Run", "helper"} <= functions
 
     def test_qualified_and_bare_calls_both_produce_edges(
         self, fixtures_dir: Path
@@ -493,7 +493,8 @@ class TestGoExtraction:
         from_greet = {
             edge.target_qn
             for edge in edges
-            if edge.kind == EdgeKind.CALLS and edge.source_qn.endswith("::Greet")
+            if edge.kind == EdgeKind.CALLS
+            and edge.source_qn.endswith("::Greeter.Greet")
         }
         assert "fmt.Sprintf" in from_greet
 

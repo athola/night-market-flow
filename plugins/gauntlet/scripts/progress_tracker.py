@@ -113,7 +113,8 @@ def _stats(gauntlet_dir: Path, progress: DeveloperProgress) -> dict[str, Any]:
     scored = {r.category for r in first_attempts(progress.history)}
     categories = [*_ALL_CATEGORIES, *sorted(scored - set(_ALL_CATEGORIES))]
     standings = retention_by_entry(progress.history)
-    entry_ids = {entry.id for entry in KnowledgeStore(gauntlet_dir).load()}
+    entries = KnowledgeStore(gauntlet_dir).load(include_annotations=True)
+    entry_ids = {entry.id for entry in entries if entry.challengeable}
     counts = dict.fromkeys((s.value for s in Status), 0)
     for standing in standings.values():
         counts[standing.status.value] += 1

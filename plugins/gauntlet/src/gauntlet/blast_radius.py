@@ -98,7 +98,22 @@ def parse_git_diff_ranges(
     ref = validate_ref(base_ref)
     try:
         result = subprocess.run(
-            ["git", "-c", "core.quotepath=off", "diff", "--unified=0", ref],
+            [
+                "git",
+                "-c",
+                "core.quotepath=off",
+                "diff",
+                "--unified=0",
+                # The parser reads plain `+++ b/<toplevel path>` headers, and
+                # user git config can change every part of that.
+                "--no-color",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--no-relative",
+                "--src-prefix=a/",
+                "--dst-prefix=b/",
+                ref,
+            ],
             capture_output=True,
             text=True,
             timeout=timeout,
@@ -255,6 +270,7 @@ def analyze_changes(
     base_ref: str = "HEAD",
     timeout: float = DEFAULT_GIT_TIMEOUT_SECONDS,
     weights: dict[str, float] | None = None,
+    depth: int = 2,
 ) -> dict[str, Any]:
     """Full blast radius analysis pipeline.
 
@@ -280,7 +296,7 @@ def analyze_changes(
 
     # BFS for downstream impact
     changed_files = list(ranges.keys())
-    all_affected = graph.impact_radius(changed_files, depth=2)
+    all_affected = graph.impact_radius(changed_files, depth=depth)
 
     # Risk scores
     risk_scores: dict[str, float] = {}

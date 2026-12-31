@@ -41,15 +41,18 @@ def _sample_problem() -> BankProblem:
 class TestInLoopProvider:
     """Feature: the provider varies seed prompts without an SDK call."""
 
-    def test_provider_returns_string(self) -> None:
-        """Scenario: provider returns a string for any seed problem.
+    def test_provider_shifts_each_integer(self) -> None:
+        """Scenario: the seed's integers are shifted.
 
-        Given the in-loop provider and a seed problem
+        Given the in-loop provider and a seed naming 5 and 9
         When I invoke the provider
-        Then it returns a string (or None if no variation possible).
+        Then each one-digit number has grown by 3.
         """
         result = in_loop_variation_provider("ignored", _sample_problem())
-        assert result is None or isinstance(result, str)
+        assert result == (
+            "Given an array of 8 integers and a target value 12, return "
+            "the indices of the two numbers that add up to the target."
+        )
 
     def test_provider_makes_no_anthropic_calls(self, monkeypatch) -> None:
         """Scenario: provider does not import anthropic.

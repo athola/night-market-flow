@@ -308,6 +308,11 @@ class KnowledgeEntry:
                 msg = f"{name} must be a list of strings, got {value!r}"
                 raise TypeError(msg)
 
+    @property
+    def challengeable(self) -> bool:
+        """Whether there is a detail to use as a reference answer."""
+        return bool(self.detail.strip())
+
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-compatible dictionary."""
         return asdict(self)
@@ -584,71 +589,4 @@ class BankProblem:
             tags=data.get("tags", []),
             neetcode_id=data.get("neetcode_id", ""),
             challenge_type=data.get("challenge_type", "explain_why"),
-        )
-
-
-_MAX_STAGE = 5
-
-# A stage is complete once accuracy and volume both clear these bars.
-_STAGE_ADVANCE_ACCURACY_THRESHOLD = 0.8
-_STAGE_ADVANCE_MIN_CHALLENGES = 10
-
-
-@dataclass
-class OnboardingProgress:
-    """Tracks a developer's progress through the five onboarding stages."""
-
-    developer_id: str
-    current_stage: int = 1
-    stage_scores: dict[int, float] = field(default_factory=dict)
-    stage_challenge_count: dict[int, int] = field(default_factory=dict)
-    entries_mastered: list[str] = field(default_factory=list)
-    graduated: bool = False
-
-    def can_advance(self) -> bool:
-        """Return True when accuracy >= 80% across 10+ challenges in the current stage."""
-        score = self.stage_scores.get(self.current_stage, 0.0)
-        count = self.stage_challenge_count.get(self.current_stage, 0)
-        return (
-            score >= _STAGE_ADVANCE_ACCURACY_THRESHOLD
-            and count >= _STAGE_ADVANCE_MIN_CHALLENGES
-        )
-
-    def advance(self) -> None:
-        """Move to the next stage, or graduate if already on the final stage.
-
-        Raises ValueError if can_advance() precondition is not met.
-        """
-        if not self.can_advance():
-            msg = (
-                f"Cannot advance from stage {self.current_stage}: requirements not met"
-            )
-            raise ValueError(msg)
-        if self.current_stage >= _MAX_STAGE:
-            self.graduated = True
-        else:
-            self.current_stage += 1
-
-    def __post_init__(self) -> None:
-        """Reject a current_stage outside the valid 1-``_MAX_STAGE`` range."""
-        if not 1 <= self.current_stage <= _MAX_STAGE:
-            msg = f"current_stage must be 1-{_MAX_STAGE}, got {self.current_stage}"
-            raise ValueError(msg)
-
-    def to_dict(self) -> dict[str, Any]:
-        """Serialize to a JSON-compatible dictionary."""
-        return asdict(self)
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> OnboardingProgress:
-        """Deserialize from a dictionary."""
-        return cls(
-            developer_id=data["developer_id"],
-            current_stage=data.get("current_stage", 1),
-            stage_scores={int(k): v for k, v in data.get("stage_scores", {}).items()},
-            stage_challenge_count={
-                int(k): v for k, v in data.get("stage_challenge_count", {}).items()
-            },
-            entries_mastered=data.get("entries_mastered", []),
-            graduated=data.get("graduated", False),
         )

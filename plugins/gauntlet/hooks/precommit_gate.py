@@ -34,7 +34,7 @@ from _graph_hook_common import context
 
 from gauntlet._vendored_leyline_shell_command import git_commit_spans, is_git_commit
 from gauntlet.knowledge_store import KnowledgeStore
-from gauntlet.progress import ProgressTracker
+from gauntlet.progress import ProgressTracker, private_dir
 
 # gauntlet.challenges uses a registered VariationProvider for problem
 # variation. The default provider lazy-imports `anthropic`, so this hook
@@ -64,8 +64,7 @@ def write_pass_token(
     gauntlet_dir: Path, staged_hash: str, ttl_seconds: int = 300
 ) -> None:
     """Write a one-time pass token to state/pass_token.json."""
-    state_dir = gauntlet_dir / "state"
-    state_dir.mkdir(parents=True, exist_ok=True)
+    state_dir = private_dir(gauntlet_dir / "state")
     now = datetime.datetime.now(datetime.timezone.utc)
     token = {
         "staged_hash": staged_hash,
@@ -153,7 +152,7 @@ def generate_challenge_for_files(
         return None
 
     store = KnowledgeStore(gauntlet_dir)
-    entries = store.query(files=files)
+    entries = [e for e in store.query(files=files) if e.challengeable]
     if not entries:
         return None
 
@@ -245,8 +244,7 @@ def record_gated_index(gauntlet_dir: Path, staged_hash: str) -> None:
     """
     if not staged_hash:
         raise ValueError("refusing to record an empty index hash")
-    state_dir = gauntlet_dir / "state"
-    state_dir.mkdir(parents=True, exist_ok=True)
+    state_dir = private_dir(gauntlet_dir / "state")
     record = {"staged_hash": staged_hash}
     (state_dir / _GATED_INDEX_FILENAME).write_text(json.dumps(record))
 
@@ -330,7 +328,20 @@ def _get_staged_files(deadline: float | None = None) -> list[str] | None:
     add its graph and parser modules, about 60 ms, to every call.
     """
     try:
-        result = _run_git(["git", "diff", "--cached", "--name-only"], deadline)
+        # Names come back unquoted and relative to the top level, whatever
+        # core.quotepath and diff.relative say.
+        result = _run_git(
+            [
+                "git",
+                "-c",
+                "core.quotepath=off",
+                "diff",
+                "--cached",
+                "--name-only",
+                "--no-relative",
+            ],
+            deadline,
+        )
         return [f for f in result.stdout.strip().splitlines() if f]
     except _GIT_FAILURES:
         return None
@@ -696,8 +707,7 @@ def main(
         return _let_through(gauntlet_dir, staged_hash, mode, risk_context)
 
     # Persist pending challenge so the skill can present it.
-    state_dir = gauntlet_dir / "state"
-    state_dir.mkdir(parents=True, exist_ok=True)
+    state_dir = private_dir(gauntlet_dir / "state")
     (state_dir / "pending_challenge.json").write_text(
         json.dumps(challenge.to_dict(), indent=2)
     )

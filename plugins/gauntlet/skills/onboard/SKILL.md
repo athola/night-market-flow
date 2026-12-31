@@ -20,13 +20,24 @@ Walk a new developer through the codebase in structured stages.
 | 2 | Core domain | business_logic | 2-3 |
 | 3 | Interfaces | api_contract, data_flow | 3 |
 | 4 | Patterns | pattern, dependency | 3-4 |
-| 5 | Hardening | error_handling, business_logic | 4-5 |
+| 5 | Hardening | error_handling, business_logic | 4 |
 
 ## Steps
 
-1. Load onboarding progress
+1. Load onboarding progress from `.gauntlet/state/onboarding.json`, an
+   object keyed by developer email holding `current_stage`, `answered`
+   and `passed` for that stage. Start at stage 1 when it is absent.
+   `--stage N` sets the stage and `--reset` returns to stage 1, both
+   with zeroed counts
 2. Show current stage and progress summary
-3. Present 5 challenges from current stage
+3. Present 5 challenges from current stage, each drawn with that
+   stage's categories and difficulty:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/challenge_engine.py" .gauntlet \
+     --developer "$(git config user.email)" \
+     --categories architecture data_flow --min-level 1 --max-level 2
+   ```
 4. Score and record each answer with the command in step 6 of
    `Skill(gauntlet:challenge)`. Give a hint only when asked, and add
    `--withhold hint` to that answer
@@ -39,7 +50,7 @@ Walk a new developer through the codebase in structured stages.
    ```
 
 6. Check advancement (80% across 10+ challenges)
-7. Report progress
+7. Save the stage and counts to the same file, then report progress
 
 ## Graduation
 

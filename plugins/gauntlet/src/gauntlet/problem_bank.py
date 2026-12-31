@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import uuid
 from pathlib import Path
-from typing import Any
 
 # Issue #518: PyYAML is declared in pyproject.toml but the precommit hook
 # runs under the system Python, which may not have it. Guard so importing
@@ -95,15 +94,3 @@ def bank_problem_to_challenge(problem: BankProblem) -> Challenge:
         options=None,
         category=problem.category,
     )
-
-
-def load_manifest(data_dir: Path | None = None) -> dict[str, Any]:
-    """Load the problem bank manifest with category metadata."""
-    if not _HAS_YAML or _yaml is None:
-        return {}
-    directory = data_dir or _DEFAULT_DATA_DIR
-    manifest_path = directory / "_manifest.yaml"
-    if not manifest_path.exists():
-        return {}
-    with open(manifest_path) as f:  # noqa: PTH123 - reading from plugin data dir
-        return _yaml.safe_load(f) or {}

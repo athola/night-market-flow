@@ -39,6 +39,7 @@ _DIFFICULTY_THRESHOLDS = [
 # ---------------------------------------------------------------------------
 
 _BRANCH_TYPES = (ast.If, ast.For, ast.While, ast.Try)
+_DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
 
 # ---------------------------------------------------------------------------
@@ -46,8 +47,14 @@ _BRANCH_TYPES = (ast.If, ast.For, ast.While, ast.Try)
 # ---------------------------------------------------------------------------
 
 
-def extract_from_file(file_path: Path) -> list[KnowledgeEntry]:
+def extract_from_file(
+    file_path: Path, root: Path | None = None
+) -> list[KnowledgeEntry]:
     """Parse a single Python file and return KnowledgeEntry objects.
+
+    Paths in the entries are relative to *root*, which defaults to the
+    enclosing repository (or the file's directory outside one). The gate
+    matches them against staged file names, which are relative to it.
 
     Returns an empty list if the file does not exist or contains a
     syntax error.
@@ -62,10 +69,23 @@ def extract_from_file(file_path: Path) -> list[KnowledgeEntry]:
         return []
 
     module_name = file_path.stem
+    resolved = file_path.parent.resolve() / file_path.name
+    root = (root or _repository_root(resolved.parent) or resolved.parent).resolve()
+    relative = resolved.relative_to(root)
+    # The path, not the stem: two `utils.py` files must not share ids.
+    id_scope = relative.with_suffix("").as_posix()
+    qualified: dict[ast.AST, str] = {}
     entries: list[KnowledgeEntry] = []
 
+    # ast.walk is breadth first, so a parent is named before its children.
     for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        prefix = qualified.get(node, "")
+        if isinstance(node, _DEFINITIONS):
+            prefix = f"{prefix}.{node.name}" if prefix else node.name
+        for child in ast.iter_child_nodes(node):
+            qualified[child] = prefix
+
+        if isinstance(node, _DEFINITIONS):
             name = node.name
             # Skip private names except __init__
             if name.startswith("_") and name != "__init__":
@@ -74,7 +94,7 @@ def extract_from_file(file_path: Path) -> list[KnowledgeEntry]:
             docstring = ast.get_docstring(node) or ""
             difficulty = _estimate_difficulty(node)
             category = _infer_category(docstring)
-            entry_id = _stable_id(module_name, name)
+            entry_id = _stable_id(id_scope, prefix)
             extracted_at = datetime.now(timezone.utc).isoformat()
 
             entries.append(
@@ -82,12 +102,12 @@ def extract_from_file(file_path: Path) -> list[KnowledgeEntry]:
                     id=entry_id,
                     category=category,
                     module=module_name,
-                    concept=name,
+                    concept=prefix,
                     detail=docstring,
                     difficulty=difficulty,
                     extracted_at=extracted_at,
                     source="code",
-                    related_files=[str(file_path)],
+                    related_files=[relative.as_posix()],
                     tags=[],
                     consumers=[],
                 )
@@ -111,6 +131,7 @@ def extract_from_directory(
     of the dependencies rather than the codebase.
     """
     entries: list[KnowledgeEntry] = []
+    root = _repository_root(directory.resolve()) or directory.resolve()
 
     for py_file in sorted(directory.rglob("*.py")):
         if py_file.name.startswith("__"):
@@ -120,9 +141,32 @@ def extract_from_directory(
             continue
         if exclude_patterns and any(py_file.match(pat) for pat in exclude_patterns):
             continue
-        entries.extend(extract_from_file(py_file))
+        entries.extend(extract_from_file(py_file, root))
 
     return entries
+
+
+def legacy_id_map(entries: list[KnowledgeEntry]) -> dict[str, str]:
+    """Map ids once derived from ``stem:name`` onto the ids of *entries*.
+
+    An old id that several entries shared is left out, because the history
+    recorded under it cannot be attributed to any one of them.
+    """
+    live = {entry.id for entry in entries}
+    successors: dict[str, set[str]] = {}
+    for entry in entries:
+        old = _stable_id(entry.module, entry.concept.rsplit(".", 1)[-1])
+        successors.setdefault(old, set()).add(entry.id)
+    return {
+        old: next(iter(new))
+        for old, new in successors.items()
+        if len(new) == 1 and old not in live
+    }
+
+
+def _repository_root(start: Path) -> Path | None:
+    """Return the closest directory at or above *start* that holds ``.git``."""
+    return next((p for p in (start, *start.parents) if (p / ".git").exists()), None)
 
 
 _VENDOR_DIRS = frozenset(
@@ -181,5 +225,5 @@ def _infer_category(docstring: str) -> str:
 
 
 def _stable_id(module: str, name: str) -> str:
-    """Return a 12-character hex ID derived from module and name."""
+    """Return a 12-character hex ID derived from a module scope and a name."""
     return hashlib.sha256(f"{module}:{name}".encode()).hexdigest()[:12]

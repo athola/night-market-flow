@@ -48,52 +48,57 @@ def generate_graph_challenges(
         if len(challenges) >= count:
             break
 
-        outgoing = graph.get_edges_by_source(node.qualified_name)
-        incoming = graph.get_edges_by_target(node.qualified_name)
-        call_targets = [e.target_qn for e in outgoing if e.kind == EdgeKind.CALLS]
-        callers = [e.source_qn for e in incoming if e.kind == EdgeKind.CALLS]
-
-        # Need at least some edges to make an interesting challenge
-        if not call_targets and not callers:
+        # Both question types ask who depends on the node.
+        callers = _dependents(node, graph, depth=1)
+        if not callers:
             continue
 
-        # Alternate between challenge types
-        if len(challenges) % 2 == 0 and call_targets:
-            ch = _impact_prediction(node, call_targets, graph)
-        elif callers:
-            ch = _dependency_trace(node, callers, graph)
-        elif call_targets:
-            ch = _impact_prediction(node, call_targets, graph)
+        if len(challenges) % 2 == 0:
+            challenges.append(_impact_prediction(node, graph))
         else:
-            continue
-
-        challenges.append(ch)
+            challenges.append(_dependency_trace(node, callers))
 
     return challenges
 
 
-def _impact_prediction(
-    node: GraphNode,
-    call_targets: list[str],
-    graph: GraphStore,
-) -> Challenge:
+_DEPENDENCY_EDGES = (EdgeKind.CALLS, EdgeKind.INHERITS, EdgeKind.IMPLEMENTS)
+
+
+def _dependents(node: GraphNode, graph: GraphStore, depth: int) -> list[str]:
+    """Names of the definitions that reach *node* within *depth* edges."""
+    seen = {node.qualified_name}
+    frontier = [node.qualified_name]
+    names: set[str] = set()
+    for _ in range(depth):
+        reached: list[str] = []
+        for target in frontier:
+            for edge in graph.get_edges_by_target(target):
+                if edge.kind not in _DEPENDENCY_EDGES or edge.source_qn in seen:
+                    continue
+                seen.add(edge.source_qn)
+                source = graph.get_node(edge.source_qn)
+                # A file node has no name a developer could answer with.
+                if source is None or source.kind == NodeKind.FILE:
+                    continue
+                names.add(bare_name(source.qualified_name))
+                reached.append(source.qualified_name)
+        frontier = reached
+    return sorted(names)
+
+
+def _impact_prediction(node: GraphNode, graph: GraphStore) -> Challenge:
     """Generate: 'If you change X, what downstream code is affected?'."""
     name = bare_name(node.qualified_name)
-
-    # BFS to find full downstream impact
-    affected = graph.impact_radius([node.file_path], depth=2)
-    affected_names = sorted(
-        {
-            bare_name(n.qualified_name)
-            for n in affected
-            if n.qualified_name != node.qualified_name
-        }
-    )[:8]
+    affected_names = _dependents(node, graph, depth=2)
+    call_targets = [
+        e.target_qn
+        for e in graph.get_edges_by_source(node.qualified_name)
+        if e.kind == EdgeKind.CALLS
+    ]
 
     # Difficulty scales with number of affected nodes
     difficulty = min(max(1, len(affected_names) // 2), 4)
 
-    answer = ", ".join(affected_names) if affected_names else "no downstream impact"
     direct_targets = [bare_name(t) for t in call_targets[:3]]
 
     return Challenge(
@@ -108,10 +113,10 @@ def _impact_prediction(
             f"List the functions/classes that would need review."
         ),
         context=(
-            f"{name} directly calls: {', '.join(direct_targets)}. "
+            f"{name} directly calls: {', '.join(direct_targets) or 'nothing'}. "
             f"It lives in {node.file_path} (lines {node.line_start}-{node.line_end})."
         ),
-        answer=answer,
+        answer=", ".join(affected_names),
         hints=[
             f"{name} calls {len(call_targets)} function(s) directly",
             f"Think about what depends on {node.file_path}",
@@ -122,17 +127,13 @@ def _impact_prediction(
 
 def _dependency_trace(
     node: GraphNode,
-    callers: list[str],
-    graph: GraphStore,
+    caller_names: list[str],
 ) -> Challenge:
-    """Generate: 'What calls X? / What does X depend on?'."""
+    """Generate: 'What calls X?'."""
     name = bare_name(node.qualified_name)
-    caller_names = sorted({bare_name(c) for c in callers})[:5]
 
     # Difficulty scales with caller count
     difficulty = min(max(1, len(caller_names)), 4)
-
-    answer = ", ".join(caller_names)
 
     return Challenge(
         id=_make_id(),
@@ -140,15 +141,13 @@ def _dependency_trace(
         knowledge_entry_id=f"graph:{node.qualified_name}",
         difficulty=difficulty,
         category="dependency",
-        prompt=(
-            f"Name the functions or modules that call `{name}`. "
-            f"How many callers does it have?"
-        ),
+        prompt=f"Name the functions or modules that call `{name}`.",
         context=(
             f"{name} is a {node.kind.value} in {node.file_path} "
             f"(lines {node.line_start}-{node.line_end})."
         ),
-        answer=f"{len(caller_names)} caller(s): {answer}",
+        # Names only: scoring compares words, and filler would dilute them.
+        answer=", ".join(caller_names),
         hints=[
             f"Look at what imports or calls {name}",
             f"Check {node.file_path} for incoming edges",

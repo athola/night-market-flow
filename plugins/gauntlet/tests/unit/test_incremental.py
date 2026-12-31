@@ -133,7 +133,11 @@ class TestGetChangedFiles:
                 "stdout": "src/app.py\nsrc/lib.py\n",
             },
         )()
-        with patch("gauntlet.incremental.subprocess.run", return_value=mock_result):
+        no_untracked = type("R", (), {"returncode": 0, "stdout": ""})()
+        with patch(
+            "gauntlet.incremental.subprocess.run",
+            side_effect=[mock_result, no_untracked],
+        ):
             result = get_changed_files("HEAD")
         assert result == ["src/app.py", "src/lib.py"]
 
