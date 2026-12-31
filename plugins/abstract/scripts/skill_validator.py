@@ -31,6 +31,12 @@ except ImportError:
     # Exit 2 alone would read as "this skill has errors".
     sys.exit("skill_validator.py needs PyYAML: uv tool run --with pyyaml python")
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from abstract.skills_eval import (  # noqa: E402 - import after sys.path setup
+    DESCRIPTION_TRIGGER,
+)
+
 
 class ValidationResult:
     """Container for validation results."""
@@ -335,10 +341,9 @@ class SkillValidator:
                 f"(e.g., {', '.join(list(self.THIRD_PERSON_VERBS)[:5])})",
             )
 
-        # "Use when" clause check
-        if "use when" not in desc.lower():
+        if not DESCRIPTION_TRIGGER.search(desc):
             self.result.add_warning(
-                "Description missing 'Use when...' clause (helps activation)",
+                "Description has no trigger (say when to use it, e.g. 'Use when ...')",
             )
 
         # Discovery terms check

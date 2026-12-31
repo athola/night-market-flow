@@ -1,6 +1,6 @@
 ---
 name: delegation-core
-description: Delegates execution to external CLIs (Gemini, Qwen, MiniMax, Antigravity, GLM, Muse, Codex, OpenCode, Glimmer). Do not use for secrets.
+description: Delegates to CLIs (Gemini, Qwen, MiniMax, Antigravity, GLM, Muse, Codex, OpenCode, Glimmer). Use for execution work. Do not use for secrets.
 alwaysApply: false
 category: delegation-framework
 tags:

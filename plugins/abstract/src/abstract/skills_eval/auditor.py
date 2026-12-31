@@ -39,10 +39,11 @@ MIN_SECTION_COUNT = 6
 MAX_BODY_LINES = 500
 MAX_DESCRIPTION_CHARS = 1024
 MIN_EXIT_CRITERIA_ITEMS = 2
+# "Do not use for secrets" says when to stay away, which is no trigger.
 DESCRIPTION_TRIGGER = re.compile(
-    r"\b(use (this skill |it )?"
+    r"\b((?<!not )use (this skill |it )?"
     r"(when|whenever|for|to|before|after|on|if|at|during|while)"
-    r"|when (you|a|the))\b",
+    r"|(?<!not use )when (you|a|the))\b",
     re.I,
 )
 EXIT_CRITERIA_HEADING = re.compile(r"^## Exit Criteria\s*$", re.M)
@@ -473,56 +474,6 @@ class SkillsAuditor:
                 "high_priority_issues": high_priority,
             },
             "recommendations": base_result.get("recommendations", []),
-        }
-
-    def audit_skill(self, skill_name: str) -> dict[str, Any]:
-        """Audit a single skill by name."""
-        skill_path = self.skills_dir / skill_name / "SKILL.md"
-        if not skill_path.exists():
-            return {
-                "name": skill_name,
-                "error": f"Skill not found: {skill_name}",
-                "completeness_score": 0,
-                "structure_score": 0,
-                "overall_score": 0,
-                "issues": [],
-                "recommendations": [],
-            }
-
-        metrics = self._analyze_skill_file(skill_path)
-
-        # Convert issues to typed dicts
-        typed_issues = []
-        for issue in metrics.issues:
-            issue_lower = issue.lower()
-            if "missing" in issue_lower and "description" in issue_lower:
-                issue_type = "missing_description"
-            elif "high token" in issue_lower or "token usage" in issue_lower:
-                issue_type = "size_large"
-            elif "missing" in issue_lower:
-                issue_type = "missing_" + issue_lower.split(":")[-1].strip().replace(
-                    " ",
-                    "_",
-                )
-            else:
-                issue_type = issue_lower.replace(" ", "_")[:20]
-            typed_issues.append({"type": issue_type, "description": issue})
-
-        # Convert strengths to recommendations
-        recommendations = [
-            {"action": s, "priority": "medium"} for s in metrics.strengths
-        ]
-
-        return {
-            "name": metrics.name,
-            "path": metrics.path,
-            "completeness_score": metrics.completeness_score,
-            "structure_score": metrics.structure_score,
-            "documentation_score": metrics.documentation_score,
-            "overall_score": metrics.score,
-            "token_count": metrics.token_count,
-            "issues": typed_issues,
-            "recommendations": recommendations,
         }
 
     def generate_report(self, audit_results: dict[str, Any]) -> str:

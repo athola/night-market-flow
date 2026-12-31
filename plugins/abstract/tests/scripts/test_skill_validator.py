@@ -752,3 +752,25 @@ def test_when_not_to_use_is_not_the_section(tmp_path) -> None:
     text = VALID_FRONTMATTER.replace("## When to Use", "## When NOT To Use")
     result = SkillValidator(_make_skill(tmp_path, text)).validate()
     assert any("When to Use" in w for w in result.warnings)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("clause", "warned"),
+    [
+        ("Use before a merge.", False),
+        ("Use for audits.", False),
+        ("Do not use for secrets.", True),
+    ],
+)
+def test_the_trigger_rule_is_the_auditors(
+    tmp_path: Path, clause: str, warned: bool
+) -> None:
+    """The validator demanded the literal "Use when" and warned on 40 skills
+    the auditor and the repository's own gate accept.
+    """
+    skill = _make_skill(
+        tmp_path, VALID_FRONTMATTER.replace("Use when you need to test your", clause)
+    )
+    warnings = SkillValidator(skill).validate().warnings
+    assert any("no trigger" in w for w in warnings) is warned

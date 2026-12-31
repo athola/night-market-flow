@@ -217,6 +217,20 @@ class TestCheckTriggerIsolation:
         assert result.has_not_use_when is True
 
     @pytest.mark.unit
+    @pytest.mark.parametrize("trigger", ["for audits", "before a merge", "after a run"])
+    def test_any_preposition_opens_a_trigger(self, trigger: str) -> None:
+        """Scenario: "Use before a merge" says when, without the word."""
+        result = check_trigger_isolation(f"Checks things. Use {trigger}.", "")
+        assert result.has_use_when is True
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("boundary", ["for secrets", "when the tree is dirty"])
+    def test_a_boundary_is_not_a_trigger(self, boundary: str) -> None:
+        """Scenario: "Do not use for secrets" says only when to stay away."""
+        result = check_trigger_isolation(f"Checks things. Do not use {boundary}.", "")
+        assert result.has_use_when is False
+
+    @pytest.mark.unit
     def test_missing_not_use_when(self) -> None:
         """Scenario: Missing 'DO NOT use when:' reports issue."""
         description = "Triggers: relevant\nUse when: relevant"

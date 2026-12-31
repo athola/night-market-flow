@@ -114,7 +114,8 @@ Skills must pass ALL gates before deployment. No exceptions.
 #### Core Content
 
 - [ ] Overview section clear and complete
-- [ ] "When to Use" section explicit
+- [ ] Description says when to use the skill; a "When to Use" section is
+  optional and adds cases the description has no room for
 - [ ] Quick Start provides minimal example
 - [ ] Common tasks identified
 - [ ] Module references clear and specific

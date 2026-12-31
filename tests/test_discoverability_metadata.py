@@ -22,6 +22,7 @@ References:
 
 import importlib.util
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,11 @@ PLUGINS_DIR = Path("plugins")
 SKIP_PLUGINS = {"attune"}  # Attune tested separately below
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT / "plugins" / "abstract" / "src"))
+
+from abstract.skills_eval import (  # noqa: E402 - import after sys.path setup
+    DESCRIPTION_TRIGGER,
+)
 
 
 def _load_description_max() -> int:
@@ -65,11 +71,11 @@ DESCRIPTION_MAX = _load_description_max()
 # the DESCRIPTION_MAX comment above describes, in a second place. One rule, one
 # definition, and the two gates cannot disagree again.
 
-# A trigger opens with any preposition: "Use when/for/at/before/after/during ...".
-# The guide templates on "Use when", but its own examples read "Use before any
-# creative work" and "Use for audits". A missing trigger is the defect the guide
-# names ("Audits Makefiles for build correctness."), not a temporal one.
-USE_PATTERN = re.compile(r"use (?:when|for|at|before|after|during)\b", re.IGNORECASE)
+# The skill auditor owns the rule: any preposition opens a trigger ("Use before
+# any creative work", "Use for audits"), and "Do not use for ..." does not. The
+# copy that was here read a boundary as a trigger, so a description that said
+# only when to stay away passed.
+USE_PATTERN = DESCRIPTION_TRIGGER
 
 # A boundary in the description: "Do not use ...", "Skip if/for ...". The clause
 # is the boundary; which preposition follows it is not the point, exactly as with
@@ -77,11 +83,6 @@ USE_PATTERN = re.compile(r"use (?:when|for|at|before|after|during)\b", re.IGNORE
 # only accept more than they did, never less: unifying them cannot redden a skill
 # that was green.
 SKIP_PATTERN = re.compile(r"(?:do not use|skip (?:if|for))\b", re.IGNORECASE)
-
-# A trigger as a body heading: "## When To Use". Case-insensitive, because the
-# heading is prose and the repo cases it both ways. It deliberately does not
-# match "## When NOT to Use", whose next word is NOT rather than "to".
-USE_SECTION_PATTERN = re.compile(r"^##\s+When\s+to\s+\w+", re.MULTILINE | re.IGNORECASE)
 
 # A boundary as a body heading: "## When NOT To Use". Case-insensitive so that
 # "## When Not to Use" counts; requiring uppercase NOT failed a section that was
@@ -578,16 +579,17 @@ class TestEcosystemContentSections:
         return match.group(1) if match else ""
 
     @pytest.mark.parametrize("skill_path", ECOSYSTEM_SKILLS)
-    def test_skills_have_when_to_use_or_equivalent(self, skill_path):
-        """Every ecosystem skill must name a trigger, in its description or body."""
+    def test_skills_name_a_trigger_in_the_description(self, skill_path):
+        """Every ecosystem skill must name a trigger in its description.
+
+        A "When To Use" section does not count: the body is read only after
+        the skill was chosen.
+        """
         content = self._content_or_skip(skill_path)
 
-        in_body = bool(USE_SECTION_PATTERN.search(content))
-        in_description = bool(USE_PATTERN.search(self._frontmatter(content)))
-
-        assert in_body or in_description, (
+        assert USE_PATTERN.search(self._frontmatter(content)), (
             f"{skill_path}: no trigger. Add a 'Use when/for/before/after ...' "
-            "clause to the description or a '## When To Use' section to the body."
+            "clause to the description."
         )
 
     @pytest.mark.parametrize("skill_path", ECOSYSTEM_SKILLS)

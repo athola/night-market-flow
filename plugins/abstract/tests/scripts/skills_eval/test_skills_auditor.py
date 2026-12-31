@@ -13,6 +13,12 @@ NEEDS_IMPROVEMENT_MAX_SCORE = 70
 MAX_SCORE = 100
 
 
+def _metrics(auditor, name):
+    """The audited metrics of one skill."""
+    (found,) = (m for m in auditor.audit_skills()["skill_metrics"] if m.name == name)
+    return found
+
+
 class TestSkillsAuditor:
     """Test cases for SkillsAuditor."""
 
@@ -100,67 +106,39 @@ category: detailed
         assert audit_results["total_skills"] == EXPECTED_TOTAL_SKILLS
         assert len(audit_results["skill_metrics"]) == EXPECTED_TOTAL_SKILLS
 
-    def test_audit_single_skill(self, sample_skills_dir) -> None:
-        auditor = SkillsAuditor(sample_skills_dir)
-        skill_audit = auditor.audit_skill("well-structured-skill")
-
-        assert "name" in skill_audit
-        assert "completeness_score" in skill_audit
-        assert "structure_score" in skill_audit
-        assert "overall_score" in skill_audit
-        assert "issues" in skill_audit
-        assert "recommendations" in skill_audit
-        assert skill_audit["name"] == "well-structured-skill"
-
     def test_calculate_completeness_scores(self, sample_skills_dir) -> None:
         """Test completeness scoring."""
         auditor = SkillsAuditor(sample_skills_dir)
 
         # Well structured skill should have high completeness
-        well_structured = auditor.audit_skill("well-structured-skill")
-        assert well_structured["completeness_score"] >= WELL_STRUCTURED_MIN_SCORE
+        well_structured = _metrics(auditor, "well-structured-skill")
+        assert well_structured.completeness_score >= WELL_STRUCTURED_MIN_SCORE
 
         # Needs improvement skill should have lower completeness
-        needs_improvement = auditor.audit_skill("needs-improvement-skill")
-        assert needs_improvement["completeness_score"] < NEEDS_IMPROVEMENT_MAX_SCORE
+        needs_improvement = _metrics(auditor, "needs-improvement-skill")
+        assert needs_improvement.completeness_score < NEEDS_IMPROVEMENT_MAX_SCORE
 
     def test_calculate_structure_scores(self, sample_skills_dir) -> None:
         """Test structure scoring."""
         auditor = SkillsAuditor(sample_skills_dir)
 
-        well_structured = auditor.audit_skill("well-structured-skill")
-        needs_improvement = auditor.audit_skill("needs-improvement-skill")
+        well_structured = _metrics(auditor, "well-structured-skill")
+        needs_improvement = _metrics(auditor, "needs-improvement-skill")
 
         # Well structured should score higher on structure
-        assert well_structured["structure_score"] > needs_improvement["structure_score"]
+        assert well_structured.structure_score > needs_improvement.structure_score
 
     def test_detect_common_issues(self, sample_skills_dir) -> None:
         """Test detection of common skill issues."""
         auditor = SkillsAuditor(sample_skills_dir)
 
         # Check for missing description in needs-improvement skill
-        needs_improvement = auditor.audit_skill("needs-improvement-skill")
-        issue_descriptions = [issue["type"] for issue in needs_improvement["issues"]]
-        assert "missing_description" in issue_descriptions
+        needs_improvement = _metrics(auditor, "needs-improvement-skill")
+        assert "Missing required field: description" in needs_improvement.issues
 
         # Check for large size in large-skill
-        large_skill = auditor.audit_skill("large-skill")
-        issue_descriptions = [issue["type"] for issue in large_skill["issues"]]
-        assert "size_large" in issue_descriptions
-
-    def test_generate_recommendations(self, sample_skills_dir) -> None:
-        """Test recommendation generation."""
-        auditor = SkillsAuditor(sample_skills_dir)
-
-        # Skill with issues should get recommendations
-        needs_improvement = auditor.audit_skill("needs-improvement-skill")
-        assert len(needs_improvement["recommendations"]) > 0
-
-        # Recommendations should be specific
-        for rec in needs_improvement["recommendations"]:
-            assert "action" in rec
-            assert "priority" in rec
-            assert rec["priority"] in ["high", "medium", "low"]
+        large_skill = _metrics(auditor, "large-skill")
+        assert any("token" in issue.lower() for issue in large_skill.issues)
 
     def test_generate_audit_report(self, sample_skills_dir) -> None:
         """Test detailed audit report generation."""

@@ -58,8 +58,9 @@ For skills with `progressive_loading: true`, core content loads by default while
 To migrate existing skills to the framework, first audit the current description
 for any conditional logic in the body and move it to the YAML frontmatter.
 Rewrite the description using the standard template, focusing on active verbs
-and concrete triggers. Delete any "When to Use" sections from the skill body to
-avoid duplication. Then, reserve imperative wording for invariants and give each
+and concrete triggers. The trigger must be in the description, because the body
+is read only after the skill is chosen. Keep a "When to Use" section only for
+cases the description has no room for. Then, reserve imperative wording for invariants and give each
 one its reason. Every skill must also include negative triggers with explicit
 exclusions and alternatives. Finally, run the `skills-eval` tool to verify
 compliance.

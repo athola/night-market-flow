@@ -11,6 +11,7 @@ from typing import Any, cast
 from ..frontmatter import FrontmatterProcessor
 from ..tokens import estimate_text_tokens
 from ..utils import safe_json_load
+from .auditor import DESCRIPTION_TRIGGER
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +19,7 @@ logger = logging.getLogger(__name__)
 # Patterns for trigger isolation checks
 TRIGGER_PATTERNS = {
     "triggers": re.compile(r"Triggers?:\s*", re.IGNORECASE),
-    "use_when": re.compile(r"(?<!not )\bUse when\b", re.IGNORECASE),
+    "use_when": DESCRIPTION_TRIGGER,
     "not_use_when": re.compile(r"\bDO NOT use (?:when|for|to)\b", re.IGNORECASE),
 }
 
