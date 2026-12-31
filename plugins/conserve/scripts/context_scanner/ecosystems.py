@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -76,6 +77,7 @@ def _scan_directory_structure(root: Path) -> ScanResult:
     dir_files: dict[str, list[str]] = {}
     config_files: list[str] = []
     total_files = 0
+    unreadable = 0
     exclusions: list[str] = []
 
     # Track first-level excluded directories for ScanResult.exclusions
@@ -88,8 +90,13 @@ def _scan_directory_structure(root: Path) -> ScanResult:
     except PermissionError:
         pass
 
-    for dirpath_str, _subdirs, files in _walk_limited(root, max_depth=_MAX_WALK_DEPTH):
+    for dirpath_str, subdirs, files in _walk_limited(root, max_depth=_MAX_WALK_DEPTH):
         dirpath = Path(dirpath_str)
+        unreadable += sum(
+            not os.access(dirpath / name, mode)
+            for names, mode in ((subdirs, os.R_OK | os.X_OK), (files, os.R_OK))
+            for name in names
+        )
         rel_parts = dirpath.relative_to(root).parts
         top_dir = rel_parts[0] if rel_parts else None
         for filename in files:
@@ -123,6 +130,7 @@ def _scan_directory_structure(root: Path) -> ScanResult:
     return ScanResult(
         project_name=root.name,
         total_files=total_files,
+        unreadable=unreadable,
         directories=directories,
         config_files=config_files,
         exclusions=exclusions,

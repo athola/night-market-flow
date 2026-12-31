@@ -318,6 +318,8 @@ class ScanResult:
     ecosystems: list[EcosystemResult] = field(default_factory=list)
     config_files: list[str] = field(default_factory=list)
     truncated_dirs: int = 0
+    # Files and folders the scan found but had no permission to read
+    unreadable: int = 0
     # Extended analysis fields
     import_graph: ImportGraph | None = None
     hot_files: list[str] = field(default_factory=list)

@@ -39,6 +39,8 @@ def _render_header(result: ScanResult, include_timestamp: bool) -> list[str]:
     if ts:
         meta_parts.append(f"Generated: {ts}")
     meta_parts.append(f"Files: {result.total_files}")
+    if result.unreadable:
+        meta_parts.append(f"Unreadable: {result.unreadable}")
     header_parts.append(" | ".join(meta_parts))
     return [*header_parts, ""]
 
@@ -233,6 +235,7 @@ def render_json(result: ScanResult) -> str:
     data = {
         "project_name": result.project_name,
         "total_files": result.total_files,
+        "unreadable": result.unreadable,
         "directories": [
             {
                 "path": d.path,

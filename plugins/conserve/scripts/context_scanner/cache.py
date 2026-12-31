@@ -157,6 +157,7 @@ def _rebuild_scan_result(data: dict) -> ScanResult:
     return ScanResult(
         project_name=sr["project_name"],
         total_files=sr["total_files"],
+        unreadable=sr.get("unreadable", 0),
         directories=directories,
         ecosystems=ecosystems,
         config_files=sr.get("config_files", []),
