@@ -60,9 +60,14 @@ For each test module:
 
 ## Integration
 
-Uses the `python-testing` skill's analysis tools:
-- `test-analyzer`: Quality and pattern analysis
-- `coverage-reporter`: Coverage metrics and gaps
-- `test-runner`: Execution and timing analysis
+The quality and pattern analysis runs through the plugin's CLI:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/parseltongue_cli.py" test-guide \
+  src/module.py --test-path tests/test_module.py
+```
+
+Coverage and timing come from pytest itself (`pytest --cov`,
+`pytest --durations=10`), as the `python-testing` skill describes.
 
 This command helps maintain high-quality test suites that follow pytest best practices.

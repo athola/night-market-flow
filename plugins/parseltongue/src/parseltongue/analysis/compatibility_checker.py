@@ -160,6 +160,32 @@ def _is_runtime_union(node: ast.AST, annotation_ids: set[int]) -> bool:
     )
 
 
+#: Builtins that accept ``[...]`` from 3.9 (PEP 585).
+_GENERIC_BUILTINS = frozenset({"list", "dict", "set", "frozenset", "tuple", "type"})
+
+
+def _feature_needing_3_9(node: ast.AST, deferred_ids: set[int]) -> str | None:
+    """Name the 3.9 feature ``node`` uses, if any.
+
+    ``deferred_ids`` are the annotation nodes the future import leaves as
+    strings, where a builtin generic runs on any version.
+    """
+    if (
+        isinstance(node, ast.Subscript)
+        and isinstance(node.value, ast.Name)
+        and node.value.id in _GENERIC_BUILTINS
+        and id(node) not in deferred_ids
+    ):
+        return "builtin_generics"
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in ("removeprefix", "removesuffix")
+    ):
+        return f"str_{node.func.attr}"
+    return None
+
+
 def _feature_needing_3_10_or_3_12(node: ast.AST) -> tuple[str, str] | None:
     """Name a 3.10 call form or a 3.12 PEP 695 form ``node`` uses, if any."""
     if (
@@ -383,7 +409,11 @@ class CompatibilityChecker:
             )
         module_aliases = _module_aliases(tree)
         annotation_ids = _annotation_node_ids(tree)
+        deferred_ids = annotation_ids if postponed else set()
         for node in ast.walk(tree):
+            feature_39 = _feature_needing_3_9(node, deferred_ids)
+            if feature_39:
+                _report_once(features_found, issues, feature_39, "3.9")
             if _is_runtime_union(node, annotation_ids):
                 _report_once(features_found, issues, "union_type_syntax", "3.10")
             other = _feature_needing_3_10_or_3_12(node)

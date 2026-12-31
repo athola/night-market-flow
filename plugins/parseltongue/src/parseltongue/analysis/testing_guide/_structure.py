@@ -314,16 +314,21 @@ class TestStructureMixin:
                 name = node.name.replace("test_", "", 1)
                 info["tested_functions"].append(name)
 
-                # Check for fixture params
-                if node.args.args and len(node.args.args) > 1:
+                # pytest fills every parameter but self from a fixture.
+                if any(a.arg not in ("self", "cls") for a in node.args.args):
                     info["uses_fixtures"] = True
 
             # Check for decorators
             if isinstance(node, _FUNCTION_NODES):
                 for dec in node.decorator_list:
-                    if isinstance(dec, ast.Attribute) and dec.attr == "parametrize":
+                    target = dec.func if isinstance(dec, ast.Call) else dec
+                    if isinstance(target, ast.Attribute):
+                        name = target.attr
+                    else:
+                        name = getattr(target, "id", "")
+                    if name == "parametrize":
                         info["uses_parametrize"] = True
-                    if isinstance(dec, ast.Name) and dec.id == "fixture":
+                    if name == "fixture":
                         info["uses_fixtures"] = True
 
         # Pattern order, not set order: the JSON list must not vary by hash seed.

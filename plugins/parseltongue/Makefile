@@ -6,8 +6,8 @@
 .PHONY: all async-patterns-tests ci clean coverage coverage-check coverage-report debug-variables \
 	demo-check-async demo-skills dev dev-install help install mutation-test plugin-check \
 	quality-check status test test-analyze-tests test-async test-check-async test-duplicates \
-	test-edge-case test-file test-fixtures test-integration test-parallel test-pattern test-perf \
-	format-check test-performance test-run-profiler test-structure test-testing \
+	test-file test-fixtures test-parallel test-pattern test-perf \
+	format-check test-run-profiler test-structure \
 	testing-guidance-tests demo-parseltongue-commands demo-tests demo-coverage demo-lint
 
 # Plugin-specific variables (must be before include)
@@ -37,20 +37,8 @@ all: test lint ## Run tests and linting
 test: ## Run all tests
 	$(PYTEST) $(PYTEST_TARGETS) -v
 
-test-integration: ## Run only integration tests
-	@$(call pytest_selection,-v -m integration)
-
 test-async: ## Run async-focused tests
 	$(PYTEST) -v -m asyncio
-
-test-performance: ## Run performance tests
-	@$(call pytest_selection,-v -m performance --benchmark-only)
-
-test-testing: ## Run testing-focused tests
-	@$(call pytest_selection,-v -m testing)
-
-test-edge-case: ## Run edge case tests
-	@$(call pytest_selection,-v -m edge_case)
 
 coverage: ## Run tests with coverage report
 	$(PYTEST) --cov=src/parseltongue --cov-report=html --cov-report=term-missing

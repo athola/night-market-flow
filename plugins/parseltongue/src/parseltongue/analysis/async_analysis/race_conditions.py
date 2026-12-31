@@ -114,12 +114,79 @@ def _check_shared_state_access(
 
 
 def _check_class_lock_usage(class_node: ast.ClassDef) -> bool:
-    """Check if class uses lock in its async methods."""
-    for body_item in class_node.body:
-        if isinstance(body_item, ast.AsyncFunctionDef):
-            for child in ast.walk(body_item):
-                if isinstance(child, ast.Call) and (
-                    is_call_to(child, "asyncio.Lock") or is_call_to(child, "Lock")
+    """Check whether the class creates a lock anywhere, ``__init__`` included."""
+    return any(
+        isinstance(child, ast.Call)
+        and (is_call_to(child, "asyncio.Lock") or is_call_to(child, "Lock"))
+        for child in ast.walk(class_node)
+    )
+
+
+#: Methods that change a list, dict or set in place.
+_MUTATORS = frozenset(
+    {
+        "add",
+        "append",
+        "clear",
+        "discard",
+        "extend",
+        "insert",
+        "pop",
+        "popitem",
+        "remove",
+        "setdefault",
+        "update",
+    }
+)
+
+
+def _class_attributes(class_node: ast.ClassDef) -> set[str]:
+    """Return the names assigned in the class body."""
+    names: set[str] = set()
+    for item in class_node.body:
+        if isinstance(item, ast.Assign):
+            names.update(t.id for t in item.targets if isinstance(t, ast.Name))
+        elif (
+            isinstance(item, ast.AnnAssign)
+            and item.value is not None
+            and isinstance(item.target, ast.Name)
+        ):
+            names.add(item.target.id)
+    return names
+
+
+def _mutated_expression(node: ast.AST) -> list[ast.expr]:
+    """Return the expressions a statement or call writes to."""
+    if isinstance(node, ast.Assign):
+        return list(node.targets)
+    if isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+        return [node.target]
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in _MUTATORS
+    ):
+        return [node.func.value]
+    return []
+
+
+def _mutates_shared_state(class_node: ast.ClassDef) -> bool:
+    """Check whether an async method writes to a class attribute."""
+    attributes = _class_attributes(class_node)
+    owners = {"self", "cls", class_node.name}
+    for method in class_node.body:
+        if not isinstance(method, ast.AsyncFunctionDef):
+            continue
+        for node in ast.walk(method):
+            for written in _mutated_expression(node):
+                target = written
+                while isinstance(target, ast.Subscript):
+                    target = target.value
+                if (
+                    isinstance(target, ast.Attribute)
+                    and target.attr in attributes
+                    and isinstance(target.value, ast.Name)
+                    and target.value.id in owners
                 ):
                     return True
     return False
@@ -131,19 +198,17 @@ def _check_class_shared_state(
     unsynchronized: dict[str, Any],
     recommendations: list[str],
 ) -> None:
-    """Check classes for unsynchronized shared state."""
+    """Check classes whose async methods write shared attributes."""
     for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef):
-            has_shared_state = any(isinstance(item, ast.Assign) for item in node.body)
-            class_uses_lock = _check_class_lock_usage(node)
-
-            if has_shared_state and not class_uses_lock:
-                unsynchronized[node.name] = {
-                    "warning": "Shared state without synchronization",
-                }
-                recommendations.append(f"Add asyncio.Lock to class '{node.name}'")
-            elif has_shared_state and class_uses_lock:
-                safe_patterns[node.name] = {"uses_lock": True}
+        if not isinstance(node, ast.ClassDef) or not _mutates_shared_state(node):
+            continue
+        if _check_class_lock_usage(node):
+            safe_patterns[node.name] = {"uses_lock": True}
+        else:
+            unsynchronized[node.name] = {
+                "warning": "Shared state without synchronization",
+            }
+            recommendations.append(f"Add asyncio.Lock to class '{node.name}'")
 
 
 async def detect_race_conditions(

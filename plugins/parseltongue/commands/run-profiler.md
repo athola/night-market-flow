@@ -77,9 +77,11 @@ Uses py-spy for profiling running processes.
 
 ## Integration
 
-Uses the `python-performance` skill's profiling tools:
-- `profiler-runner`: cProfile and py-spy execution
-- `memory-analyzer`: Memory usage analysis
-- `benchmark-suite`: Comparative benchmarking
+Follows the `python-performance` skill, which profiles with these tools:
+
+- `python -m cProfile -s cumulative script.py` for CPU time
+- `py-spy record -o profile.svg -- python script.py` for flame graphs
+- `tracemalloc` or `memory_profiler` for memory
+- `pytest-benchmark` for comparisons
 
 This command helps identify and resolve performance bottlenecks efficiently.
