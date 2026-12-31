@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
@@ -103,6 +104,9 @@ def main() -> None:
         state = {
             "invocation_id": invocation_id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
+            # The duration is read off this one: every process shares it,
+            # and correcting the wall clock does not move it.
+            "monotonic": time.monotonic(),
             "skill": skill_ref,
             "plugin": plugin,
             "skill_name": skill,

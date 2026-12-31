@@ -254,18 +254,15 @@ class TestDurationTracking:
             "CLAUDE_HOME": str(tmp_path),
         }
 
-        # Create pre-state, then backdate its start by a minute, which is
-        # more than the machine's clock is ever set back. Rewriting the
-        # timestamp replaces a sleep: the interval is fixed by the test, not
-        # by how fast the machine runs two subprocesses.
+        # Create pre-state, then backdate its start by a minute. Rewriting it
+        # replaces a sleep: the interval is fixed by the test, not by how
+        # fast the machine runs two subprocesses.
         run_hook(pre_hook_path, {**env, "CLAUDE_TOOL_OUTPUT": ""})
         (state_file,) = (tmp_path / "skills" / "observability").glob(
             f"{skill_ref.replace(':', '@')}@*.json"
         )
         state = json.loads(state_file.read_text())
-        state["timestamp"] = (
-            datetime.now(timezone.utc) - timedelta(minutes=1)
-        ).isoformat()
+        state["monotonic"] -= 60
         state_file.write_text(json.dumps(state))
 
         # When
@@ -277,6 +274,30 @@ class TestDurationTracking:
         entry = json.loads(log_text.strip())
 
         assert 50_000 <= entry["duration_ms"] < 120_000, f"Duration ~60s, got {entry}"
+
+    def test_a_wall_clock_set_back_mid_call_keeps_the_duration(
+        self, post_skill_env: dict[str, str], tmp_path: Path
+    ) -> None:
+        """The start was stamped ahead of the end, and the reading was lost."""
+        skill_ref = "abstract:skill-auditor"
+        env = {
+            **post_skill_env,
+            "CLAUDE_TOOL_INPUT": json.dumps({"skill": skill_ref}),
+            "CLAUDE_HOME": str(tmp_path),
+        }
+        run_hook(_PLUGIN_ROOT / "hooks" / "pre_skill_execution.py", env)
+        (state_file,) = (tmp_path / "skills" / "observability").glob("*.json")
+        state = json.loads(state_file.read_text())
+        state["timestamp"] = (
+            datetime.now(timezone.utc) + timedelta(minutes=1)
+        ).isoformat()
+        state_file.write_text(json.dumps(state))
+
+        run_hook(_PLUGIN_ROOT / "hooks" / "skill_execution_logger.py", env)
+
+        log_dir = tmp_path / "skills" / "logs" / "abstract" / "skill-auditor"
+        entry = json.loads(_log_text(log_dir).strip())
+        assert entry["duration_ms"] is not None
 
     def test_should_handle_missing_pre_state_gracefully(
         self, post_skill_env: dict[str, str], tmp_path: Path
@@ -757,12 +778,11 @@ class TestOverlappingInvocationsPairByToolUseId:
         observability = tmp_path / "skills" / "observability"
 
         def start_a_minute_ago(use_id: str) -> None:
-            """A clock set back mid-call reads as no duration, by design."""
+            """A minute is a duration no two quick subprocesses produce."""
             call(pre, use_id)
             path = observability / f"abstract@skill-auditor@id-{use_id}.json"
             state = json.loads(path.read_text())
-            started = datetime.fromisoformat(state["timestamp"])
-            state["timestamp"] = (started - timedelta(minutes=1)).isoformat()
+            state["monotonic"] -= 60
             path.write_text(json.dumps(state))
 
         start_a_minute_ago("toolu_a")

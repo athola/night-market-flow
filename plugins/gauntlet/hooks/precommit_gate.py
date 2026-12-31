@@ -66,12 +66,12 @@ def write_pass_token(
     """Write a one-time pass token to state/pass_token.json."""
     state_dir = gauntlet_dir / "state"
     state_dir.mkdir(parents=True, exist_ok=True)
-    issued_at = datetime.datetime.now(datetime.timezone.utc)
-    expires_at = issued_at + datetime.timedelta(seconds=ttl_seconds)
+    now = datetime.datetime.now(datetime.timezone.utc)
     token = {
         "staged_hash": staged_hash,
-        "issued_at": issued_at.isoformat(),
-        "expires_at": expires_at.isoformat(),
+        "issued_monotonic": time.monotonic(),
+        "ttl_seconds": ttl_seconds,
+        "expires_at": (now + datetime.timedelta(seconds=ttl_seconds)).isoformat(),
     }
     (state_dir / _TOKEN_FILENAME).write_text(json.dumps(token))
 
@@ -82,8 +82,8 @@ def check_pass_token(gauntlet_dir: Path, staged_hash: str) -> bool:
     A token is valid when:
     - The file exists.
     - The stored hash matches *staged_hash*.
-    - The token was not stamped ahead of now (a backward clock jump).
-    - The token has not expired.
+    - Its age on the monotonic clock is within its lifetime.
+    - Its wall-clock expiry has not passed.
 
     The token is deleted on a successful check (one-time use).
     """
@@ -100,19 +100,22 @@ def check_pass_token(gauntlet_dir: Path, staged_hash: str) -> bool:
         return False
 
     expires_at = _aware_time(data.get("expires_at"))
-    issued_at = _aware_time(data.get("issued_at"))
-    if expires_at is None or issued_at is None:
+    issued = data.get("issued_monotonic")
+    ttl = data.get("ttl_seconds")
+    if (
+        expires_at is None
+        or not isinstance(issued, (int, float))
+        or not isinstance(ttl, (int, float))
+    ):
         return False
 
+    # The age comes from the monotonic clock, which every process shares and
+    # nothing sets back. Read off the wall clock, a host correcting its time
+    # by two seconds refused a pass just earned. The monotonic clock restarts
+    # with the machine, so the wall-clock expiry bounds a token across that.
+    age = time.monotonic() - issued
     now = datetime.datetime.now(datetime.timezone.utc)
-    # A token stamped ahead of now means the wall clock moved backward
-    # since it was written. Honoring it would stretch the pass window
-    # past the TTL the gate intended, so reject the anomaly instead.
-    if now < issued_at:
-        token_path.unlink(missing_ok=True)
-        return False
-
-    if now >= expires_at:
+    if not 0 <= age < ttl or now >= expires_at:
         token_path.unlink(missing_ok=True)
         return False
 

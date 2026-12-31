@@ -339,20 +339,18 @@ def create_log_entry(
     plugin, skill = parse_skill_name(tool_input)
     skill_ref = f"{plugin}:{skill}"
     end_time = datetime.now(timezone.utc)
+    end_monotonic = time.monotonic()
 
     # An execution this hook could not time reports None, never 0. A zero is
     # indistinguishable from a real sub-millisecond reading, so it survives
     # every downstream ">= 0" filter and counts as a sample, pulling averages
     # toward zero and hiding the fact that nothing was measured (#671).
     #
-    # A negative interval is discarded for the same reason. It means the wall
-    # clock moved backward between the two hooks, so no execution took that
-    # long. Storing it and leaving the report to filter it out kept a
-    # non-measurement in the record.
+    # A negative interval is discarded for the same reason. The monotonic
+    # clock restarts with the machine, so the state predates a restart.
     duration_ms: int | None = None
-    if pre_state and "timestamp" in pre_state:
-        start_time = datetime.fromisoformat(pre_state["timestamp"])
-        measured = int((end_time - start_time).total_seconds() * 1000)
+    if pre_state and "monotonic" in pre_state:
+        measured = int((end_monotonic - pre_state["monotonic"]) * 1000)
         if measured >= 0:
             duration_ms = measured
 

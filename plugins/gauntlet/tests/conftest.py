@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import datetime
 import hashlib
 import http.client
 import json
@@ -11,11 +10,9 @@ import textwrap
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
-import precommit_gate
 import pytest
 
 
@@ -26,31 +23,6 @@ def tmp_gauntlet_dir(tmp_path: Path) -> Path:
     for subdir in ("annotations", "progress", "state"):
         (gauntlet_dir / subdir).mkdir(parents=True)
     return gauntlet_dir
-
-
-@pytest.fixture()
-def stopped_gate_clock(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Give the pre-commit gate one time for writing and checking a token.
-
-    It refuses a token stamped ahead of now, so a clock set back between
-    the two made a good token fail.
-    """
-    now = datetime.datetime(2026, 1, 1, 12, tzinfo=datetime.timezone.utc)
-
-    class StoppedClock(datetime.datetime):
-        @classmethod
-        def now(cls, tz: datetime.tzinfo | None = None) -> datetime.datetime:
-            return now
-
-    monkeypatch.setattr(
-        precommit_gate,
-        "datetime",
-        SimpleNamespace(
-            datetime=StoppedClock,
-            timedelta=datetime.timedelta,
-            timezone=datetime.timezone,
-        ),
-    )
 
 
 @pytest.fixture()

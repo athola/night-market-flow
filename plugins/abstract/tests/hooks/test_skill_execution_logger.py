@@ -17,6 +17,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -126,6 +127,7 @@ def _write_state(claude_home: Path, skill_ref: str, started_at, mtime_epoch: flo
             {
                 "invocation_id": invocation_id,
                 "timestamp": started_at.isoformat(),
+                "monotonic": time.monotonic() - (time.time() - started_at.timestamp()),
                 "skill": skill_ref,
                 "plugin": plugin,
                 "skill_name": skill,

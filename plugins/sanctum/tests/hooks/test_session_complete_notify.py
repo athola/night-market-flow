@@ -47,9 +47,15 @@ HOOK_PATH = Path(mod.__file__).resolve()
 def _stop_the_clock(monkeypatch: pytest.MonkeyPatch) -> None:
     """One reading per test, so a clock set back moves no window edge."""
     now = time.time()
-    stopped = SimpleNamespace(time=lambda: now)
+    stopped = SimpleNamespace(time=lambda: now, monotonic=lambda: now)
     monkeypatch.setattr(mod, "time", stopped)
     monkeypatch.setitem(globals(), "time", stopped)
+
+
+@pytest.fixture(autouse=True)
+def _own_temp_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Keep the state files these tests save out of the machine's own /tmp."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
 
 
 class TestPlatformDetectionIntegration:
@@ -462,7 +468,7 @@ class TestMainBlockArgumentParsing:
         """Run the hook as a script and return the processes it launched."""
         launched: dict[str, list] = {"run": [], "popen": []}
         state_dir = tmp_path / "state"
-        state_dir.mkdir()
+        state_dir.mkdir(exist_ok=True)
         project = tmp_path / "project"
         project.mkdir()
 
@@ -510,6 +516,9 @@ class TestMainBlockArgumentParsing:
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         """--clear-state saves the session state with the input flag cleared."""
+        (tmp_path / "state").mkdir()
+        state_file = tmp_path / "state" / ".claude-notify-term_4242_project.json"
+        state_file.write_text('{"notified_since_input": true}')
         launched = self._run_as_script(
             ["script.py", "--clear-state"], monkeypatch, tmp_path
         )

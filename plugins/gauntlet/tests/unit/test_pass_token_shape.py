@@ -27,7 +27,7 @@ def _write_token(tmp_path: Path, token: dict) -> None:
 
 def test_pass_token_with_null_timestamps_is_no_token(tmp_path: Path) -> None:
     """fromisoformat(None) raised TypeError, and run_gate denied every commit."""
-    _write_token(tmp_path, {"staged_hash": "h", "expires_at": None, "issued_at": None})
+    _write_token(tmp_path, {"staged_hash": "h", "expires_at": None})
     assert precommit_gate.check_pass_token(tmp_path, "h") is False
 
 
@@ -38,7 +38,8 @@ def test_pass_token_with_naive_timestamps_is_no_token(tmp_path: Path) -> None:
         {
             "staged_hash": "h",
             "expires_at": "2099-01-01T00:00:00",
-            "issued_at": "2020-01-01T00:00:00",
+            "issued_monotonic": 0.0,
+            "ttl_seconds": 1e12,
         },
     )
     assert precommit_gate.check_pass_token(tmp_path, "h") is False

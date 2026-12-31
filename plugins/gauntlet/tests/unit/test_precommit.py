@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import precommit_gate
@@ -25,6 +26,34 @@ from gauntlet.blast_radius import DEFAULT_GIT_TIMEOUT_SECONDS
 from tests.conftest import fake_git
 
 
+def _gate_clock(monkeypatch: pytest.MonkeyPatch) -> dict[str, float]:
+    """Give the gate a wall clock and a monotonic clock the test moves."""
+    clock = {"wall": 1_800_000_000.0, "monotonic": 500.0}
+
+    class Clock(datetime.datetime):
+        @classmethod
+        def now(cls, tz: datetime.tzinfo | None = None) -> datetime.datetime:
+            return datetime.datetime.fromtimestamp(clock["wall"], tz)
+
+    monkeypatch.setattr(
+        precommit_gate,
+        "datetime",
+        SimpleNamespace(
+            datetime=Clock,
+            timedelta=datetime.timedelta,
+            timezone=datetime.timezone,
+        ),
+    )
+    monkeypatch.setattr(
+        precommit_gate,
+        "time",
+        SimpleNamespace(
+            time=lambda: clock["wall"], monotonic=lambda: clock["monotonic"]
+        ),
+    )
+    return clock
+
+
 class TestPassToken:
     """
     Feature: pass-token write/check mechanism
@@ -35,7 +64,6 @@ class TestPassToken:
     """
 
     @pytest.mark.unit
-    @pytest.mark.usefixtures("stopped_gate_clock")
     def test_write_and_check_token(self, tmp_gauntlet_dir: Path) -> None:
         """
         Scenario: A freshly written token is valid
@@ -81,22 +109,53 @@ class TestPassToken:
         assert check_pass_token(tmp_gauntlet_dir, "abc123") is False
 
     @pytest.mark.unit
-    def test_token_stamped_in_the_future_fails(self, tmp_gauntlet_dir: Path) -> None:
+    @pytest.mark.parametrize("wall_step", [-60, 0], ids=["set-back", "steady"])
+    def test_a_token_survives_the_wall_clock_being_set_back(
+        self, tmp_gauntlet_dir: Path, monkeypatch: pytest.MonkeyPatch, wall_step: int
+    ) -> None:
         """
-        Scenario: A token whose issue time is in the future is rejected
-        Given the wall clock moved backward after the token was written
-        When check_pass_token is called while expires_at is still ahead
-        Then it returns False instead of honoring the unexpired token
+        Scenario: The host corrects its clock just after a pass
+        Given a token written before the wall clock moved backward
+        When check_pass_token is called one second later
+        Then the pass still counts, because its age is not read off that clock
         """
-        state_dir = tmp_gauntlet_dir / "state"
-        state_dir.mkdir(parents=True, exist_ok=True)
-        now = datetime.datetime.now(datetime.timezone.utc)
-        token = {
-            "staged_hash": "abc123",
-            "issued_at": (now + datetime.timedelta(seconds=60)).isoformat(),
-            "expires_at": (now + datetime.timedelta(seconds=360)).isoformat(),
-        }
-        (state_dir / "pass_token.json").write_text(json.dumps(token))
+        clock = _gate_clock(monkeypatch)
+        write_pass_token(tmp_gauntlet_dir, "abc123")
+        clock["wall"] += wall_step
+        clock["monotonic"] += 1
+        assert check_pass_token(tmp_gauntlet_dir, "abc123") is True
+
+    @pytest.mark.unit
+    def test_setting_the_clock_back_does_not_stretch_the_pass(
+        self, tmp_gauntlet_dir: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Scenario: A clock set back an hour buys no extra time
+        Given a token with the usual 300 second life
+        When 301 seconds pass while the wall clock moves back an hour
+        Then it returns False
+        """
+        clock = _gate_clock(monkeypatch)
+        write_pass_token(tmp_gauntlet_dir, "abc123")
+        clock["wall"] -= 3600
+        clock["monotonic"] += 301
+        assert check_pass_token(tmp_gauntlet_dir, "abc123") is False
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("uptime", [10, 501], ids=["shorter", "longer"])
+    def test_a_token_does_not_outlive_a_restart(
+        self, tmp_gauntlet_dir: Path, monkeypatch: pytest.MonkeyPatch, uptime: int
+    ) -> None:
+        """
+        Scenario: The machine restarted an hour after the pass
+        Given the monotonic clock counts from zero again
+        When it reads less, or slightly more, than when the token was written
+        Then it returns False
+        """
+        clock = _gate_clock(monkeypatch)
+        write_pass_token(tmp_gauntlet_dir, "abc123")
+        clock["wall"] += 3600
+        clock["monotonic"] = uptime
         assert check_pass_token(tmp_gauntlet_dir, "abc123") is False
 
     @pytest.mark.unit
@@ -115,10 +174,11 @@ class TestPassToken:
         [
             "not json {",
             '{"staged_hash": "abc123", "expires_at": "soon", "issued_at": ""}',
-            '{"staged_hash": "abc123", "issued_at": "yesterday",'
-            ' "expires_at": "2999-01-01T00:00:00+00:00"}',
+            '{"staged_hash": "abc123", "issued_monotonic": "soon",'
+            ' "ttl_seconds": 300, "expires_at": "2999-01-01T00:00:00+00:00"}',
+            '{"staged_hash": "abc123", "expires_at": "2999-01-01T00:00:00+00:00"}',
         ],
-        ids=["malformed-json", "bad-expires-at", "bad-issued-at"],
+        ids=["malformed-json", "bad-expires-at", "bad-start", "no-start"],
     )
     def test_unreadable_token_fails(
         self, tmp_gauntlet_dir: Path, token_text: str
@@ -319,7 +379,6 @@ class TestMain:
         assert result is None
 
     @pytest.mark.unit
-    @pytest.mark.usefixtures("stopped_gate_clock")
     def test_allows_with_valid_token(
         self, sample_knowledge_base: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

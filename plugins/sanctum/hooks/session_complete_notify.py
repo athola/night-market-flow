@@ -38,6 +38,8 @@ BACKGROUND_MODE_ARG_COUNT = 4  # script, --background, session_id, cwd
 class NotificationState:
     """Tracks notification state per terminal session."""
 
+    # Read off the monotonic clock, so a corrected wall clock neither drops
+    # nor extends it. Zero means no notification was sent.
     last_notify_time: float = 0.0
     last_content_hash: str = ""
     notified_since_input: bool = False
@@ -68,10 +70,10 @@ class NotificationState:
                         float(last)
                         if isinstance(last, (int, float))
                         and type(last) is not bool
-                        # A time after now debounces every later Stop, and
-                        # this bound also rejects Infinity, NaN and an int
-                        # too large for float() before it is converted.
-                        and 0 <= last <= time.time()
+                        # A time after now predates a restart, or debounces
+                        # every later Stop. This bound also rejects Infinity,
+                        # NaN and an int too large for float().
+                        and 0 <= last <= time.monotonic()
                         else 0.0
                     ),
                     last_content_hash=digest if isinstance(digest, str) else "",
@@ -112,13 +114,17 @@ class NotificationState:
 
     def clear_input_flag(self) -> None:
         """Clear the notified_since_input flag (called on user input)."""
-        self.notified_since_input = False
-        self.save()
+        if self.notified_since_input:
+            self.notified_since_input = False
+            self.save()
 
     def should_notify(self, content_hash: str) -> tuple[bool, str]:
         """Check if notification should be sent. Returns (should_send, reason)."""
-        now = time.time()
-        time_since_last = now - self.last_notify_time
+        time_since_last = (
+            time.monotonic() - self.last_notify_time
+            if self.last_notify_time
+            else float("inf")
+        )
 
         # Layer 1: Per-session tracking - skip if already notified since last input
         if self.notified_since_input:
@@ -139,7 +145,7 @@ class NotificationState:
 
     def record_notification(self, content_hash: str) -> None:
         """Record that a notification was sent."""
-        self.last_notify_time = time.time()
+        self.last_notify_time = time.monotonic()
         self.last_content_hash = content_hash
         self.notified_since_input = True
         self.save()
@@ -222,6 +228,24 @@ def get_session_id() -> str:
         parts.insert(0, session_name)
 
     return "_".join(parts)
+
+
+def _hook_session_id() -> str:
+    """Return the state key for this hook call.
+
+    Claude Code names the session in the payload on stdin. Outside tmux and
+    zellij the terminal is known only by the parent process id, and Claude
+    Code starts every hook under a new parent, so the prompt hook and the Stop
+    hook each opened a file of their own.
+    """
+    try:
+        payload = None if sys.stdin.isatty() else json.load(sys.stdin)
+    except (OSError, ValueError):
+        payload = None
+    session_id = payload.get("session_id") if isinstance(payload, dict) else None
+    if isinstance(session_id, str) and session_id:
+        return session_id
+    return get_session_id()
 
 
 def content_hash(title: str, message: str) -> str:
@@ -537,12 +561,13 @@ def clear_notification_state(session_id: str | None = None) -> None:
     allowing the next Stop event to trigger a notification.
 
     Args:
-        session_id: Pre-computed session identifier. If None, computes it.
+        session_id: Pre-computed session identifier. If None, reads it from
+            the hook payload.
 
     """
     try:
         if session_id is None:
-            session_id = get_session_id()
+            session_id = _hook_session_id()
         state = NotificationState.load(session_id)
         state.clear_input_flag()
     except (OSError, ValueError) as e:
@@ -561,7 +586,7 @@ def main() -> None:
     # Use Popen (not run) to avoid waiting for completion
     # Pass session_id and cwd to background process (env vars may not persist)
     script_path = __file__
-    session_id = get_session_id()
+    session_id = _hook_session_id()
     cwd = os.getcwd()
     try:
         subprocess.Popen(
