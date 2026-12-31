@@ -105,9 +105,9 @@ class TestCommandSchemaValidation:
             content = cmd_file.read_text()
             frontmatter = self.extract_frontmatter(content)
 
-            if frontmatter and "description" in frontmatter:
-                desc = str(frontmatter["description"]).strip()
-                assert len(desc) > 0, f"Empty description in {cmd_file.name}"
+            assert frontmatter and "description" in frontmatter, cmd_file.name
+            desc = str(frontmatter["description"]).strip()
+            assert len(desc) > 0, f"Empty description in {cmd_file.name}"
 
 
 class TestCommandUsageSection:

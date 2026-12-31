@@ -167,8 +167,7 @@ class TestSkillFrontmatterSchema:
         frontmatter = self.extract_frontmatter(content)
 
         assert frontmatter is not None
-        if "tags" in frontmatter:
-            assert isinstance(frontmatter["tags"], list), "Tags should be a list"
+        assert isinstance(frontmatter.get("tags"), list), "Tags should be a list"
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -186,8 +185,7 @@ class TestSkillFrontmatterSchema:
         frontmatter = self.extract_frontmatter(content)
 
         assert frontmatter is not None
-        if "tools" in frontmatter:
-            assert isinstance(frontmatter["tools"], list), "Tools should be a list"
+        assert isinstance(frontmatter.get("tools"), list), "Tools should be a list"
 
 
 class TestSkillModuleReferences:

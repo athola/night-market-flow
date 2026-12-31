@@ -7,10 +7,10 @@ and tutorial composition.
 
 ```bash
 # Record a terminal session
-/record-terminal --output demo.gif
+/record-terminal assets/tapes/quickstart.tape
 
 # Record a browser session
-/record-browser --url https://example.com
+/record-browser specs/dashboard-demo.spec.ts
 
 # Use VHS tape scripts for terminal recordings
 Skill(scry:vhs-recording)

@@ -202,7 +202,7 @@ ffmpeg -i tl.gif -i tr.gif -i bl.gif -i br.gif \
 
 ```bash
 ffmpeg -i top.gif -i bottom.gif \
-  -filter_complex "color=c=#1a1a2e:s=800x600[bg];[bg][0:v]overlay=0:0[tmp];[tmp][1:v]overlay=0:300" \
+  -filter_complex "[0:v]pad=800:600:0:0:color=#1a1a2e[bg];[bg][1:v]overlay=0:300" \
   -y output.gif
 ```
 

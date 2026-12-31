@@ -116,9 +116,11 @@ done
 
 **ttyd not found**
 ```bash
-# Install ttyd
-go install github.com/aspect-build/aspect-cli/pkg/ttyd@latest
-# Or via package manager
+# macOS
+brew install ttyd
+# Debian or Ubuntu
+sudo apt install ttyd
+# Elsewhere, use a release binary from github.com/tsl0922/ttyd
 ```
 
 **ffmpeg errors**

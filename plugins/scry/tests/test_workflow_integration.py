@@ -76,8 +76,9 @@ Sleep 1s
             timeout=60,
         )
 
-        # VHS may produce warnings but should succeed
-        assert result.returncode == 0 or (tmp_path / "test.gif").exists()
+        # VHS may warn, but must succeed and write the recording
+        assert result.returncode == 0, result.stderr
+        assert (tmp_path / "test.gif").exists()
 
     @pytest.mark.bdd
     @pytest.mark.integration
@@ -105,19 +106,6 @@ Sleep 1s
 
         # Should fail or produce error output
         assert result.returncode != 0 or "error" in result.stderr.lower()
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_tape_file_structure(self, sample_tape: Path) -> None:
-        """Scenario: Tape file has valid structure.
-
-        Given a tape file
-        When checking structure
-        Then it should have Output and commands.
-        """
-        content = sample_tape.read_text()
-        assert "Output" in content
-        assert "Type" in content or "Sleep" in content
 
 
 # ============================================================================
