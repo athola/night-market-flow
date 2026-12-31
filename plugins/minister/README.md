@@ -9,7 +9,7 @@ Project management and initiative alignment using GitHub repository data.
 /create-issue
 
 # Close an issue after verifying completion
-/close-issue --issue 123
+/close-issue 123
 
 # Generate initiative status report
 python plugins/minister/scripts/tracker.py status --github-comment
@@ -32,10 +32,10 @@ and documentation completeness.
 |------|-------------|--------|
 | Issue Lifecycle | Manage GitHub issues with analysis and automated triage. | `commands/create-issue.md`, `commands/close-issue.md`, `commands/update-labels.md` |
 | Initiative Tracking | Data model and CLI for tracking initiative metrics. | `scripts/tracker.py`, `src/minister/project_tracker.py` |
-| GitHub Integration | Generate markdown comments for issues and pull requests. | `scripts/tracker.py`, `.github/workflows/minister-comment.yml` |
+| GitHub Integration | Generate markdown comments for issues and pull requests. | `scripts/tracker.py` |
 | Release Governance | Quality gates for CI status and documentation. | `skills/release-health-gates` |
 | Reporting | Status report templates and project playbooks. | `docs/templates/status-report-template.md`, `docs/playbooks/*` |
-| Data Store | JSON storage for synchronized GitHub Projects data. | `data/project-data.json` |
+| Data Store | JSON storage for tracked tasks. | `data/project-data.json` in the plugin data directory |
 
 ## Workflow Integration
 

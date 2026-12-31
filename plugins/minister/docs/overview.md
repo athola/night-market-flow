@@ -6,10 +6,10 @@ Wire GitHub data into Minister's tracking workflows. See [README.md](../README.m
 
 | Source | Setup | Tracker Hook |
 |--------|-------|--------------|
-| **Projects V2** | Export or sync nightly via cron. | Updates `data/project-data.json`, then `tracker.py status` ingests fields. |
-| **Labels** | Apply `risk:red`, `risk:yellow` during triage. | Maps to `Task.priority` and `Task.status` in Initiative Pulse. |
-| **Checks** | Configure required checks on release PRs. | Health gate workflows emit JSON for readiness scoring. |
-| **Discussions** | Capture decisions, copy permalink to Project note. | Store in `status_comment_url` field for tracker context. |
+| **Projects V2** | Copy board items with `tracker.py add`. | `tracker.py status` reports them. |
+| **Labels** | Apply `risk:red`, `risk:yellow` during triage. | Set `--priority` to match when adding the task. |
+| **Checks** | Configure required checks on release PRs. | Read them in the release health gates. |
+| **Discussions** | Capture decisions, copy permalink to Project note. | Store in a Projects custom field such as `status_comment_url`. |
 
 ## Permalink Loop
 

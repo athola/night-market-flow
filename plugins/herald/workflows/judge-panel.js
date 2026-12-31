@@ -76,7 +76,10 @@ const judged = await parallel(
 // returned nothing is a lens nobody judged, and a lens nobody judged
 // is not a lens that passed: two dropped judges must not let the third
 // declare the claim complete on its own.
-const verdicts = judged.filter(Boolean)
+// The lens comes from the roster, not from the judge's own report.
+const verdicts = judged
+  .map((verdict, index) => verdict && { ...verdict, lens: LENSES[index].key })
+  .filter(Boolean)
 const missing = LENSES.filter((lens, index) => !judged[index]).map((lens) => lens.key)
 
 if (!verdicts.length) {

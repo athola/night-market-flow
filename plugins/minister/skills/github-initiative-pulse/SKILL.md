@@ -42,7 +42,7 @@ Turns tracker data and GitHub board metadata into initiative-level summaries. Pr
 
 ## Ritual
 
-1. Capture work via `tracker.py add` or sync from GitHub Projects.
+1. Capture work via `tracker.py add`, copying items from the GitHub board.
 2. Review blockers/highlights using the **Blocker Radar** table.
 3. Generate GitHub comment via `tracker.py status --github-comment` or module snippets.
 4. When scribe is installed, run `Skill(scribe:slop-detector)` on the
@@ -56,7 +56,7 @@ Turns tracker data and GitHub board metadata into initiative-level summaries. Pr
 | Completion % | Done tasks / total tasks per initiative. |
 | Avg Task % | Mean completion percent for all in-flight tasks. |
 | Burn Rate | Hours burned per week (auto-calculated). |
-| Risk Hotlist | Tasks flagged `priority=High` or due date in past. |
+| Risk Hotlist | Tasks with `priority=High` or a past due date, read from the CSV export. |
 
 ## GitHub Integrations
 

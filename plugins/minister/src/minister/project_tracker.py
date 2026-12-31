@@ -13,10 +13,11 @@ import csv
 import importlib
 import json
 import logging
+import math
 import os
 import sys
 from dataclasses import asdict, dataclass, fields
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -350,6 +351,7 @@ class ProjectTracker:
 
     def export_csv(self, output_file: Path) -> None:
         """Export tasks to CSV file."""
+        output_file.parent.mkdir(parents=True, exist_ok=True)
         with open(output_file, "w", newline="", encoding="utf-8") as csvfile:
             fieldnames = [
                 "id",
@@ -385,6 +387,34 @@ class ProjectTracker:
                 )
 
 
+def _effort_hours(value: str) -> float:
+    """Argparse type: a finite number of hours, zero or more."""
+    hours = float(value)
+    if not (math.isfinite(hours) and hours >= 0):
+        raise argparse.ArgumentTypeError(f"expected hours >= 0, got {value}")
+    return hours
+
+
+_PERCENT_MAX = 100
+
+
+def _percentage(value: str) -> float:
+    """Argparse type: a number from 0 to 100."""
+    percent = float(value)
+    if not 0 <= percent <= _PERCENT_MAX:
+        raise argparse.ArgumentTypeError(f"expected 0-100, got {value}")
+    return percent
+
+
+def _iso_date(value: str) -> str:
+    """Argparse type: a YYYY-MM-DD date, kept as text for the store."""
+    try:
+        date.fromisoformat(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"expected YYYY-MM-DD, got {value!r}") from exc
+    return value
+
+
 def _add_task_subparser(subparsers: Any) -> None:
     """Register the ``add`` command and its required task fields."""
     add_parser = subparsers.add_parser("add", help="Add a new task")
@@ -406,11 +436,13 @@ def _add_task_subparser(subparsers: Any) -> None:
     add_parser.add_argument("--owner", required=True, help="Task owner")
     add_parser.add_argument(
         "--effort",
-        type=float,
+        type=_effort_hours,
         required=True,
         help="Effort in hours",
     )
-    add_parser.add_argument("--due", required=True, help="Due date (YYYY-MM-DD)")
+    add_parser.add_argument(
+        "--due", type=_iso_date, required=True, help="Due date (YYYY-MM-DD)"
+    )
     add_parser.add_argument("--github-issue", help="GitHub issue or PR URL/number")
 
 
@@ -434,7 +466,7 @@ def build_cli_parser() -> argparse.ArgumentParser:
         "--status", choices=["To Do", "In Progress", "Review", "Done"]
     )
     update_parser.add_argument(
-        "--completion", type=float, help="Completion percentage (0-100)"
+        "--completion", type=_percentage, help="Completion percentage (0-100)"
     )
     update_parser.add_argument("--github-issue", help="GitHub issue or PR URL/number")
 

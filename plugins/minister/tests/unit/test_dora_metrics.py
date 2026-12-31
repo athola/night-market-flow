@@ -428,9 +428,9 @@ class TestFormatReport:
 class TestDefaults:
     """Tests for module-level default constants."""
 
-    def test_default_failure_label_is_bug(self) -> None:
-        """The default GitHub label used to identify prod failures is "bug"."""
-        assert DEFAULT_FAILURE_LABEL == "bug"
+    def test_default_failure_labels_are_bug_and_bugfix(self) -> None:
+        """The labels that identify prod failures by default."""
+        assert DEFAULT_FAILURE_LABEL == "bug,bugfix"
 
 
 # =============================================================================
@@ -622,11 +622,11 @@ class TestBuildParser:
     """Tests for the CLI argument parser's defaults."""
 
     def test_parser_has_window_default(self) -> None:
-        """With no flags, --window defaults to 30 and --failure-label to "bug"."""
+        """With no flags, --window defaults to 30 and --failure-label to "bug,bugfix"."""
         parser = build_parser()
         args = parser.parse_args([])
         assert args.window == 30
-        assert args.failure_label == "bug"
+        assert args.failure_label == "bug,bugfix"
 
 
 # =============================================================================

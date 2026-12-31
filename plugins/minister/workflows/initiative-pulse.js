@@ -59,7 +59,10 @@ const pulsed = await parallel(
 // A milestone whose agent returned nothing has no pulse, and a roll-up
 // that omits it reads healthier than the program is.
 const missing = milestones.filter((milestone, index) => !pulsed[index])
-const pulses = pulsed.filter(Boolean)
+// The milestone comes from the roster, not from the agent's own report.
+const pulses = pulsed
+  .map((pulse, index) => pulse && { ...pulse, milestone: milestones[index] })
+  .filter(Boolean)
 
 if (missing.length) log(`no pulse from ${missing.join(', ')}. The roll-up does not cover them`)
 

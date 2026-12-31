@@ -392,12 +392,15 @@ def _final_json(reply: str) -> object:
 def _parse_verdict(stdout: str) -> tuple[bool, str] | None:
     """Read ``(should_continue, reason)`` from the judge's output, or None.
 
-    The ``claude`` CLI wraps the verdict in ``{"result": "<json>"}``. Only
-    that CLI enforces the schema, so the verdict must be a real boolean: the
+    The ``claude`` CLI puts a schema answer in ``structured_output`` of its
+    result envelope, or in ``result`` as JSON text. Only that CLI enforces
+    the schema, so the verdict must be a real boolean: the
     string "false" is truthy.
     """
     payload = _final_json(stdout)
-    if isinstance(payload, dict) and isinstance(payload.get("result"), str):
+    if isinstance(payload, dict) and isinstance(payload.get("structured_output"), dict):
+        payload = payload["structured_output"]
+    elif isinstance(payload, dict) and isinstance(payload.get("result"), str):
         try:
             payload = json.loads(payload["result"])
         except ValueError:

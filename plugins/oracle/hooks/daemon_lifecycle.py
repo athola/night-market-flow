@@ -106,7 +106,14 @@ def _pid_is_daemon(pid: int) -> bool:
         )
     except (OSError, subprocess.SubprocessError):
         return False
-    return listing.returncode == 0 and _DAEMON_SCRIPT in listing.stdout
+    if listing.returncode != 0:
+        return False
+    # A daemon started by another plugin version runs from another path. It
+    # still names this data directory's port file, which no other process does.
+    command = listing.stdout.strip()
+    return _DAEMON_SCRIPT in command or (
+        "daemon.py" in command and f"--port-file {_get_port_file()}" in command
+    )
 
 
 def _is_daemon_running(pid_file: Path) -> bool:

@@ -72,8 +72,8 @@ dimension as the next improvement target.
    once across all PRs. Compare the CFR delta. See
    `modules/agentic-workflow-signals.md`.
 
-4. Optionally pipe `--json` into the tracker so trend data persists
-   alongside `release-health-gates` snapshots.
+4. Optionally save the `--json` output to a dated file, so trend data
+   persists alongside `release-health-gates` snapshots.
 
 5. Optionally render trend charts with kuva when reviewing multiple
    windows or comparing before/after an agentic-workflow change:
@@ -99,7 +99,7 @@ dimension as the next improvement target.
 |------|---------|---------|
 | `--window` | 30 | Measurement window in days |
 | `--branch` | HEAD | Production branch |
-| `--failure-label` | bug | GitHub label marking prod failures |
+| `--failure-label` | bug,bugfix | Labels marking prod failures (any matches) |
 | `--json` | off | Emit JSON instead of human-readable |
 | `--repo-path` | cwd | Repository directory |
 
@@ -128,7 +128,7 @@ See `modules/thresholds.md` for the complete table. Brief summary:
 Confirm a DORA report is real by re-running the script over a
 narrower window and checking that DF and LT scale predictably. For
 CFR and TRS, sample two or three of the contributing GitHub issues
-and verify the `bug` (or chosen) label is correct on each.
+and verify the failure label is correct on each.
 
 ## Testing
 

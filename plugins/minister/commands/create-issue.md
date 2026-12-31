@@ -140,9 +140,16 @@ After successful creation, perform follow-up actions:
 
 1. **Capture Issue URL**
 
+   `gh issue create` prints the new issue's URL on stdout and has no `--json`
+   flag. Keep that line from the Phase 4 call. Do not run the command again,
+   which would file a second issue.
+
    ```bash
-   gh issue create [...] --json url,number -q '"\(.number): \(.url)"'
+   url=$(gh issue create --repo "${repo}" --title "${title}" --body "${body}")
+   number=${url##*/}
    ```
+
+   The snippet shows the capture for the Phase 4 call, with its other flags.
 
 2. **Display Summary**
 

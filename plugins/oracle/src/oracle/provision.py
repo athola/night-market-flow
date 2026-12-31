@@ -58,6 +58,10 @@ def provision_venv(venv_path: Path) -> ProvisionResult:
 
     daemon.py serves YAML linear and sigmoid models with math and yaml.
     onnxruntime is not installed until an ONNX model ships to load.
+
+    Running setup is the user's opt-in, so success writes the
+    ``.oracle-enabled`` sentinel beside the venv, which the SessionStart
+    hook requires before it starts the daemon.
     """
     try:
         # uv venv refuses a directory that already holds a venv, which is
@@ -90,6 +94,7 @@ def provision_venv(venv_path: Path) -> ProvisionResult:
                 message=f"Failed to install pyyaml: {result.stderr.strip()}",
             )
 
+        (venv_path.parent / ".oracle-enabled").touch()
         return ProvisionResult(
             success=True,
             message=f"Oracle venv provisioned at {venv_path}",

@@ -18,7 +18,7 @@ Weekly cadences that tie tracker output to GitHub comments. Each ritual has an o
 
 **Owner**: Risk Captain | **Search**: `is:open label:risk:red sort:updated-desc`
 
-1. Generate hotlist: `tracker.py status --module metrics-hotlist --github-comment > .claude/minister/risk.md`
+1. Generate hotlist: `tracker.py status --github-comment > .claude/minister/risk.md`
 2. Resolve repository and category IDs (see leyline command-mapping: Discussion Operations):
    ```bash
    # Get repo ID and "decisions" category ID

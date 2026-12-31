@@ -18,6 +18,7 @@ uv run python plugins/minister/scripts/tracker.py status --github-comment
 
 ### Tips
 
-- Data stored in `plugins/minister/data/project-data.json`.
+- Data is stored in `data/project-data.json` under the plugin data directory,
+  which is `plugins/minister/` in a source checkout.
 - Use `--github-comment` to paste output into issues/PRs.
 - Pair with `release-health-gates` skill to embed readiness summary.

@@ -58,7 +58,7 @@ Standardize release approvals by expressing gates as GitHub-aware checklists. En
 
 - Release Gate markdown snippet (embed in PR/issue).
 - QA Handshake summary referencing GitHub Checks.
-- Rollout scorecard that persists in tracker data for retros.
+- Rollout scorecard saved with the release for retros.
 
 ## Exit Criteria
 

@@ -20,6 +20,9 @@ on the full egregore orchestrator.
 
 ## Usage
 
+The module is `scripts/notify.py`, which is not an installed package: put
+herald's `scripts/` directory on `sys.path` before importing it.
+
 ```python
 from notify import AlertContext, AlertEvent, alert
 

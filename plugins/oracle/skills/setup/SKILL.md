@@ -28,6 +28,7 @@ Provision the ML inference environment.
 1. Run provisioning:
 
 ```bash
+CLAUDE_PLUGIN_DATA="${CLAUDE_PLUGIN_DATA}" \
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -c "
 from oracle.provision import provision_venv, get_venv_path
 result = provision_venv(get_venv_path())
@@ -36,7 +37,9 @@ raise SystemExit(0 if result.success else 1)
 "
 ```
 
-2. Report result to the user.
+2. Report result to the user. Success also writes `.oracle-enabled` in the
+   data directory, which lets the SessionStart hook start the daemon.
+   Deleting that file turns the daemon off again.
 3. If successful, tell the user the daemon starts on the next
    session once a `models/` directory exists in the plugin. None
    ships yet, so until then the hook logs "models directory
@@ -51,6 +54,7 @@ raise SystemExit(0 if result.success else 1)
   or `~/.oracle-inference/venv` when that variable is unset
 - [ ] `yaml` is importable inside the provisioned venv; verified by
   running the venv's python with `-c "import yaml"` and exit code 0
+- [ ] On success `.oracle-enabled` exists beside the venv
 - [ ] User receives a success message that states the daemon needs a
   `models/` directory to start, or a failure message citing the
   specific error and whether it is a uv or network issue

@@ -24,12 +24,14 @@ import json
 import statistics
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Literal
 
-DEFAULT_FAILURE_LABEL = "bug"
+# Comma-separated, any of which marks a failure. /update-labels renames
+# GitHub's "bug" label to "bugfix", so both names are in use.
+DEFAULT_FAILURE_LABEL = "bug,bugfix"
 DEFAULT_WINDOW_DAYS = 30
 
 # Issue #529: constrain tier strings to a Literal so a typo
@@ -487,7 +489,7 @@ def _git_log_args(since: str, branch: str) -> list[str]:
         "log",
         f"--since={since}",
         "--pretty=format:%H|%aI|%cI",
-        "--no-merges",
+        "--first-parent",
         "--end-of-options",
         branch,
     ]
@@ -499,15 +501,17 @@ def collect_deployments_from_git(
     window_end: datetime | None = None,
     cwd: Path | None = None,
 ) -> CollectionResult:
-    """Treat each commit on ``branch`` as a deployment event.
+    """Treat each first-parent commit on ``branch`` as a deployment event.
 
     This is the simplest mapping that works for trunk-based and merge-PR
     workflows. Teams with explicit deploy events should override this with a
-    custom collector. ``commit_at`` is the author date and ``deployed_at``
-    the committer date, so lead time is the time from writing a change to
-    landing it on ``branch``. A rebase or cherry-pick moves the committer
-    date and lengthens it. A commit whose author date is later than its
-    committer date is left out by the ``deployed_at >= commit_at`` filter.
+    custom collector. ``deployed_at`` is the committer date, when the commit
+    landed on ``branch``. ``commit_at`` is the author date, or for a merge the
+    oldest author date among the commits it brought in, so lead time is the
+    time from writing a change to landing it. A rebase or cherry-pick moves
+    the committer date and lengthens it. A commit whose author date is later
+    than its committer date is left out by the ``deployed_at >= commit_at``
+    filter.
 
     Returns a CollectionResult so the CLI can distinguish between "no
     deploys in window" and "collector failed." Malformed timestamps are
@@ -518,6 +522,8 @@ def collect_deployments_from_git(
     since = (window_end - timedelta(days=window_days)).isoformat()
     try:
         output = _run_git(_git_log_args(since, branch), cwd=cwd)
+        parsed = _parse_git_log(output)
+        events = _date_merges_from_branch(parsed.events, since, branch, cwd)
     except (
         subprocess.CalledProcessError,
         subprocess.TimeoutExpired,
@@ -528,7 +534,46 @@ def collect_deployments_from_git(
         msg = f"git log failed: {type(exc).__name__}: {exc}"
         print(f"[dora] WARNING: {msg}", file=sys.stderr)
         return CollectionResult(events=[], partial=True, warnings=(msg,))
-    return _parse_git_log(output)
+    return replace(parsed, events=events)
+
+
+def _date_merges_from_branch(
+    events: list[DeploymentEvent], since: str, branch: str, cwd: Path | None
+) -> list[DeploymentEvent]:
+    """Give each merge the oldest author date among the commits it brought in."""
+    merges = set(
+        _run_git(
+            [
+                "log",
+                f"--since={since}",
+                "--pretty=format:%H",
+                "--first-parent",
+                "--merges",
+                "--end-of-options",
+                branch,
+            ],
+            cwd=cwd,
+        ).split()
+    )
+    dated: list[DeploymentEvent] = []
+    for collected in events:
+        event = collected
+        if event.sha in merges:
+            authored = _run_git(
+                [
+                    "log",
+                    "--no-merges",
+                    "--pretty=format:%aI",
+                    "--end-of-options",
+                    f"{event.sha}^1..{event.sha}",
+                ],
+                cwd=cwd,
+            ).split()
+            if authored:
+                oldest = min(datetime.fromisoformat(stamp) for stamp in authored)
+                event = replace(event, commit_at=oldest)
+        dated.append(event)
+    return dated
 
 
 def _parse_git_log(output: str) -> CollectionResult:
@@ -573,17 +618,20 @@ def _parse_git_log(output: str) -> CollectionResult:
 
 
 def _gh_issue_list_args(failure_label: str, since: str) -> list[str]:
-    """Return the ``gh issue list`` command for labeled issues created since a date."""
+    """Return the ``gh issue list`` command for labeled issues created since a date.
+
+    ``failure_label`` may name several labels separated by commas. An issue
+    with any of them matches, which ``--label`` cannot express.
+    """
+    labels = ",".join(f'"{name.strip()}"' for name in failure_label.split(","))
     return [
         "gh",
         "issue",
         "list",
-        "--label",
-        failure_label,
         "--state",
         "all",
         "--search",
-        f"created:>={since}",
+        f"created:>={since} label:{labels}",
         "--json",
         "createdAt,closedAt,state",
         "--limit",
@@ -714,7 +762,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--failure-label",
         default=DEFAULT_FAILURE_LABEL,
-        help=f"GitHub label marking prod failures (default: {DEFAULT_FAILURE_LABEL}).",
+        help=(
+            "GitHub label marking prod failures, or several separated by "
+            f"commas (default: {DEFAULT_FAILURE_LABEL})."
+        ),
     )
     parser.add_argument(
         "--json",

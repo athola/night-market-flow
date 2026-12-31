@@ -54,10 +54,11 @@ status: ## Show project overview
 
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
-	@if [ -f .pre-commit-config.yaml ]; then \
-		$(UV_RUN) pre-commit install; \
+	@top=$$(git rev-parse --show-toplevel 2>/dev/null) || { echo "Not inside a git repository"; exit 1; }; \
+	if [ -f "$$top/.pre-commit-config.yaml" ]; then \
+		cd "$$top" && $(UV_RUN) pre-commit install; \
 	else \
-		echo "No .pre-commit-config.yaml found"; \
+		echo "No .pre-commit-config.yaml at $$top"; exit 1; \
 	fi
 
 # ---------- Advanced Testing ----------

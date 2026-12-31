@@ -88,8 +88,8 @@ Custom labels should complement (not replace) the standard taxonomy. Keep them f
 # List existing labels
 gh label list --json name,description,color
 
-# List all open issues with labels
-gh issue list --state open --json number,title,labels
+# List issues in every state. gh returns only 30 without --limit
+gh issue list --state all --limit 1000 --json number,title,labels,state
 ```
 
 Identify:
@@ -112,7 +112,7 @@ gh label edit "<old-name>" --name "<new-name>" --description "<desc>" --color "<
 
 ### Phase 3: Classify Issues
 
-For each open issue, analyze and determine appropriate labels:
+For each issue, open or closed, analyze and determine appropriate labels:
 
 **Type Classification Rules:**
 
@@ -148,10 +148,23 @@ gh issue edit <number> \
 
 ### Phase 5: Cleanup Obsolete Labels
 
+Deleting a label removes it from every issue and pull request that carries
+it, and nothing restores it. Delete only a label that nothing uses. Set
+`repo` to the `--repo` argument when one was given, and leave out any label
+named by `--preserve`.
+
 ```bash
-# Delete labels that are now redundant
-gh label delete "enhancement" --yes
-gh label delete "suggestion" --yes
+for label in enhancement suggestion; do
+  if issues=$(gh issue list ${repo:+--repo "$repo"} --state all \
+       --label "$label" --limit 1 --json number --jq length) &&
+     prs=$(gh pr list ${repo:+--repo "$repo"} --state all \
+       --label "$label" --limit 1 --json number --jq length) &&
+     [ "$issues" = 0 ] && [ "$prs" = 0 ]; then
+    gh label delete ${repo:+--repo "$repo"} "$label" --yes
+  else
+    echo "Kept label $label: still in use, or the lookup failed"
+  fi
+done
 ```
 
 ### Phase 6: Report Results
@@ -383,9 +396,12 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          # Check for unlabeled issues
-          gh issue list --label "" --json number | jq length
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # Count open issues that have no label
+          gh issue list --search "no:label" --limit 1000 --json number --jq length
 ```
 
 ## See Also

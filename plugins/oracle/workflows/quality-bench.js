@@ -49,7 +49,7 @@ const SCORE = {
 const scored = await parallel(
   skills.map((skill) => () =>
     agent(
-      `Score ${skill} for quality using the oracle inference daemon. Read Skill(oracle:setup) for how to reach it. If the daemon is not running, set source to unavailable and omit the score. Do not present your own judgment as an oracle score.\n\nReturn the score, what it was based on, and the single weakest dimension. Do not compare this skill to any other. The calibration stage does that with all of them.`,
+      `Score ${skill} for quality using the oracle inference daemon. The daemon writes its port to the file daemon.port. That file is in the oracle plugin data directory: ~/.claude/plugins/data/oracle-<marketplace>/, or ~/.oracle-inference/. GET /health on 127.0.0.1 lists the loaded models. POST /infer takes {"model": name, "features": {...}}. The feature names are the keys under weights in the plugin file models/<name>.yaml. If there is no port file, no model, or no answer, set source to unavailable. Then omit the score. Do not present your own judgment as an oracle score.\n\nReturn the score, what it was based on, and the single weakest dimension. Do not compare this skill to any other. The calibration stage does that with all of them.`,
       { label: `score:${skill.split('/').slice(-2)[0]}`, phase: 'Score', schema: SCORE },
     ),
   ),
@@ -60,9 +60,11 @@ const scored = await parallel(
 // A score the oracle did not produce is unscored too. It would rank a
 // guess inside the distribution.
 const isOracleScore = (entry) => entry.source === 'oracle' && typeof entry.score === 'number'
-const scores = scored.filter((entry) => entry && isOracleScore(entry))
+// The skill comes from the roster, not from the scorer's own report.
+const labeled = scored.map((entry, index) => entry && { ...entry, skill: skills[index] })
+const scores = labeled.filter((entry) => entry && isOracleScore(entry))
 // Derived from scores. The two lists then partition the skills.
-const unscored = skills.filter((skill, index) => !scores.includes(scored[index]))
+const unscored = skills.filter((skill, index) => !scores.includes(labeled[index]))
 // Two causes need different fixes. A dead scorer agent needs a re-run.
 // A scorer that found the daemon down needs the daemon provisioned.
 const dropped = skills.filter((skill, index) => !scored[index])

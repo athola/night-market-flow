@@ -294,7 +294,10 @@ class InferenceDaemon:
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Oracle HTTP inference daemon")
-    parser.add_argument("--host", default="127.0.0.1")
+    # The daemon has no authentication, so it listens on loopback only (ADR-0009).
+    parser.add_argument(
+        "--host", default="127.0.0.1", choices=("127.0.0.1", "localhost")
+    )
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--models-dir", type=Path, default=Path("models"))
     parser.add_argument("--port-file", type=Path, default=None)

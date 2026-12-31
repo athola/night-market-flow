@@ -22,7 +22,7 @@ Gate checklist for release managers. Use with `skills/release-health-gates` for 
 | Docs | `gh issue list --label docs-needed --state open` | All closed or tracked |
 | Support | `gh api graphql -f query='query($q: String!) { search(query: $q, type: DISCUSSION, first: 10) { nodes { ... on Discussion { number title url } } } }' -f q="repo:$(gh repo view --json nameWithOwner -q .nameWithOwner) category:support"` | Known issues documented |
 
-1. Run health check: `tracker.py status --module quality-signals --github-comment > .claude/minister/quality.md`
+1. Run health check: `tracker.py status --github-comment > .claude/minister/quality.md`
 2. Post to release issue: `gh issue comment RELEASE_ID --body-file .claude/minister/quality.md`
 3. Escalate failures with `risk:red` label
 
@@ -31,7 +31,7 @@ Gate checklist for release managers. Use with `skills/release-health-gates` for 
 **Owner**: Release Manager | **Trigger**: Release PR approved
 
 1. Generate release notes skeleton from merged PRs: `gh pr list --base main --state merged --search "milestone:vX.Y"`
-2. Post status excerpt: `tracker.py status --module deployment-readiness`
+2. Post status excerpt: `tracker.py status --github-comment`
 3. Update Projects "Release Train" view with final burndown
 4. Notify stakeholders via release PR description
 
