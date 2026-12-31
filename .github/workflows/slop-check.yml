@@ -85,7 +85,9 @@ jobs:
       # one-line edit to any file already over the threshold. The
       # ratchet fails a changed file only when it scores worse than at
       # the merge base, so a PR cannot add slop and is never blocked by
-      # slop it did not write. Definition documents are skipped via
+      # slop it did not write. A renamed file has no version under its
+      # new path at the merge base, so it is held to the threshold like
+      # a new one. Definition documents are skipped via
       # exclude_patterns in .slop-config.yaml.
       - name: Ratchet changed markdown against the merge base
         id: ratchet
@@ -95,7 +97,7 @@ jobs:
         run: |
           set -o pipefail
           merge_base="$(git merge-base "origin/${BASE_REF}" HEAD)"
-          changed="$(git diff --name-only --diff-filter=AM "${merge_base}" HEAD -- '*.md')"
+          changed="$(git diff --name-only --diff-filter=AMR "${merge_base}" HEAD -- '*.md')"
           if [ -z "${changed}" ]; then
             printf 'no markdown changed\n' | tee -a scan.txt
             exit 0

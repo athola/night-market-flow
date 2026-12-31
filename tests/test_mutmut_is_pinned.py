@@ -9,8 +9,12 @@ a current one they failed with a usage error.
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from pathlib import Path
+
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 COMMON_MK = REPO_ROOT / "plugins" / "abstract" / "config" / "make" / "common.mk"
@@ -56,3 +60,31 @@ def test_the_workflow_fails_a_run_that_produced_no_mutants() -> None:
     text = WORKFLOW.read_text()
     assert "junitxml" in text
     assert "no mutants" in text
+
+
+def test_the_summary_says_when_the_run_did_not_finish(tmp_path: Path) -> None:
+    """No cache after a failed step is a broken run, and not a plugin with no code."""
+    (step,) = [
+        s
+        for job in yaml.safe_load(WORKFLOW.read_text())["jobs"].values()
+        for s in job["steps"]
+        if s.get("name") == "Generate report"
+    ]
+    (tmp_path / "plugins" / "demo").mkdir(parents=True)
+
+    def summary(outcome: str) -> str:
+        target = tmp_path / f"{outcome}.md"
+        env = {
+            **os.environ,
+            "PLUGIN_NAME": "demo",
+            "MUTATE_OUTCOME": outcome,
+            "GITHUB_STEP_SUMMARY": str(target),
+        }
+        subprocess.run(
+            ["bash", "-e", "-c", step["run"]], cwd=tmp_path, env=env, check=True
+        )
+        return target.read_text()
+
+    for outcome in ("failure", "skipped"):
+        assert "did not finish" in summary(outcome)
+    assert "No Python source files" in summary("success")

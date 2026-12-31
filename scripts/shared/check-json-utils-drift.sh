@@ -94,7 +94,7 @@ main() {
       *)
         log 4 "Unknown option: ${1}"
         usage
-        exit 1
+        exit 2
         ;;
     esac
     shift

@@ -470,7 +470,7 @@ demo: ## Demonstrate Night Market Flow capabilities
 	@echo "Installed Plugins:"
 	@for plugin in $(ALL_PLUGINS); do \
 		name=$$(basename $$plugin); \
-		desc=$$(head -5 $$plugin/.claude-plugin/plugin.json 2>/dev/null | { grep '"description"' || true; } | cut -d'"' -f4 | head -c 50); \
+		desc=$$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["description"][:50])' "$$plugin/.claude-plugin/plugin.json"); \
 		echo "  - $$name: $$desc..."; \
 	done
 	@echo ""

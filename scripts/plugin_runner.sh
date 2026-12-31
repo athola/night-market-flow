@@ -244,6 +244,8 @@ run_named_plugins() {
 
 # report_summary TITLE FAILURE_LINE SUCCESS_LINE: print the outcome
 # arrays under a TITLE banner, then exit 1 if any plugin failed, else 0.
+# With no plugin passed or failed it says that nothing ran: a commit that
+# deletes a plugin selects one with no directory left to check.
 report_summary() {
   banner "${1}"
 
@@ -259,6 +261,11 @@ report_summary() {
     log "✗ Failed (${#FAILED_PLUGINS[@]}): ${FAILED_PLUGINS[*]}"
     log "${2}"
     exit 1
+  fi
+
+  if [ ${#PASSED_PLUGINS[@]} -eq 0 ]; then
+    log "Nothing ran."
+    exit 0
   fi
 
   log "${3}"

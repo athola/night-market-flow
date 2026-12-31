@@ -59,6 +59,7 @@ jobs:
           uv pip install mutmut==2.5.1 --quiet
 
       - name: Run mutation testing
+        id: mutate
         env:
           PLUGIN_NAME: ${{ matrix.plugin }}
           BUDGET_MINUTES: "180"
@@ -105,6 +106,7 @@ jobs:
         if: always()
         env:
           PLUGIN_NAME: ${{ matrix.plugin }}
+          MUTATE_OUTCOME: ${{ steps.mutate.outcome }}
         run: |
           cd "plugins/$PLUGIN_NAME"
           if [ -f ".mutmut-cache" ]; then
@@ -112,6 +114,9 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             uv run mutmut results >> "$GITHUB_STEP_SUMMARY" 2>&1 || echo "No results available" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$MUTATE_OUTCOME" != success ]; then
+            echo "## Mutation Testing: $PLUGIN_NAME" >> "$GITHUB_STEP_SUMMARY"
+            echo "The mutation run did not finish and left no results." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "## Mutation Testing: $PLUGIN_NAME" >> "$GITHUB_STEP_SUMMARY"
             echo "No Python source files found to mutate." >> "$GITHUB_STEP_SUMMARY"

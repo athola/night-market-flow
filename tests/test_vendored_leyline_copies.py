@@ -106,10 +106,6 @@ def test_main_writes_the_copies_then_check_passes(
             "memory_palace._vendored_leyline_sqlite_graph_base",
         ),
         (
-            "plugins/memory-palace/scripts/validate_knowledge_corpus.py",
-            "_vendored_leyline_frontmatter",
-        ),
-        (
             "plugins/conjure/scripts/quota_tracker.py",
             "_vendored_leyline_fs",
         ),

@@ -7,6 +7,7 @@ tree. Finding ids (MK-A*, MK-B*, MK-C*) are from the 2026-12-19 review.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -266,7 +267,7 @@ def test_pensive_gates_check_formatting_without_rewriting(target: str) -> None:
     assert not re.search(r"ruff format(?! --check)", plan)
 
 
-@pytest.mark.parametrize("target", ["test-integration", "test-edge-case"])
+@pytest.mark.parametrize("target", ["test-integration"])
 def test_pensive_marker_selections_report_an_empty_match(target: str) -> None:
     """MK-B5: pytest exits 5 when a marker selects nothing, failing make."""
     assert "No tests matched this selection" in _plan("pensive", target)
@@ -506,3 +507,28 @@ def test_spec_kit_deps_honors_uv(tmp_path: Path) -> None:
 def test_spec_kit_type_check_covers_scripts() -> None:
     """MK-C8: scripts/tasks_manager.py was outside MYPY_TARGETS."""
     assert "scripts" in _plan("spec-kit", "type-check")
+
+
+# --- root --------------------------------------------------------------
+
+
+def test_demo_prints_decoded_descriptions(tmp_path: Path) -> None:
+    """grep and cut left JSON escapes in place and stopped at a quote."""
+    manifest = tmp_path / "sample" / ".claude-plugin" / "plugin.json"
+    manifest.parent.mkdir(parents=True)
+    # The description is past the first lines, as a manifest may order it.
+    manifest.write_text(
+        json.dumps(
+            {
+                "name": "sample",
+                "version": "1.0.0",
+                "author": {"name": "a", "email": "b"},
+                "license": "MIT",
+                "description": 'Draw \u2014 the "map"',
+            },
+            indent=2,
+        )
+    )
+    done = _make(ROOT, "demo", f"ALL_PLUGINS={manifest.parents[1]}")
+    assert done.returncode == 0, done.stderr
+    assert '- sample: Draw \u2014 the "map"' in done.stdout

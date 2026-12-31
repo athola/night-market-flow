@@ -165,13 +165,6 @@ repos:
         files: ^plugins/[^/]+/
         require_serial: true
 
-      - id: validate-knowledge-corpus
-        name: Validate Knowledge Corpus Frontmatter
-        entry: uv run --with pyyaml python plugins/memory-palace/scripts/validate_knowledge_corpus.py
-        language: system
-        files: ^plugins/memory-palace/docs/knowledge-corpus/.*\.md$
-        pass_filenames: false
-
       - id: check-context-optimization
         name: Check Context Optimization
         entry: uv run --with pyyaml python plugins/abstract/scripts/context_optimizer.py stats plugins/
@@ -314,7 +307,7 @@ repos:
         name: Validate and Test Plugin Mods
         entry: make test-mods
         language: system
-        files: ^plugins/[^/]+/hooks/(hooks\.json|.*\.(ts|tsx|js))$
+        files: ^plugins/[^/]+/(hooks/hooks\.json|(hooks|mod-tests|types)/.*\.(ts|tsx|js))$
         pass_filenames: false
         stages: [pre-commit]
 

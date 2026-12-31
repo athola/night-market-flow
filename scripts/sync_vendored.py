@@ -41,7 +41,6 @@ VENDORED: dict[str, list[str]] = {
     ],
     _FRONTMATTER: [
         "plugins/sanctum/src/sanctum/_vendored_leyline_frontmatter.py",
-        "plugins/memory-palace/scripts/_vendored_leyline_frontmatter.py",
     ],
     _SQLITE_GRAPH_BASE: [
         "plugins/gauntlet/src/gauntlet/_vendored_leyline_sqlite_graph_base.py",

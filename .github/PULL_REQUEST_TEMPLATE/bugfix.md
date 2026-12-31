@@ -29,7 +29,7 @@ otherwise ask about. -->
 
 <!-- Reproduce, fix, verify. Step 1 must fail on the parent commit. -->
 
-1. Reproduce on `main`: <!-- command -->
+1. Reproduce on `master`: <!-- command -->
    Expected before the fix: <!-- the bug -->
 2. `make test`: <!-- N/N passing, M new regression cases -->
 3. Verify on this branch: <!-- same command as step 1 -->

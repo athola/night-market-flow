@@ -20,8 +20,10 @@ on:
 permissions:
   contents: read
 
+# Per ref: a group holds one waiting run, so a pull request build sharing
+# the deploy's group would cancel a deploy that is still waiting.
 concurrency:
-  group: "pages"
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

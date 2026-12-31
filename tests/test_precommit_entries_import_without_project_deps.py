@@ -9,7 +9,7 @@ fail the first real commit.
 
 Two entries failed that way on 2026-09-22 (``fix_descriptions.py`` and
 ``context_optimizer.py``), and a sweep found two more that would have
-(``abstract_validator.py``, ``validate_knowledge_corpus.py``). An entry
+(``abstract_validator.py`` and a corpus validator since removed). An entry
 that needs a project dependency says so by running through
 ``uv run --with <dep> python``, the form ``slop-ratchet`` uses.
 

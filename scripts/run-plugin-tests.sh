@@ -233,8 +233,8 @@ run_selected() {
       # Run tests for plugins with staged changes
       banner "Running Tests for Changed Plugins"
 
-      # Get list of changed files
-      changed_files=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || :)
+      # Deletions count, and a move counts at both ends, so there is no filter.
+      changed_files=$(git diff --cached --name-only --no-renames)
 
       case "${changed_files}" in
         "")

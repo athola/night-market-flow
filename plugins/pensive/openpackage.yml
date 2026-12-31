@@ -28,6 +28,9 @@ dependencies:
     path: plugins/leyline
     skills:
     - decision-journal
+  gauntlet:
+    source: gh@athola/night-market-flow
+    path: plugins/gauntlet
 skills:
 - skills/api-review-playbook
 - skills/architecture-review-playbook

@@ -37,9 +37,9 @@ def repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _gate(repo: Path) -> subprocess.CompletedProcess[str]:
+def _gate(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["bash", "scripts/shared/check-json-utils-drift.sh"],
+        ["bash", "scripts/shared/check-json-utils-drift.sh", *args],
         cwd=repo,
         capture_output=True,
         text=True,
@@ -94,3 +94,13 @@ def test_a_missing_canonical_file_fails(repo: Path) -> None:
     run = _gate(repo)
 
     assert run.returncode != 0
+
+
+def test_an_unknown_option_is_a_usage_error(repo: Path) -> None:
+    """GIVEN in-sync copies
+    WHEN the gate gets an option it does not have
+    THEN it exits 2, so a caller can tell that from drift, which exits 1
+    """
+    run = _gate(repo, "--bogus")
+    assert run.returncode == 2
+    assert "Unknown option: --bogus" in run.stdout + run.stderr

@@ -21,6 +21,7 @@ does.
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
 import subprocess
 from fnmatch import fnmatch
@@ -262,10 +263,88 @@ def test_the_mods_workflow_runs_when_a_mod_changes(event: str) -> None:
         "plugins/new/hooks/hooks.json",
         "plugins/new/hooks/band.ts",
         "plugins/new/mod-tests/band.test.ts",
+        "plugins/new/types/index.d.ts",
         "plugins/new/.claude-plugin/plugin.json",
         "Makefile",
     ):
         assert any(f.match(probe) for f in filters), f"{event} skips {probe}"
+
+
+@pytest.mark.parametrize(
+    ("path", "selected"),
+    [
+        ("plugins/new/hooks/hooks.json", True),
+        ("plugins/new/hooks/band.tsx", True),
+        ("plugins/new/mod-tests/band.test.ts", True),
+        ("plugins/new/types/index.d.ts", True),
+        ("plugins/new/hooks/guard.py", False),
+        ("plugins/new/skills/types/notes.ts", False),
+    ],
+)
+def test_the_mods_hook_runs_on_what_the_kit_reads(path: str, selected: bool) -> None:
+    (hook,) = [h for h in _precommit_hooks() if h["id"] == "test-mods"]
+    assert bool(re.search(hook["files"], path)) is selected
+
+
+def test_a_pull_request_cannot_evict_a_waiting_book_deploy() -> None:
+    """GitHub keeps one waiting run per concurrency group and cancels the rest."""
+    group = _workflow(WORKFLOWS / "deploy-book.yml")["concurrency"]["group"]
+    assert "github.ref" in group
+
+
+def test_the_slop_ratchet_scores_a_renamed_and_edited_document(tmp_path: Path) -> None:
+    """GIVEN a branch that moves a document and rewrites part of it
+    WHEN the ratchet step lists the changed markdown
+    THEN the scorer gets the new path and never the deleted one.
+    """
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(HOME=str(tmp_path), BASE_REF="base")
+
+    def git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+            cwd=repo,
+            env=env,
+            check=True,
+            capture_output=True,
+        )
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "old.md").write_text("".join(f"line {n}\n" for n in range(40)))
+    (repo / "gone.md").write_text("short lived\n")
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-q", "-m", "base")
+    git("update-ref", "refs/remotes/origin/base", "HEAD")
+    git("mv", "old.md", "new.md")
+    git("rm", "-q", "gone.md")
+    with (repo / "new.md").open("a") as handle:
+        handle.write("one more line\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "move")
+
+    stubs = tmp_path / "bin"
+    stubs.mkdir()
+    (stubs / "uv").write_text('#!/bin/sh\necho "$@"\n')
+    (stubs / "uv").chmod(0o755)
+    env["PATH"] = f"{stubs}:{env['PATH']}"
+    (step,) = [
+        s
+        for s in _workflow(WORKFLOWS / "slop-check.yml")["jobs"]["slop-check"]["steps"]
+        if s.get("id") == "ratchet"
+    ]
+    done = subprocess.run(
+        ["bash", "-e", "-c", step["run"]],
+        cwd=repo,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "new.md" in done.stdout
+    assert "old.md" not in done.stdout
+    assert "gone.md" not in done.stdout
 
 
 def test_repo_checks_run_on_every_pull_request() -> None:

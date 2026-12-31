@@ -164,3 +164,83 @@ def test_a_malformed_coverage_threshold_fails_instead_of_disabling(
 
     assert result.returncode != 0
     assert "coverage_threshold" in result.stdout + result.stderr
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+        cwd=repo,
+        env=_env(repo),
+        check=True,
+        capture_output=True,
+    )
+
+
+def _committed_plugins(tmp_path: Path) -> Path:
+    """The sandbox with two committed plugins, each holding one module."""
+    repo = _sandbox(tmp_path)
+    for name in ("left", "right"):
+        plugin = repo / "plugins" / name
+        (plugin / ".claude-plugin").mkdir(parents=True)
+        (plugin / ".claude-plugin" / "plugin.json").write_text(f'{{"name": "{name}"}}')
+        (plugin / f"{name}_mod.py").write_text(f"NAME = '{name}'\n" * 20)
+    _git(repo, "add", "plugins", "README.md")
+    _git(repo, "commit", "-q", "-m", "base")
+    return repo
+
+
+@pytest.mark.parametrize("script", RUNNERS)
+def test_changed_selects_a_plugin_that_only_lost_a_file(
+    script: str, tmp_path: Path
+) -> None:
+    repo = _committed_plugins(tmp_path)
+    _git(repo, "rm", "-q", "plugins/left/left_mod.py")
+
+    result = _run(repo, script, "--changed")
+
+    output = result.stdout + result.stderr
+    assert "No staged changes found" not in output
+    assert "left" in output
+    assert "right" not in output
+
+
+@pytest.mark.parametrize("script", RUNNERS)
+def test_changed_selects_both_ends_of_a_move(script: str, tmp_path: Path) -> None:
+    """A rename lists only its new path, and the old plugin lost the file."""
+    repo = _committed_plugins(tmp_path)
+    _git(repo, "mv", "plugins/left/left_mod.py", "plugins/right/left_mod.py")
+
+    result = _run(repo, script, "--changed")
+
+    output = result.stdout + result.stderr
+    assert "left" in output
+    assert "right" in output
+
+
+@pytest.mark.parametrize("script", RUNNERS)
+def test_changed_fails_when_git_cannot_list_the_staged_files(
+    script: str, tmp_path: Path
+) -> None:
+    repo = _sandbox(tmp_path)
+    shutil.rmtree(repo / ".git")
+
+    result = _run(repo, script, "--changed")
+
+    assert result.returncode != 0
+    assert "No staged changes found" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("script", RUNNERS)
+def test_a_deleted_plugin_is_not_reported_as_passing(
+    script: str, tmp_path: Path
+) -> None:
+    repo = _committed_plugins(tmp_path)
+    _git(repo, "rm", "-rq", "plugins/left")
+    assert not (repo / "plugins" / "left").exists()
+
+    result = _run(repo, script, "--changed")
+
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    assert "Nothing ran" in output
+    assert "passed!" not in output

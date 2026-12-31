@@ -574,20 +574,20 @@ class TestEmptyTempFileListUnderSetU:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_changed_mode_exits_zero_when_nothing_is_staged(self, tmp_path):
-        # An empty index makes `git diff --cached --diff-filter=ACMR` report
-        # nothing, whatever the working tree holds.
-        empty_index = tmp_path / "index"
-        empty_index.touch()
+        # An index holding HEAD has nothing staged, whatever the real one holds.
+        env = {**os.environ, "GIT_INDEX_FILE": str(tmp_path / "index")}
+        subprocess.run(["git", "read-tree", "HEAD"], cwd=REPO_ROOT, env=env, check=True)
         result = subprocess.run(
             ["/bin/bash", str(SCRIPT), "--changed"],
             capture_output=True,
             text=True,
-            env={**os.environ, "GIT_INDEX_FILE": str(empty_index)},
+            env=env,
             cwd=REPO_ROOT,
             check=False,
         )
         assert "unbound variable" not in result.stderr
         assert result.returncode == 0, result.stderr
+        assert "No staged changes found" in result.stdout
 
 
 class TestMakefilePluginsGetTheCoverageGate:
