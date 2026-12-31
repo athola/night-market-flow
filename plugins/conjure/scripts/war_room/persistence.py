@@ -106,16 +106,32 @@ def persist_session(strategeion: Path, session: WarRoomSession) -> None:
     audit_manager.save_audit_report(report)
 
 
+_SESSION_FIELDS = frozenset({"session_id", "problem_statement", "mode", "status"})
+_FULL_SESSION_FIELDS = _SESSION_FIELDS | {"phases_completed", "artifacts", "metrics"}
+
+
+def _read_session_file(session_file: Path) -> dict[str, Any] | None:
+    """Return the session data, or ``None`` when the file does not hold any.
+
+    One damaged file must not stop every other session from being listed.
+    """
+    try:
+        data = json.loads(session_file.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return None
+    if not isinstance(data, dict) or not _SESSION_FIELDS <= data.keys():
+        return None
+    return data
+
+
 def load_session(strategeion: Path, session_id: str) -> WarRoomSession | None:
     """Load session from Strategeion."""
     session_file = strategeion / "war-table" / session_id / "session.json"
     if not session_file.exists():
         return None
 
-    try:
-        with open(session_file) as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, OSError):
+    data = _read_session_file(session_file)
+    if data is None or not _FULL_SESSION_FIELDS <= data.keys():
         return None
 
     # Reconstruct session
@@ -196,10 +212,8 @@ def _load_session_summary(
     """
     if not session_file.exists():
         return None
-    try:
-        with open(session_file) as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, OSError):
+    data = _read_session_file(session_file)
+    if data is None:
         return None
     summary: dict[str, Any] = {
         "session_id": data["session_id"],

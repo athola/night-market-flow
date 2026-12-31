@@ -303,3 +303,37 @@ class TestCorruptJsonResilience:
         session_ids = [r["session_id"] for r in results]
         assert "sess-arch-ok" in session_ids
         assert "sess-bad" not in session_ids
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "content",
+        [b"{}", b"[]", b"null", b'{"session_id": "x"}', b"\xff\xfe\x00"],
+        ids=["empty", "list", "null", "missing-fields", "not-text"],
+    )
+    def test_incomplete_session_file_does_not_stop_the_others(
+        self, tmp_path: Path, content: bytes
+    ) -> None:
+        """Scenario: a file that parses but is not a session is skipped.
+
+        Given one valid session and one file with fields missing
+        When sessions are listed or the damaged one is loaded
+        Then the valid one is listed and the damaged one is None.
+        """
+        persist_session(tmp_path, _minimal_session(session_id="sess-valid"))
+        bad_dir = tmp_path / "war-table" / "sess-bad"
+        bad_dir.mkdir(parents=True)
+        (bad_dir / "session.json").write_bytes(content)
+
+        assert [r["session_id"] for r in list_sessions(tmp_path)] == ["sess-valid"]
+        assert load_session(tmp_path, "sess-bad") is None
+
+    @pytest.mark.unit
+    def test_session_with_only_the_listed_fields_does_not_load(
+        self, tmp_path: Path
+    ) -> None:
+        """Scenario: a file cut down to its summary cannot be resumed."""
+        folder = tmp_path / "war-table" / "sess-part"
+        folder.mkdir(parents=True)
+        fields = ("session_id", "problem_statement", "mode", "status")
+        (folder / "session.json").write_text(json.dumps(dict.fromkeys(fields, "x")))
+        assert load_session(tmp_path, "sess-part") is None
