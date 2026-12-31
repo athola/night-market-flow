@@ -133,6 +133,7 @@ first lines and leave the history in comments.
 Restated diffs, implementation steps, empty headings, filler openers,
 promotional adjectives. Never put secrets or credentials in a ticket. Before
 saving a long generated body, run `Skill(scribe:slop-detector)`.
+Without the scribe plugin, reread the body against the list above.
 
 ## Example
 

@@ -17,6 +17,11 @@ Utility command that detects installed plugins and reinstalls them. Use when plu
 The following plugins are **automatically excluded** from reinstallation to prevent breaking the reinstall process:
 
 - **hookify**: Removing this plugin during reinstall can break hook execution
+- Managed installations, which cannot be uninstalled
+- Project and local installations whose project directory is gone
+
+Each installation is reinstalled at the scope it had. Project and local
+ones are handled from inside their project.
 
 ## Modes
 
@@ -24,7 +29,7 @@ The following plugins are **automatically excluded** from reinstallation to prev
 |------|----------|
 | (default) | Execute reinstall directly via Python script |
 | `--list-only` | Generate copy-paste commands for manual execution |
-| `--generate-script` | Generate `/tmp/reinstall-plugins.sh` for terminal execution |
+| `--generate-script` | Write a bash script and print its path |
 | `--dry-run` | Show what would be done without executing |
 
 ## Execution

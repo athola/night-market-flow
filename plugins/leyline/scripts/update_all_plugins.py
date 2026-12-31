@@ -53,16 +53,46 @@ def read_installed_plugins() -> dict[str, list[dict[str, Any]]]:
     return plugins
 
 
+def scope_target(plugin_info: dict[str, Any]) -> tuple[list[str], str | None]:
+    """Return the ``--scope`` arguments and directory for one installation.
+
+    ``claude plugin`` finds a project or local installation only from
+    inside that project, and its uninstall and install act on user scope
+    unless told otherwise.
+
+    Raises:
+        ValueError: If the project the installation belongs to is gone.
+
+    """
+    scope = plugin_info.get("scope", "user")
+    if scope == "user":
+        return [], None
+    if scope not in ("project", "local"):
+        return ["--scope", scope], None
+    project = plugin_info.get("projectPath")
+    if not project or not Path(project).is_dir():
+        raise ValueError(f"its project directory is missing: {project}")
+    return ["--scope", scope], project
+
+
 #: update_plugin's version when exit 0 output named no version.
 _UNKNOWN = "unknown"
 
 
-def update_plugin(plugin_full_name: str) -> tuple[bool, str, str]:
-    """Update a single plugin and return (success, old_version, new_version)."""
+def update_plugin(
+    plugin_full_name: str, plugin_info: dict[str, Any] | None = None
+) -> tuple[bool, str, str]:
+    """Update a single plugin and return (success, old_version, new_version).
+
+    *plugin_info* is the installation to update. Without it, the user-scope
+    installation is updated.
+    """
     try:
+        scope_args, project = scope_target(plugin_info or {})
         # Run the update command
         result = subprocess.run(
-            ["claude", "plugin", "update", plugin_full_name],
+            ["claude", "plugin", "update", *scope_args, plugin_full_name],
+            cwd=project,
             check=False,
             capture_output=True,
             text=True,
@@ -125,7 +155,7 @@ def process_plugin(
 
     print(f"Updating {plugin_name} from {marketplace}...")
 
-    success, old_version, new_version = update_plugin(plugin_full_name)
+    success, old_version, new_version = update_plugin(plugin_full_name, plugin_info)
 
     if success and new_version == _UNKNOWN:
         print("   [??] Update ran; its output did not say which version is installed")

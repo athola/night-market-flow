@@ -88,6 +88,11 @@ main() {
 
   local _tail owner repo
   _tail="${remote_url#*github.com}"
+  # In a URL the colon starts a port (ssh://git@ssh.github.com:443/o/r), in
+  # the scp form it starts the owner, which may be all digits.
+  case "${remote_url}" in
+    *://*) case "${_tail}" in :[0-9]*) _tail="/${_tail#:*/}" ;; esac ;;
+  esac
   _tail="${_tail#:}"
   _tail="${_tail#/}"
   _tail="${_tail%.git}"
@@ -264,7 +269,7 @@ def cached_category_ids():
             parts = handle.read().strip().split("|")
     except OSError:
         return None
-    if len(parts) != 2:
+    if len(parts) != 3:
         return None
     return ["" if part == "-" else part for part in parts]
 
@@ -281,24 +286,21 @@ def store_category_ids(ids):
 
 
 def category_ids_from(repository):
-    """The Decisions id and the Insights/Learnings id, in that order.
+    """The Decisions, Insights and Learnings ids, in that order.
 
     A missing Decisions category must not shift the Insights id into its
     slot, so absence is carried as an empty string rather than by
     position.
     """
-    decisions = ""
-    insights = ""
+    ids = {"decisions": "", "insights": "", "learnings": ""}
     for node in (repository.get("discussionCategories") or {}).get("nodes") or []:
         slug = (node.get("slug") or "").lower()
         node_id = node.get("id") or ""
         if not ID_RE.match(node_id):
             continue
-        if slug == "decisions":
-            decisions = node_id
-        elif slug in ("insights", "learnings"):
-            insights = node_id
-    return [decisions, insights]
+        if slug in ids:
+            ids[slug] = node_id
+    return list(ids.values())
 
 
 # Without cached category ids there is nothing to filter the discussions
@@ -345,9 +347,16 @@ query {
         return ((node.get("category") or {}).get("slug") or "").lower()
 
     decisions = [n for n in nodes if slug_of(n) == "decisions"][:10]
-    insights = [n for n in nodes if slug_of(n) in ("insights", "learnings")][:5]
+    insights = newest_insights(
+        [n for n in nodes if slug_of(n) in ("insights", "learnings")]
+    )
     complete = len(nodes) < COLD_WINDOW
     return category_ids_from(repository), decisions, insights, complete
+
+
+def newest_insights(nodes):
+    """The five newest across the Insights and Learnings categories."""
+    return sorted(nodes, key=lambda n: n.get("createdAt") or "", reverse=True)[:5]
 
 
 def discussions_block(alias, category_id, count):
@@ -400,15 +409,17 @@ def main():
         if ids is not None:
             store_category_ids(ids)
     else:
-        decisions_id, insights_id = ids
-        blocks = discussions_block("decisions", decisions_id, 10) + (
-            discussions_block("insights", insights_id, 5)
+        decisions_id, insights_id, learnings_id = ids
+        blocks = (
+            discussions_block("decisions", decisions_id, 10)
+            + discussions_block("insights", insights_id, 5)
+            + discussions_block("learnings", learnings_id, 5)
         )
         if not blocks:
             emit_and_cache("")
             return
 
-        # Both categories travel as aliases of one query, so two categories
+        # The categories travel as aliases of one query, so three of them
         # still cost one round trip.
         data = graphql(
             'query {\n  repository(owner: "%s", name: "%s") {\n%s  }\n}\n'
@@ -426,7 +437,13 @@ def main():
             return
         repository = data.get("repository") or {}
         decision_nodes = (repository.get("decisions") or {}).get("nodes") or []
-        insight_nodes = (repository.get("insights") or {}).get("nodes") or []
+        insight_nodes = newest_insights(
+            [
+                node
+                for alias in ("insights", "learnings")
+                for node in (repository.get(alias) or {}).get("nodes") or []
+            ]
+        )
 
     sections = [
         render(decision_nodes, "Recent Decisions (from GitHub Discussions):"),

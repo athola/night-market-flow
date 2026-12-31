@@ -53,8 +53,13 @@ logger = UsageLogger(service="my-service")
 ```
 **Verification:** this prints the query options:
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+Read, and the Bash tool does not set it. Set it to the leyline
+plugin directory (the one that holds `skills/`) before you run a
+command from this file.
+
 ```bash
-PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m leyline.usage_logger --help
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT:?set it to the leyline plugin directory}/src" python3 -m leyline.usage_logger --help
 ```
 
 ### Log Operations

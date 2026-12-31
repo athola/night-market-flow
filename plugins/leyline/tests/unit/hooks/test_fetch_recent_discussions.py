@@ -581,7 +581,7 @@ class TestFetchRecentDiscussionsBudget:
         cache_dir = Path(isolated_cache["LEYLINE_CACHE_DIR"])
         cache_dir.mkdir()
         (cache_dir / "categories-owner__repo.txt").write_text(
-            "DIC_decisions|DIC_insights\n"
+            "DIC_decisions|DIC_insights|-\n"
         )
         env = fake_gh_env(tmp_path, isolated_cache, latency=GH_ROUND_TRIP_SECONDS)
 
@@ -617,7 +617,7 @@ class TestFetchRecentDiscussionsBudget:
         cache_dir = Path(isolated_cache["LEYLINE_CACHE_DIR"])
         cache_dir.mkdir()
         categories = cache_dir / "categories-owner__repo.txt"
-        categories.write_text("DIC_gone|DIC_insights\n")
+        categories.write_text("DIC_gone|DIC_insights|-\n")
         env = shell_gh_env(tmp_path, isolated_cache, "exit 1")
 
         result = subprocess.run(
@@ -770,7 +770,7 @@ class TestFetchRecentDiscussionsColdWindow:
         assert "#1 Decision 1" in context
         cache_dir = Path(isolated_cache["LEYLINE_CACHE_DIR"])
         assert (cache_dir / "categories-owner__repo.txt").read_text() == (
-            "DIC_decisions|-\n"
+            "DIC_decisions|-|-\n"
         )
         assert not (cache_dir / "discussions-owner__repo.json").exists()
 

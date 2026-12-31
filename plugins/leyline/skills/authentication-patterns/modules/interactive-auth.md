@@ -21,8 +21,13 @@ environments and falls back to environment variables.
 
 ## Quick Start
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+Read, and the Bash tool does not set it. Set it to the leyline
+plugin directory (the one that holds `skills/`) before you run a
+command from this file.
+
 ```bash
-source "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh"
+source "${CLAUDE_PLUGIN_ROOT:?set it to the leyline plugin directory}/scripts/interactive_auth.sh"
 
 ensure_auth github || exit 1
 gh pr view 123
@@ -148,11 +153,11 @@ The module auto-detects non-interactive environments
 (`$CI`, `$GITHUB_ACTIONS`, or non-terminal stdin) and
 falls back to environment variables.
 
-`${CLAUDE_PLUGIN_ROOT}` is set inside a Claude Code session only. For a
+The Bash tool, your own shell and CI do not set `${CLAUDE_PLUGIN_ROOT}`. For a
 script or a CI job, copy the module into the repository first:
 
 ```bash
-cp "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh" scripts/
+cp "${CLAUDE_PLUGIN_ROOT:?set it to the leyline plugin directory}/scripts/interactive_auth.sh" scripts/
 ```
 
 ```yaml

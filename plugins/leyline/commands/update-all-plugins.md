@@ -10,19 +10,18 @@ disable-model-invocation: true
 This command is a Claude Code extra: it drives Claude Code's plugin
 manager and has no meaning under other agents.
 
-One-shot command that upgrades every installed plugin from all configured marketplaces and syncs memory palace knowledge. This command reads the installed plugins configuration, updates each plugin individually, and processes any queued research into palaces.
+One-shot command that upgrades every installed plugin from all configured marketplaces. It reads the installed plugins configuration and updates each installation individually.
 
 ## When To Use
 - After receiving marketplace-wide security fixes or compatibility updates
 - Before running regression suites that depend on latest plugins
 - To avoid manually updating each plugin individually
 - When you want to validate all plugins are at their latest versions
-- To process accumulated research from sessions into memory palaces
 
 ## When NOT To Use
 
-- Project doesn't use the leyline infrastructure patterns
-- Simple scripts without service architecture needs
+- You want one plugin updated: run `claude plugin update` for it
+- You want to clear a corrupt plugin cache: use `/reinstall-all-plugins`
 
 ## Workflow
 The command executes the Python script at `scripts/update_all_plugins.py` which:
@@ -38,25 +37,10 @@ The command executes the Python script at `scripts/update_all_plugins.py` which:
    - Handles update responses and tracks success/failure
    - Continues updating even if some plugins fail
 
-3. **Sync memory palace knowledge** (if memory-palace is installed)
-   - Processes `data/intake_queue.jsonl` into palaces
-   - Matches queued research to existing palaces by domain/tags
-   - Creates new entries in appropriate palace districts
-   - Reports items processed and palaces updated
-
-4. **Garden tending with palace check** (if memory-palace is installed)
-   - Runs `garden tend --palaces` to check both garden plots and palace entries
-   - Identifies stale/overgrown garden plots needing attention
-   - Checks palace entries for staleness, low quality, duplicates
-   - **Prompts for user approval before any cleanup operations**
-   - Use `--apply` only after reviewing recommendations
-
-5. **Report results**
+3. **Report results**
    - Counts total plugins checked, updated, and already latest
    - Lists specific plugins that were updated with version changes
    - Reports any failures with error messages
-   - Shows palace sync results (items processed, palaces updated)
-   - Shows prune recommendations (if any)
    - Notes if restart is required for changes to take effect
 
 ## Implementation Notes
@@ -76,7 +60,8 @@ This command currently has no options. It updates all plugins from all marketpla
   older versions, a full restart is still required.
 - The command will continue updating even if some
   plugins fail
-- Updates are applied at the user scope by default
+- Each installation is updated at its own scope. Project and local
+  ones are updated from inside their project.
 - If updates fail with git timeout errors, set
   `CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS` (default: 120s,
   increased from 30s in 2.1.51)

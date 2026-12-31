@@ -305,6 +305,9 @@ def _opt_section(heading: str, value: object) -> str:
 def _render_options_table(options: list[dict[str, Any]]) -> str:
     if not options:
         return ""
+    if not isinstance(options, list) or not all(isinstance(o, dict) for o in options):
+        msg = "options must be a list of objects with name, pros and cons (use --json)"
+        raise ValueError(msg)
     rows = [
         "\n### Options considered\n",
         "| Option | Pros | Cons / what it sacrifices |",

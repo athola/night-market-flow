@@ -6,7 +6,7 @@ Interactive authentication for external services with automatic token caching, s
 
 ```bash
 # Source the interactive auth script
-source "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh"
+source "${CLAUDE_PLUGIN_ROOT:?set it to the leyline plugin}/scripts/interactive_auth.sh"
 
 # Ensure authentication (prompts if needed)
 ensure_auth github || exit 1
@@ -40,9 +40,11 @@ gh api repos/owner/repo/issues
 
 ## Installation
 
-The module is part of the `leyline` plugin. `${CLAUDE_PLUGIN_ROOT}` is set
-inside a Claude Code session only. For a script or a CI job, copy the
-module into the repository first:
+The module is part of the `leyline` plugin. Claude Code substitutes
+`${CLAUDE_PLUGIN_ROOT}` in skill, command and agent bodies and sets it for
+hooks. The Bash tool and your own shell do not have it, so set it to the
+leyline plugin directory first. For a script or a CI job, copy the module
+into the repository:
 
 ```bash
 cp "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh" scripts/
@@ -53,7 +55,7 @@ cp "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh" scripts/
 ### Basic Authentication
 
 ```bash
-source "${CLAUDE_PLUGIN_ROOT}/scripts/interactive_auth.sh"
+source "${CLAUDE_PLUGIN_ROOT:?set it to the leyline plugin}/scripts/interactive_auth.sh"
 
 # Check and prompt if needed
 ensure_auth github || exit 1

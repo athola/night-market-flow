@@ -182,6 +182,7 @@ class TestUpdatePlugin:
         assert new_version == "1.2.3"
         mock_run.assert_called_once_with(
             ["claude", "plugin", "update", "test@marketplace"],
+            cwd=None,
             check=False,
             capture_output=True,
             text=True,

@@ -5,6 +5,8 @@ This script reads the installed plugins configuration, uninstalls each plugin,
 then reinstalls it. Useful for clearing cache corruption or version mismatches.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -16,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from update_all_plugins import read_installed_plugins
+from update_all_plugins import read_installed_plugins, scope_target
 
 
 @dataclass(frozen=True)
@@ -64,7 +66,7 @@ def _option_arguments(plugin_id: str) -> list[str]:
 
 
 def _run_plugin_command(
-    command: list[str], timeout: int
+    command: list[str], timeout: int, cwd: str | None = None
 ) -> subprocess.CompletedProcess[str]:
     """Run a plugin command with timeout and captured output."""
     return subprocess.run(
@@ -73,6 +75,7 @@ def _run_plugin_command(
         text=True,
         timeout=timeout,
         check=False,
+        cwd=cwd,
     )
 
 
@@ -91,15 +94,18 @@ def _execute_phase(
     for plugin in reinstallable:
         print(f"  {spec.action_label} {plugin['name']}...", end=" ", flush=True)
         try:
+            scope_args, project = scope_target(plugin)
             result = _run_plugin_command(
                 [
                     "claude",
                     "plugin",
                     *spec.command,
+                    *scope_args,
                     *options.get(plugin["full_name"], []),
                     plugin["full_name"],
                 ],
                 timeout=spec.timeout,
+                cwd=project,
             )
         except subprocess.TimeoutExpired:
             print("[TIMEOUT]")
@@ -122,6 +128,19 @@ def _execute_phase(
     return failed
 
 
+def _exclusion_reason(entry: dict[str, Any]) -> str | None:
+    """Say why an installation must not be uninstalled, or None."""
+    if entry["name"].lower() in EXCLUDED_PLUGINS:
+        return "required for operation"
+    if entry["scope"] == "managed":
+        return "managed installations cannot be uninstalled"
+    try:
+        scope_target(entry)
+    except ValueError as exc:
+        return str(exc)
+    return None
+
+
 def categorize_plugins(
     plugins: dict[str, list[dict[str, Any]]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -136,16 +155,19 @@ def categorize_plugins(
         )
 
         for plugin_info in plugin_list:
-            entry = {
+            entry: dict[str, Any] = {
                 "full_name": plugin_full_name,
                 "name": plugin_name,
                 "marketplace": marketplace,
                 "scope": plugin_info.get("scope", "user"),
                 "version": plugin_info.get("version", "unknown"),
                 "is_local": plugin_info.get("isLocal", False),
+                "projectPath": plugin_info.get("projectPath"),
             }
 
-            if plugin_name.lower() in EXCLUDED_PLUGINS:
+            reason = _exclusion_reason(entry)
+            if reason:
+                entry["reason"] = reason
                 excluded.append(entry)
             else:
                 reinstallable.append(entry)
@@ -167,6 +189,23 @@ def print_plugin_table(plugins: list[dict[str, Any]], title: str) -> None:
         print(f"{p['name']:<25} {p['marketplace']:<25} {local:<6}")
 
 
+def _because(entry: dict[str, Any]) -> str:
+    """Return the exclusion reason as a suffix."""
+    reason = entry.get("reason")
+    return f": {reason}" if reason else ""
+
+
+def _manual_command(entry: dict[str, Any], action: str) -> str:
+    """Return the command to type for one installation."""
+    scope_args, project = scope_target(entry)
+    if not scope_args:
+        return f"/plugin {action} {entry['full_name']}"
+    keep = ["--keep-data"] if action == "uninstall" else []
+    words = ["claude", "plugin", action, *keep, *scope_args, entry["full_name"]]
+    line = shlex.join(words)
+    return f"(cd {shlex.quote(project)} && {line})" if project else line
+
+
 def generate_commands(
     reinstallable: list[dict[str, Any]], excluded: list[dict[str, Any]]
 ) -> None:
@@ -176,9 +215,9 @@ def generate_commands(
     print(f"  - {len(excluded)} excluded (will not be touched)")
 
     if excluded:
-        print("\n**Excluded plugins** (required for operation):")
+        print("\n**Excluded plugins** (will stay as they are):")
         for p in excluded:
-            print(f"  - {p['full_name']}")
+            print(f"  - {p['full_name']}{_because(p)}")
 
     print_plugin_table(reinstallable, "Plugins to reinstall:")
 
@@ -186,13 +225,13 @@ def generate_commands(
     print("UNINSTALL PHASE - Run these commands in order:")
     print("=" * 60)
     for p in reinstallable:
-        print(f"/plugin uninstall {p['full_name']}")
+        print(_manual_command(p, "uninstall"))
 
     print("\n" + "=" * 60)
     print("INSTALL PHASE - Run these commands in order:")
     print("=" * 60)
     for p in reinstallable:
-        print(f"/plugin install {p['full_name']}")
+        print(_manual_command(p, "install"))
 
     print("\n" + "=" * 60)
     print("After completing all commands, restart Claude Code.")
@@ -205,17 +244,23 @@ def generate_script(
     """Generate a bash script for terminal execution."""
     script_path = _create_script_path()
 
-    # Names come from installed_plugins.json; inside double quotes a `$(...)`
-    # in one ran when the user executed the script.
-    plugin_list = "\n".join(f"  {shlex.quote(p['full_name'])}" for p in reinstallable)
+    # Names and paths come from installed_plugins.json, so each is quoted: a
+    # `$(...)` in one would run when the user executed the script.
     excluded_note = ", ".join(p["name"] for p in excluded) if excluded else "none"
     excluded_note = excluded_note.replace("\n", " ")
     quoted_note = shlex.quote(f"(Excluded: {excluded_note})")
 
-    install_lines = "\n".join(
-        f"install {shlex.join([*_option_arguments(p['full_name']), p['full_name']])}"
-        for p in reinstallable
-    )
+    uninstall_lines = []
+    install_lines = []
+    for p in reinstallable:
+        scope_args, project = scope_target(p)
+        where = project or "."
+        target = [*scope_args, p["full_name"]]
+        uninstall_lines.append(f"uninstall {shlex.join([where, *target])}")
+        options = _option_arguments(p["full_name"])
+        install_lines.append(f"install {shlex.join([where, *options, *target])}")
+    uninstalls = "\n".join(uninstall_lines)
+    installs = "\n".join(install_lines)
 
     script_content = f"""#!/bin/bash
 # Generated reinstall script for Claude Code plugins
@@ -225,28 +270,30 @@ def generate_script(
 
 set -e
 
-PLUGINS=(
-{plugin_list}
-)
-
-echo "Reinstalling ${{#PLUGINS[@]}} plugins..."
+echo "Reinstalling {len(reinstallable)} plugins..."
 echo {quoted_note}
 echo ""
 
 echo "Phase 1: Uninstalling plugins..."
-for plugin in "${{PLUGINS[@]}}"; do
-  echo "  Uninstalling $plugin..."
-  claude plugin uninstall --keep-data "$plugin" || \\
-    echo "    ERROR: $plugin was not removed, so it will not be refreshed"
-done
+uninstall() {{
+  local dir=$1
+  shift
+  echo "  Uninstalling ${{!#}}..."
+  (cd "$dir" && claude plugin uninstall --keep-data "$@") || \\
+    echo "    ERROR: ${{!#}} was not removed, so it will not be refreshed"
+}}
+{uninstalls}
 
 echo ""
 echo "Phase 2: Installing plugins..."
 install() {{
+  local dir=$1
+  shift
   echo "  Installing ${{!#}}..."
-  claude plugin install "$@" || echo "    ERROR: Failed to install ${{!#}}"
+  (cd "$dir" && claude plugin install "$@") || \\
+    echo "    ERROR: Failed to install ${{!#}}"
 }}
-{install_lines}
+{installs}
 
 echo ""
 echo "Reinstall complete. Restart Claude Code to apply changes."
@@ -266,8 +313,8 @@ def execute_reinstall(
 ) -> None:
     """Execute the reinstall process directly."""
     print(f"\nReinstalling {len(reinstallable)} plugins...")
-    if excluded:
-        print(f"Excluded: {', '.join(p['name'] for p in excluded)}")
+    for p in excluded:
+        print(f"Excluded: {p['full_name']}{_because(p)}")
     print("")
 
     # Read before the uninstall, which deletes them.
@@ -371,6 +418,8 @@ def main() -> None:
         print_plugin_table(reinstallable, "Plugins to reinstall:")
         if excluded:
             print_plugin_table(excluded, "Excluded plugins:")
+            for p in excluded:
+                print(f"  {p['full_name']}{_because(p)}")
         print(f"\nTotal: {len(reinstallable)} plugins would be reinstalled")
     else:
         execute_reinstall(reinstallable, excluded)

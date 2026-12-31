@@ -1,5 +1,5 @@
-// Every plugin's contract checked at once, because 24 sequential checks
-// is a coffee break and the checks share nothing.
+// Every plugin's contract checked at once, because sequential checks are
+// slow and the checks share nothing.
 //
 // leyline owns the cross-plugin contracts: manifest consistency, hook
 // registration, dependency declarations, the shared helpers each plugin
@@ -105,7 +105,7 @@ const coverage = reports
   .join('\n')
 
 const staleContracts = await agent(
-  `These per-plugin checks ran independently. Report any contract that no plugin satisfies.\n\n${coverage}\n\nA contract every plugin violates is more likely a contract that moved than 24 independent mistakes. Report it as a question about the contract rather than as 24 findings. Say which of these is which.`,
+  `These per-plugin checks ran independently. Report any contract that no plugin satisfies.\n\n${coverage}\n\nA contract every plugin violates is more likely a contract that moved than ${plugins.length} independent mistakes. Report it as a question about the contract rather than as ${plugins.length} findings. Say which of these is which.`,
   { label: 'contracts', phase: 'Contracts', schema: STALE },
 )
 // A dead contracts agent returns the same null as the skip path above.

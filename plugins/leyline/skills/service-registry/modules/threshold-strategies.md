@@ -58,15 +58,9 @@ When primary service is at capacity:
 
 ```python
 def check_and_alert(tracker: QuotaTracker) -> list[str]:
-    alerts = []
-    usage = tracker.get_current_usage()
-
-    if usage.rpm_percent > 80:
-        alerts.append(f"RPM at {usage.rpm_percent}%")
-    if usage.daily_percent > 90:
-        alerts.append(f"Daily quota at {usage.daily_percent}%")
-
-    return alerts
+    """Return one line per meter that is past the warning threshold."""
+    level, warnings = tracker.get_quota_status()
+    return [f"{level}: {warning}" for warning in warnings]
 ```
 
 ### Proactive Warnings

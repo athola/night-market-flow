@@ -777,3 +777,12 @@ def test_status_cannot_add_a_column_to_the_index_row() -> None:
     )
     row = next(ln for ln in content.splitlines() if ln.startswith("| LL-001 "))
     assert row.count(" | ") == 3
+
+
+@pytest.mark.parametrize("options", ["a,b", {"name": "a"}, ["a", "b"]])
+def test_options_of_the_wrong_shape_are_refused(options: object) -> None:
+    """``--field options=a,b`` passes a string, which the CLI must report."""
+    fields = {"title": "t", "options": options}
+
+    with pytest.raises(ValueError, match="options"):
+        apply_append(Path("unused.md"), "tradeoffs", fields, dry_run=True)
