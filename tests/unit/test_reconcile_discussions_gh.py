@@ -193,3 +193,29 @@ def test_json_report_lists_numbers_and_exit(capsys: pytest.CaptureFixture[str]) 
     report = json.loads(capsys.readouterr().out)
     assert report["needs_writeback"] == [9]
     assert report["exit"] == 1
+
+
+def test_apply_still_fails_when_untriaged_exceeds_the_ratchet() -> None:
+    """GIVEN a pending write-back and more untriaged findings than allowed
+    WHEN the gate runs with --apply
+    THEN the write-back happens and the gate still fails
+    """
+    board = [
+        {
+            "number": number,
+            "title": "[PR Finding] x",
+            "closed": False,
+            "id": f"D_{number}",
+            "comments": {"nodes": []},
+        }
+        for number in (9, 10)
+    ]
+    log = f"abc1234{rd.FIELD_SEP}fix x\n\nAddresses-Discussion: #9{rd.RECORD_SEP}"
+    with (
+        patch.object(rd, "fetch_board", return_value=board),
+        patch.object(rd, "read_commit_log", return_value=log),
+        patch.object(rd, "apply_writeback") as apply,
+    ):
+        assert rd.main(["--apply", "--ratchet", "0"]) == 1
+
+    apply.assert_called_once()

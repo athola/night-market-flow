@@ -507,3 +507,16 @@ def test_draft_refuses_to_overwrite_adjudicated_labels_without_force(plugin_tree
     assert yaml.safe_load(path.read_text()) == doc
     draft(plugin_tree, config, call=counting, force=True)
     assert calls
+
+
+def test_budget_stop_during_writing_keeps_the_drafted_rows(plugin_tree):
+    (plugin_tree / "evals/activation").mkdir(parents=True)
+    config = {
+        **CONFIG,
+        "resolved": resolve(CONFIG, call=_probe),
+        "label_max_cost_usd": 0.005,
+    }
+    queue = draft(plugin_tree, config, call=_fake_model)
+    assert queue["stopped"]
+    cases = load_cases(plugin_tree / "evals/activation/labels")
+    assert {c.type for c in cases} == {"positive"}

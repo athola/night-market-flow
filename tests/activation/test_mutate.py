@@ -10,6 +10,7 @@ import os
 import shutil
 
 import pytest
+from scripts.activation import run as run_mod
 from scripts.activation.inventory import build_inventory
 from scripts.activation.mutate import (
     apply_descriptions,
@@ -147,3 +148,14 @@ def test_workflow_description_edit_stays_inside_the_meta_block(tmp_path):
     text = path.read_text()
     assert "description: 'not routed'" in text
     assert "description: 'new'" in text
+
+
+def test_self_check_refuses_a_dirty_tree_before_spending(suite, monkeypatch):
+    """compare refuses dirty runs, so paying for them would buy nothing."""
+    monkeypatch.setattr(
+        run_mod, "tree_state", lambda _root: {"dirty": True, "commit": "abc"}
+    )
+    calls = []
+    with pytest.raises(run_mod.RunRefused, match="dirty"):
+        run_self_check(suite, "default", runner=lambda *a, **k: calls.append(a))
+    assert calls == []

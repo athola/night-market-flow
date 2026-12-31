@@ -642,3 +642,13 @@ def test_main_json_output_is_machine_readable(
     payload = json.loads(capsys.readouterr().out)
     assert payload["drift_count"] > 0
     assert {d["kind"] for d in payload["drifts"]} == {"vocabulary"}
+
+
+def test_a_skipped_name_above_the_root_does_not_hide_the_tree(tmp_path: Path) -> None:
+    """A checkout under a ``worktrees`` directory is still scanned."""
+    root = tmp_path / "worktrees" / "repo"
+    (root / "node_modules").mkdir(parents=True)
+    (root / "a.md").write_text("x\n")
+    (root / "node_modules" / "b.md").write_text("x\n")
+
+    assert [p.name for p in cud._iter_files([root])] == ["a.md"]

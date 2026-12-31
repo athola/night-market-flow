@@ -23,14 +23,15 @@ def consolidate_description(frontmatter: dict) -> str:
 
     Format: "[What it does]. Use when [scenarios]. Do not use when [anti-patterns]."
     """
-    desc = frontmatter.get("description", "").strip()
-    triggers = frontmatter.get("triggers", "")
-    use_when = frontmatter.get("use_when", "")
-    do_not_use_when = frontmatter.get("do_not_use_when", "")
-
-    # Handle list-type triggers
-    if isinstance(triggers, list):
-        triggers = ", ".join(triggers)
+    desc = (frontmatter.get("description") or "").strip()
+    triggers, use_when, do_not_use_when = (
+        ", ".join(str(item) for item in value) if isinstance(value, list) else value
+        for value in (
+            frontmatter.get("triggers"),
+            frontmatter.get("use_when"),
+            frontmatter.get("do_not_use_when"),
+        )
+    )
 
     # Build consolidated description
     parts = []
@@ -97,7 +98,7 @@ def process_skill_file(filepath: Path, dry_run: bool = True) -> dict | None:
     has_custom = any(
         k in frontmatter for k in ["triggers", "use_when", "do_not_use_when"]
     )
-    desc = frontmatter.get("description", "")
+    desc = frontmatter.get("description") or ""
     has_truncated_do_not = bool(re.search(r"\bDO NOT\.\s*$", desc))
     has_embedded_triggers = bool(re.search(r"\bTriggers:", desc, flags=re.IGNORECASE))
 

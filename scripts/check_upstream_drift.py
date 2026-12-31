@@ -465,7 +465,7 @@ def _iter_files(roots: list[Path] | tuple[Path, ...]):
         for path in sorted(root.rglob("*")):
             if not path.is_file():
                 continue
-            if SKIPPED_DIRS.intersection(path.parts):
+            if SKIPPED_DIRS.intersection(path.relative_to(root).parts):
                 continue
             if path.suffix not in SCANNED_SUFFIXES:
                 continue

@@ -28,10 +28,6 @@ class PluginExampleChecker:
                 plugins.append(item)
         return sorted(plugins)
 
-    def check_readme_exists(self, plugin_path: Path) -> bool:
-        """Check if plugin has a README.md."""
-        return (plugin_path / "README.md").exists()
-
     def check_has_code_examples(self, content: str) -> tuple[bool, int]:
         """Check if content has code block examples."""
         code_blocks = re.findall(r"```[\w]*\n[^`]+```", content, re.MULTILINE)

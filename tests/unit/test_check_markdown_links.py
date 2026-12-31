@@ -144,3 +144,58 @@ def test_inner_fence_does_not_close_a_longer_outer_fence(repo: Path) -> None:
     )
     result = _check(repo, "doc.md")
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "name", ["templates-guide.md", "modular-skills-notes.md", "my-template.md"]
+)
+def test_an_ignore_glob_does_not_match_by_substring(repo: Path, name: str) -> None:
+    """``**/template.md`` names that file, not every path containing it."""
+    (repo / name).write_text("# Doc\n\n[m](./gone.md)\n")
+
+    result = _check(repo, name)
+
+    assert result.returncode == 1, result.stdout
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "name", ["template.md", "a/template.md", "examples/modular-skills/x/y.md"]
+)
+def test_an_ignore_glob_matches_the_paths_it_names(repo: Path, name: str) -> None:
+    """The named template files and example trees stay ignored."""
+    path = repo / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# Doc\n\n[m](./gone.md)\n")
+
+    result = _check(repo, name)
+
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.unit
+def test_a_dot_directory_above_the_repo_does_not_hide_every_file(
+    tmp_path: Path,
+) -> None:
+    """Only path parts inside the repository exclude a file."""
+    root = tmp_path / ".cache" / "repo"
+    (root / ".git").mkdir(parents=True)
+    (root / "doc.md").write_text("# Doc\n\n[m](./gone.md)\n")
+
+    result = _check(root)
+
+    assert result.returncode == 1, result.stdout
+
+
+@pytest.mark.unit
+def test_a_regex_in_frontmatter_is_not_a_link(repo: Path) -> None:
+    """Frontmatter is YAML, so ``[sz](?:e|es)`` there is not markdown."""
+    (repo / "rule.md").write_text(
+        "---\npattern: analy[sz](?:e|es)\n---\n\n[m](./gone.md)\n"
+    )
+
+    result = _check(repo, "rule.md")
+
+    assert "rule.md:5: broken link to ./gone.md" in result.stdout
+    assert "1 broken link(s) found" in result.stdout

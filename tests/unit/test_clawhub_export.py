@@ -918,3 +918,35 @@ def test_every_top_skill_resolves_to_a_skill_md() -> None:
         ).is_file()
     ]
     assert missing == []
+
+
+@pytest.mark.unit
+def test_export_refuses_to_delete_a_directory_it_did_not_write(
+    tmp_path: Path,
+) -> None:
+    """``--output`` pointed at real files must leave them alone."""
+    output = tmp_path / "docs"
+    output.mkdir()
+    keep = output / "notes.md"
+    keep.write_bytes(b"mine\n")
+    (output / "manifest.json").write_text('{"name": "another tool"}')
+    plugins = tmp_path / "plugins"
+    plugins.mkdir()
+
+    with pytest.raises(SystemExit, match="refusing"):
+        export_all(output, plugins_dir=plugins)
+
+    assert keep.read_bytes() == b"mine\n"
+
+
+@pytest.mark.unit
+def test_export_replaces_its_own_earlier_output(tmp_path: Path) -> None:
+    output = tmp_path / "clawhub"
+    plugins = tmp_path / "plugins"
+    plugins.mkdir()
+    export_all(output, plugins_dir=plugins)
+    (output / "stale").mkdir()
+
+    export_all(output, plugins_dir=plugins)
+
+    assert not (output / "stale").exists()

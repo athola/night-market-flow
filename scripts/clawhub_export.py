@@ -39,6 +39,7 @@ from leyline.frontmatter import (  # noqa: E402 - import after sys.path setup
 
 PLUGINS_DIR = Path(__file__).resolve().parent.parent / "plugins"
 DEFAULT_OUTPUT = Path(__file__).resolve().parent.parent / "clawhub"
+GENERATOR = "night-market-flow/clawhub-export"
 CLAWHUB_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 # Skills most likely to attract OpenClaw users (hand-curated top 20)
@@ -373,6 +374,18 @@ def export_skill(
     return slug
 
 
+def _wrote(output_dir: Path) -> bool:
+    """Return True when *output_dir* holds a manifest this exporter wrote."""
+    manifest = output_dir / "manifest.json"
+    if not manifest.is_file():
+        return False
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except ValueError:
+        return False
+    return isinstance(data, dict) and data.get("generator") == GENERATOR
+
+
 def export_all(
     output_dir: Path,
     top_n: int = 0,
@@ -385,6 +398,12 @@ def export_all(
     if plugins_dir is None:
         plugins_dir = PLUGINS_DIR
 
+    if output_dir.exists() and any(output_dir.iterdir()):
+        if not _wrote(output_dir):
+            raise SystemExit(
+                f"refusing to delete {output_dir}: it is not empty and holds no "
+                "manifest.json from this exporter"
+            )
     if output_dir.exists():
         shutil.rmtree(output_dir)
     output_dir.mkdir(parents=True)
@@ -417,7 +436,7 @@ def export_all(
 
     # Write export manifest
     manifest = {
-        "generator": "night-market-flow/clawhub-export",
+        "generator": GENERATOR,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "total_exported": len(exported),
         "total_errors": len(errors),

@@ -337,6 +337,11 @@ def plan_run(root: Path, args: argparse.Namespace) -> tuple[list[Case], dict]:
         raise RunRefused(
             f"--runs must be odd so a majority is always defined, got {runs}"
         )
+    arms = config.get("arms") or {}
+    if args.arm not in arms:
+        raise RunRefused(
+            f"unknown arm {args.arm!r}; config.yaml defines: {', '.join(sorted(arms))}"
+        )
     items = build_inventory(root)
     cases = load_cases(suite_dir(root) / "labels")
     validate(cases, items, root)
@@ -351,7 +356,7 @@ def plan_run(root: Path, args: argparse.Namespace) -> tuple[list[Case], dict]:
         "run_id": f"{stamp}-{args.tier}-{args.arm}",
         "tier": args.tier,
         "arm": args.arm,
-        "model": (config.get("arms") or {}).get(args.arm),
+        "model": arms[args.arm],
         "runs": runs,
         "change": str(args.change) if args.change else None,
         "max_cost_usd": args.max_cost_usd or CEILINGS[args.tier],

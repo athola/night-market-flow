@@ -199,3 +199,35 @@ class TestIndentedFences:
         body = tmp_path / "body.md"
         body.write_text("Restore it -- then rerun.\n")
         assert hook.scan_command(f"gh pr comment 1 --body-file {body}", tmp_path)
+
+
+class TestFlagsBelongToTheGhCommand:
+    """Given a compound command, only the gh part supplies a post body."""
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "gh api repos/o/r/pulls/1 | python3 -c 'print(a + b)'",
+            "gh pr view 1 --json body -q .body | grep -c 'a -> b'",
+            "gh api repos/o/r/issues -f body='ok' && sort -b 'a + b.txt'",
+        ],
+    )
+    def test_another_programs_flags_are_not_a_body(self, command: str) -> None:
+        assert hook.scan_command(command, REPO_ROOT) == []
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cd x && gh issue create --body 'A robust fix.'",
+            "cd x\ngh issue create --body 'A robust fix.'",
+            "gh issue create \\\n  --title t \\\n  --body 'A robust fix.'",
+            "gh issue create 2>&1 --body 'A robust fix.' | tee log",
+            "GH_TOKEN=x gh issue comment 1 --body 'A robust fix.'; echo done",
+            "gh issue create --title x-$(date +%F) --body 'A robust fix.'",
+            "(cd x && gh api repos/o/r/issues -f body='A robust fix.')",
+            "bash -c \"gh issue create --body 'A robust fix.'\"",
+            "echo hi | gh api repos/o/r/issues -f body='A robust fix.'",
+        ],
+    )
+    def test_the_gh_body_is_still_scanned(self, command: str) -> None:
+        assert hook.scan_command(command, REPO_ROOT) == ["tier-1 slop word"]

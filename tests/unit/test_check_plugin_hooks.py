@@ -246,3 +246,11 @@ class TestCheckPluginHooks:
 
         exit_code = main([str(manifest)])
         assert exit_code == 0
+
+
+@pytest.mark.unit
+def test_a_string_hooks_value_is_checked(tmp_path: Path) -> None:
+    """``hooks`` may name one file as a string instead of a list."""
+    manifest = tmp_path / "plugin.json"
+    manifest.write_text(json.dumps({"hooks": "./hooks/hooks.json"}))
+    assert len(check_file(manifest)) == 1

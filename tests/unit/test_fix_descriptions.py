@@ -563,3 +563,24 @@ class TestDashRunInsideAValue:
         assert data["note"] == "keep the --- divider"
         assert "triggers" not in data
         assert text.endswith("---\n# Body\n")
+
+
+@pytest.mark.unit
+def test_an_empty_description_is_not_a_crash(tmp_path: Path) -> None:
+    """``description:`` with no value parses as None."""
+    skill = tmp_path / "SKILL.md"
+    skill.write_text("---\nname: x\ndescription:\nuse_when: testing\n---\n# X\n")
+    result = process_skill_file(skill, dry_run=False)
+    assert result is not None
+    assert yaml.safe_load(skill.read_text().split("---")[1])["description"] == (
+        "Use when testing."
+    )
+
+
+@pytest.mark.unit
+def test_list_values_are_joined() -> None:
+    """``use_when`` and ``do_not_use_when`` accept a list, as triggers do."""
+    out = consolidate_description(
+        {"description": "Does x", "use_when": ["a", "b"], "do_not_use_when": ["c"]}
+    )
+    assert out == "Does x. Use when a, b. Do not use when c."

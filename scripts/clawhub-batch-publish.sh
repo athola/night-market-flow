@@ -137,7 +137,8 @@ print(json.load(open(os.path.join(os.environ['REPO_ROOT'], 'plugins/abstract/.cl
 }
 
 build_export_if_needed() {
-  if [ ! -f "${SKILLS_DIR}/manifest.json" ]; then
+  if ! python3 "${REPO_ROOT}/scripts/clawhub_export_current.py" \
+    "${SKILLS_DIR}" "${REPO_ROOT}"; then
     log "Building clawhub export..."
     (cd "${REPO_ROOT}" && python3 scripts/clawhub_export.py --output "${SKILLS_DIR}")
   fi
@@ -228,7 +229,10 @@ p = json.loads(Path(os.environ['PROGRESS_FILE']).read_text())
 batch_size = int(os.environ['BATCH_SIZE'])
 retry_failed = os.environ.get('RETRY_FAILED', 'false')
 
-if retry_failed == 'true' and p['failed']:
+if retry_failed == 'true':
+    if not p['failed']:
+        print('Nothing to retry: the failed list is empty.')
+        raise SystemExit(0)
     batch, mode = p['failed'][:batch_size], 'retry'
 elif p['pending']:
     batch, mode = p['pending'][:batch_size], 'publish'
@@ -263,7 +267,10 @@ version = os.environ['VERSION']
 
 progress = json.loads(Path(progress_file).read_text())
 
-if retry_failed == 'true' and progress['failed']:
+if retry_failed == 'true':
+    if not progress['failed']:
+        print('Nothing to retry: the failed list is empty.')
+        sys.exit(0)
     batch = progress['failed'][:batch_size]
     mode = 'retry'
 elif progress['pending']:

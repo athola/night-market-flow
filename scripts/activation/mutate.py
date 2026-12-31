@@ -157,6 +157,10 @@ def run_self_check(root: Path, arm: str, *, runner=None) -> dict:
         tier="anchor", arm=arm, runs=None, change=None, max_cost_usd=None
     )
     selected, meta = run_mod.plan_run(root, args)
+    if meta["dirty"]:
+        raise run_mod.RunRefused(
+            "tree is dirty; compare refuses such runs, so commit before spending"
+        )
     anchor = {c.id for c in selected}
     base_id = meta["run_id"]
     _, clean = run_mod.execute(

@@ -7,6 +7,7 @@
 - clawhub-submit pasted the repo path into Python source, which broke
   on an apostrophe.
 - It used `grep -P`, which macOS grep lacks.
+- Both publishers reused an export left by an earlier release.
 - clawhub-cron never reclaimed a lock left by a killed run, so it skipped
   every hour forever.
 
@@ -32,7 +33,7 @@ def _sandbox(tmp_path: Path, name: str = "repo") -> Path:
     repo = tmp_path / name
     (repo / "scripts").mkdir(parents=True)
     # The scripts source their logging library from their own directory.
-    for script in (*SCRIPTS, "logging.sh"):
+    for script in (*SCRIPTS, "logging.sh", "clawhub_export_current.py"):
         shutil.copy2(ROOT / "scripts" / script, repo / "scripts" / script)
     plugin_json = repo / "plugins" / "abstract" / ".claude-plugin" / "plugin.json"
     plugin_json.parent.mkdir(parents=True)
@@ -397,3 +398,64 @@ def test_cron_logs_under_the_repo_by_default(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     assert "clawhub-cron run" in (repo / ".clawhub-sync.log").read_text()
+
+
+@pytest.mark.parametrize("script", ["clawhub-batch-publish.sh", "clawhub-submit.sh"])
+@pytest.mark.parametrize(("exported", "rebuilds"), [("1.9.0", 1), ("1.10.0", 0)])
+def test_an_export_from_another_release_is_rebuilt(
+    tmp_path: Path, script: str, exported: str, rebuilds: int
+) -> None:
+    """Publishing a stale export uploaded the previous release's skills."""
+    repo = _sandbox(tmp_path)
+    _skills(repo, 1)
+    manifest = repo / "clawhub" / "manifest.json"
+    data = json.loads(manifest.read_text())
+    data["skills"][0] |= {"source": "abstract:x", "version": exported}
+    manifest.write_text(json.dumps(data))
+    # Both build routes are stubbed: one records, neither exports anything.
+    built = tmp_path / "built"
+    (repo / "scripts" / "clawhub_export.py").write_text(
+        f"open({str(built)!r}, 'a').write('x')\n"
+    )
+    shims = _shims(
+        tmp_path,
+        make=f"printf x >> '{built}'",
+        npx="exit 0",
+        clawhub='[ "$1" = whoami ] && echo "✔ alice"; exit 0',
+    )
+
+    result = _run(repo, script, shims)
+
+    count = len(built.read_text()) if built.exists() else 0
+    assert count == rebuilds, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("flags", [(), ("--dry-run",)])
+def test_retry_failed_with_nothing_failed_publishes_nothing(
+    tmp_path: Path, flags: tuple[str, ...]
+) -> None:
+    """--retry-failed publishes from the failed list, even an empty one."""
+    repo = _sandbox(tmp_path)
+    _skills(repo, 2)
+    progress = repo / ".egregore" / "clawhub-progress.json"
+    progress.parent.mkdir()
+    progress.write_text(
+        json.dumps(
+            {
+                "version": "1.10.0",
+                "total": 2,
+                "published": [],
+                "failed": [],
+                "pending": ["skill-0", "skill-1"],
+                "batches_completed": 1,
+            }
+        )
+    )
+    called = tmp_path / "called"
+    shims = _shims(tmp_path, npx=f"printf x >> '{called}'")
+
+    result = _run(repo, "clawhub-batch-publish.sh", shims, "--retry-failed", *flags)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Nothing to retry" in result.stdout
+    assert not called.exists()

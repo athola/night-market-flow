@@ -3,10 +3,10 @@
 Step 3 and step 4. Map the research findings onto asset classes, then
 update only the classes a finding implicates.
 
-A blanket rewrite is the failure mode here. This repo holds 24 plugins,
-208 plugin skills, 163 commands, 56 agents, 711 hook files, 15 local
-skills, and 9 rules. Touching all of them because one model shipped
-produces a diff nobody can review and buries the change that mattered.
+A blanket rewrite is the failure mode here. This repo holds hundreds of
+skills, commands and agents across more than twenty plugins. Touching all
+of them because one model shipped produces a diff nobody can review and
+buries the change that mattered.
 
 ## Impact table
 

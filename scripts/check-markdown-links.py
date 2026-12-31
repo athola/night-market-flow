@@ -97,15 +97,12 @@ def should_ignore_file(file_path: Path, root_dir: Path) -> bool:
         rel_path = str(file_path)
 
     # Check ignore patterns
+    # The leading "/" lets "**/name" match a file at the root as well.
+    anchored = f"/{rel_path}"
     for pattern in IGNORE_PATTERNS:
-        if pattern.startswith("**/"):
-            # Match anywhere in path
-            if pattern[3:].replace("**", "").replace("*", "") in rel_path:
-                return True
-        elif "*" in pattern:
-            # Simple glob-like matching
-            if fnmatch.fnmatch(rel_path, pattern):
-                return True
+        subject = anchored if pattern.startswith("**/") else rel_path
+        if fnmatch.fnmatch(subject, pattern):
+            return True
 
     # Check for .linkcheckignore file
     ignore_file = root_dir / ".linkcheckignore"
@@ -115,7 +112,8 @@ def should_ignore_file(file_path: Path, root_dir: Path) -> bool:
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
-            if line in rel_path or rel_path.endswith(line):
+            # Matched from the start of a path component.
+            if f"/{line}" in anchored:
                 return True
 
     return False
@@ -173,7 +171,13 @@ def extract_links(content: str) -> list[tuple[str, int]]:
     """Extract all markdown links with line numbers."""
     links = []
     fence = ""
-    for i, line in enumerate(content.split("\n"), 1):
+    lines = content.split("\n")
+    start = 0
+    # Frontmatter is YAML, where a regex can look exactly like a link.
+    if lines[0].strip() == "---":
+        closing = (i for i in range(1, len(lines)) if lines[i].strip() == "---")
+        start = next(closing, -1) + 1
+    for i, line in enumerate(lines[start:], start + 1):
         # A fence closes only on the same character, at least as long.
         opener = _FENCE_OPEN.match(line)
         if fence:
@@ -283,7 +287,7 @@ def main() -> int:
             if not any(
                 part.startswith(".")
                 or part in ("node_modules", "__pycache__", ".venv", "venv")
-                for part in f.parts
+                for part in f.relative_to(root_dir).parts
             )
         ]
 

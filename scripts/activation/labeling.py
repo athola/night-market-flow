@@ -483,7 +483,7 @@ def _write_labels(root: Path, rows: list[dict], meta: dict) -> dict:
 
 def _new_rows(root, session, items, all_cases) -> list[dict]:
     """Draft 2 plain prompts and 1 near-miss for each of ``items``."""
-    budget, writer, router = session.budget, session.roles["writer"], session.router
+    budget, writer, router = session.ask_writer, session.roles["writer"], session.router
     taken = {c.id for c in all_cases}
     plain = draft_plain(root, items, budget, writer)
     rows, plain_cases = [], []
@@ -536,14 +536,26 @@ def _session(root: Path, config: dict, call) -> SimpleNamespace:
     def ask_judge(prompt: str) -> str:  # one batch of prompts per call
         return budget(roles["judge"], prompt)
 
-    return SimpleNamespace(
+    def ask_writer(model: str, prompt: str) -> str:
+        # An empty reply yields no rows, so rows already paid for are kept
+        # and the items left short are reported.
+        try:
+            return budget(model, prompt)
+        except BudgetExceeded as err:
+            session.stopped = str(err)
+            return ""
+
+    session = SimpleNamespace(
         roles=roles,
         budget=budget,
         items=items,
         by_id={i.id: i for i in items},
         router=Router(items),
         ask_judge=ask_judge,
+        ask_writer=ask_writer,
+        stopped=None,
     )
+    return session
 
 
 def draft(root: Path, config: dict, call=claude_call, force: bool = False) -> dict:
@@ -564,7 +576,9 @@ def draft(root: Path, config: dict, call=claude_call, force: bool = False) -> di
     for item_id in _short_items(rows, ses.items):
         cases = [Case.from_dict(r) for r in rows]
         rows += _new_rows(root, ses, [ses.by_id[item_id]], cases)
-    for n, (source, prompt) in enumerate(draft_negatives(budget, roles["writer"])):
+    for n, (source, prompt) in enumerate(
+        draft_negatives(ses.ask_writer, roles["writer"])
+    ):
         rows.append(
             Case(
                 id=f"neg.{n + 1:03d}",
@@ -576,6 +590,7 @@ def draft(root: Path, config: dict, call=claude_call, force: bool = False) -> di
             ).to_dict()
         )
     stopped = _judge_rows(root, rows, ses.router, ses.by_id, ses.ask_judge)
+    stopped = ses.stopped or stopped
     return _write_labels(
         root,
         rows,
@@ -636,6 +651,7 @@ def repair(root: Path, config: dict, call=claude_call) -> dict:
         and r["target"] not in [i for i, _ in router.rank(r["prompt"])[:SHORTLIST]]
     ]
     stopped = _judge_rows(root, fresh + stale, router, by_id, ses.ask_judge)
+    stopped = ses.stopped or stopped
     previous = (
         yaml.safe_load((root / "evals/activation/adjudicate.yaml").read_text()) or {}
     )

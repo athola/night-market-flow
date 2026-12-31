@@ -61,7 +61,10 @@ def select(
         if Path(path).parts[:1] == ("plugins",) and len(Path(path).parts) > 2
     }
     for plugin in list(touched):
-        touched.update(dependents.get(plugin, []))
+        direct = dependents.get(plugin, [])
+        if "*" in direct:
+            return sorted(discovered)
+        touched.update(direct)
     return sorted(touched.intersection(discovered))
 
 

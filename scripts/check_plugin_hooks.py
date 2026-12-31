@@ -58,6 +58,8 @@ def check_file(path: Path) -> list[str]:
         return errors
 
     hooks = data.get("hooks", [])
+    if isinstance(hooks, str):
+        hooks = [hooks]
     if any(_norm(h) == _AUTO_LOADED_NORM for h in hooks):
         errors.append(
             f"  {path}: hooks array contains '{_AUTO_LOADED}' which is "

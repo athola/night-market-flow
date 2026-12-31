@@ -408,7 +408,12 @@ def main(argv: list[str] | None = None) -> int:
             close=not args.no_close,
             dry_run=args.dry_run,
         )
-        return 0 if not args.dry_run else code
+        if args.dry_run:
+            return code
+        # The write-back is done; anything else the gate found still stands.
+        code, reasons = gate_status(
+            {**result, "needs_writeback": []}, ratchet=args.ratchet
+        )
     for reason in reasons:
         print(f"  {reason}")
     return code

@@ -7,7 +7,7 @@
 #
 # Usage: scripts/clawhub-cron.sh [-h] [-x|-t]
 #
-# Logs to: /tmp/clawhub-sync.log
+# Logs to: <repo>/.clawhub-sync.log (CLAWHUB_SYNC_LOG overrides it)
 
 set -euo pipefail
 

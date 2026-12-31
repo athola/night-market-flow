@@ -131,18 +131,59 @@ def _json_bodies(value: object) -> Iterator[str]:
             yield from _json_bodies(item)
 
 
+def _split_commands(command: str) -> list[list[str]]:
+    """Split a shell line into the word lists of its simple commands.
+
+    Redirections and parentheses stay inside their command, so that
+    `2>&1` or `$(date)` does not cut a gh call off from its flags.
+
+    Raises:
+        ValueError: The quoting does not close.
+    """
+    lexer = shlex.shlex(
+        command.replace("\\\n", " "), posix=True, punctuation_chars="();<>&|\n"
+    )
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    commands: list[list[str]] = [[]]
+    for token in lexer:
+        if token and set(token) <= set(";&|\n()") and set(token) & set(";&|\n"):
+            commands.append([])
+        else:
+            commands[-1].append(token)
+    return commands
+
+
 def extract_body(command: str, root: Path) -> str | None:
     """Return the post body, or None when it cannot be isolated."""
     try:
-        tokens = shlex.split(command)
+        commands = _split_commands(command)
     except ValueError:
         return None  # unbalanced quotes or a heredoc
 
+    parts: list[str] = []
+    for words in commands:
+        gh = next((i for i, w in enumerate(words) if Path(w).name == "gh"), None)
+        if gh is not None:
+            parts.extend(_gh_bodies(words[gh:], root))
+            continue
+        # `bash -c "gh ..."` holds the gh call inside one word.
+        for word, script in zip(words, words[1:]):
+            if word == "-c" and _POSTING_RE.search(script):
+                inner = extract_body(script, root)
+                if inner is not None:
+                    parts.append(inner)
+    return "\n".join(parts) if parts else None
+
+
+def _gh_bodies(tokens: list[str], root: Path) -> list[str]:
+    """Return the body text that one gh command's flags carry."""
     # A GraphQL mutation names its body variable freely (`-f b=...`), so
     # every field but the query itself is treated as prose.
     graphql = "graphql" in tokens
     # -F is a typed field for `gh api` and --body-file for issue and pr.
-    api = any(t == "gh" and n == "api" for t, n in zip(tokens, tokens[1:]))
+    api = tokens[1:2] == ["api"]
     parts: list[str] = []
     # Plain zip: hooks run under the system python3, which may be 3.9,
     # and a crash there exits 1, which never blocks.
@@ -176,7 +217,7 @@ def extract_body(command: str, root: Path) -> str | None:
                 parts.extend(_json_bodies(json.loads(text)))
             except json.JSONDecodeError:
                 continue
-    return "\n".join(parts) if parts else None
+    return parts
 
 
 def scan_command(command: str, root: Path | None = None) -> list[str]:

@@ -80,8 +80,8 @@ def _match_is_in_string(line: str, match_start: int) -> bool:
 def _first_unjustified(text: str) -> str | None:
     """Return the label of the first unjustified suppression in *text*."""
     for pattern, label in _PATTERNS:
-        if pattern.search(text):
-            return None if _is_justified(text, label) else label
+        if pattern.search(text) and not _is_justified(text, label):
+            return label
     return None
 
 
@@ -153,9 +153,9 @@ def _check_lines(path: Path, text: str) -> list[str]:
             m = pattern.search(line)
             if m:
                 if _is_justified(line, label):
-                    break
+                    continue
                 if _match_is_in_string(line, m.start()):
-                    break
+                    continue
                 stripped = line.strip()
                 hits.append(f"  {path}:{i} ({label}): {stripped[:80]}")
                 break

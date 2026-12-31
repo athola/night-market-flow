@@ -209,3 +209,12 @@ def test_a_changed_path_with_a_space_stays_one_path(
     monkeypatch.setattr("sys.stdin", iter(["sanctum\n"]))
     assert sps.main(["--changed-files", str(changed)]) == 0
     assert seen == [["docs/a b.md", "plugins/sanctum/x.py"]]
+
+
+@pytest.mark.unit
+def test_a_plugin_everything_depends_on_selects_every_suite() -> None:
+    """A ``*`` dependents entry means the change can break any suite."""
+    selected = sps.select(
+        DISCOVERED, ["plugins/abstract/src/x.py"], {"abstract": ["*"]}
+    )
+    assert selected == sorted(DISCOVERED)

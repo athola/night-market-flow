@@ -222,3 +222,21 @@ def test_change_tier_refuses_a_change_file_outside_the_repo(
     )
     assert code == 2
     assert "outside" in capsys.readouterr().err
+
+
+def test_an_unknown_arm_is_refused_before_anything_is_priced(
+    suite, monkeypatch, capsys
+):
+    calls = []
+    code = _main(
+        suite,
+        "--tier",
+        "anchor",
+        "--arm",
+        "no-such-arm",
+        runner=lambda *a, **k: calls.append(a),
+        monkeypatch=monkeypatch,
+    )
+    assert code == 2
+    assert "no-such-arm" in capsys.readouterr().err
+    assert calls == []

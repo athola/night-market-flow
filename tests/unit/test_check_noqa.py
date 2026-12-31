@@ -152,3 +152,23 @@ def test_suppression_text_inside_a_docstring_is_ignored(tmp_path: Path) -> None:
     f = tmp_path / "m.py"
     f.write_text('def f():\n    """Use # noqa sparingly."""\n    return 1\n')
     assert check_file(f) == []
+
+
+@pytest.mark.unit
+def test_a_justified_noqa_does_not_cover_a_bare_type_ignore(tmp_path: Path) -> None:
+    """Each suppression on a line needs its own reason."""
+    f = tmp_path / "bad.py"
+    f.write_text("x: int = 'y'  # noqa: E501 - long  # type: ignore\n")
+    hits = check_file(f)
+    assert len(hits) == 1
+    assert "(# type: ignore)" in hits[0]
+
+
+@pytest.mark.unit
+def test_the_line_scan_also_checks_every_suppression(tmp_path: Path) -> None:
+    """The fallback for untokenizable files applies the same rule."""
+    f = tmp_path / "broken.py"
+    f.write_text("x = 1  # noqa: E501 - long  # type: ignore\ny = (\n")
+    hits = check_file(f)
+    assert len(hits) == 1
+    assert "(# type: ignore)" in hits[0]

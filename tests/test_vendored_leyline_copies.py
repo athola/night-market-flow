@@ -214,10 +214,6 @@ def test_main_writes_the_copies_then_check_passes(
             "_vendored_leyline_atomic_file",
         ),
         (
-            "plugins/spec-kit/src/speckit/caching.py",
-            "speckit._vendored_leyline_atomic_file",
-        ),
-        (
             "plugins/leyline/src/leyline/decision_journal.py",
             "leyline.atomic_file",
         ),

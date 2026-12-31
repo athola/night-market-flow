@@ -126,8 +126,8 @@ check_auth() {
 }
 
 build_export_if_needed() {
-  if [ ! -d "${REPO_ROOT}/${SKILLS_DIR}" ] ||
-    [ ! -f "${REPO_ROOT}/${SKILLS_DIR}/manifest.json" ]; then
+  if ! python3 "${REPO_ROOT}/scripts/clawhub_export_current.py" \
+    "${REPO_ROOT}/${SKILLS_DIR}" "${REPO_ROOT}"; then
     log "Building clawhub export..."
     (cd "${REPO_ROOT}" && make clawhub-export)
   fi
