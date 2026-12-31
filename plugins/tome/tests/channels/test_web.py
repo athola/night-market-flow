@@ -15,7 +15,6 @@ import json
 import pytest
 
 from tome.channels.web import (
-    describe_you_mcp_setup,
     expand_web_queries,
     parse_websearch_result,
     parse_you_mcp_result,
@@ -115,38 +114,6 @@ class TestExpandWebQueries:
         """
         for query in expand_web_queries("bloom filter"):
             assert "bloom filter" in query
-
-
-class TestDescribeYouMcpSetup:
-    """
-    Feature: Optional MCP setup guidance
-
-    As an operator
-    I want the setup instructions to name the endpoint I should add
-    So that opting in is a copy-paste step, not a research project
-    """
-
-    @pytest.mark.unit
-    def test_free_profile_mentions_endpoint_and_no_key(self) -> None:
-        """
-        Scenario: Keyless guidance
-        Given the free profile
-        When describe_you_mcp_setup is called
-        Then the you.com endpoint appears and no key is required
-        """
-        text = describe_you_mcp_setup()
-        assert "api.you.com/mcp" in text
-        assert "no API key" in text
-
-    @pytest.mark.unit
-    def test_authenticated_profile_mentions_key(self) -> None:
-        """
-        Scenario: Authenticated guidance
-        Given the authenticated profile
-        When describe_you_mcp_setup is called
-        Then YDC_API_KEY is named
-        """
-        assert "YDC_API_KEY" in describe_you_mcp_setup(authenticated=True)
 
 
 class TestParseYouMcpResult:

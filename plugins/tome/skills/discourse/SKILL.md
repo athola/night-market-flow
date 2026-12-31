@@ -30,7 +30,8 @@ Scan community channels for discussions on a topic.
 
 - **Hacker News**: Algolia API at hn.algolia.com
 - **Lobsters**: WebSearch with site:lobste.rs
-- **Reddit**: JSON API (append .json to URLs)
+- **Reddit**: each subreddit's RSS search feed, read by
+  `python3 -m tome.channels.fetch reddit "<topic>" -s <subreddit>`
 - **Tech blogs**: WebSearch targeting curated domains
 
 ## Workflow

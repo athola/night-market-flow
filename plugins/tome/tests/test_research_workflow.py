@@ -312,3 +312,47 @@ def test_the_playbook_carries_each_url_s_channels_into_finding_metadata() -> Non
     )
     assert f'metadata["{CHANNELS_KEY}"]' in playbook
     assert "`channels` list" in playbook
+
+
+_URLLESS = r"""
+const agent = async (prompt, opts) => ({
+  searched: 'contradiction',
+  findings: ['A', 'B', 'C'].map((t) => ({ title: t, url: '', why: 'w' })),
+})
+"""
+
+
+def _run_with_agent(tmp_path: Path, agent_js: str, payload: dict) -> dict:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    start = _HARNESS.index("const agent = async")
+    end = _HARNESS.index("const parallel = async")
+    harness = tmp_path / "harness.cjs"
+    harness.write_text(_HARNESS[:start] + agent_js + _HARNESS[end:])
+    result = subprocess.run(
+        [node, str(harness), str(WORKFLOW), json.dumps(payload), ""],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    )
+    return json.loads(result.stdout)
+
+
+def test_findings_without_a_url_are_all_kept(tmp_path: Path) -> None:
+    run = _run_with_agent(tmp_path, _URLLESS, {"topic": "t", "channels": ["triz"]})
+    assert [f["title"] for f in run["out"]["findings"]] == ["A", "B", "C"]
+
+
+def test_an_unknown_channel_name_is_reported(tmp_path: Path) -> None:
+    run = _run_workflow(tmp_path, {"topic": "t", "channels": ["code", "acadmic"]})
+    assert any("acadmic" in line for line in run["logs"])
+    assert run["out"]["coverage"]["unknown"] == ["acadmic"]
+
+
+def test_channels_given_as_a_string_are_refused(tmp_path: Path) -> None:
+    run = _run_workflow(tmp_path, {"topic": "t", "channels": "academic"})
+    assert run["out"]["started"] is False
+    assert run["out"]["reason"] == "channels-not-a-list"
+    assert run["calls"] == []

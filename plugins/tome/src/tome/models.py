@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import re
 import uuid
 import warnings
 from collections.abc import Callable
@@ -63,6 +64,24 @@ RETRIEVAL_CHANNELS = frozenset({"academic", "code", "discourse", "web"})
 CHANNELS_KEY = "channels"
 
 
+#: The score for a finding nothing could judge.
+_NEUTRAL = 0.5
+
+
+def as_number(value: object) -> float | None:
+    """Read a number a model wrote, or None when it wrote none.
+
+    Takes the leading number of a string, so ``"1,200"``, ``"10+"`` and
+    ``"2024-01"`` read as 1200, 10 and 2024.
+    """
+    if isinstance(value, (int, float)):
+        return value
+    if not isinstance(value, str):
+        return None
+    found = re.match(r"\s*-?\d+(?:\.\d+)?", value.replace(",", ""))
+    return float(found.group()) if found else None
+
+
 @dataclass
 class Finding:
     """A single research finding from a channel."""
@@ -76,7 +95,14 @@ class Finding:
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        self.relevance = max(0.0, min(1.0, self.relevance))
+        relevance = as_number(self.relevance)
+        if relevance is None:
+            warnings.warn(
+                f"Unreadable relevance {self.relevance!r}, using {_NEUTRAL}",
+                stacklevel=2,
+            )
+            relevance = _NEUTRAL
+        self.relevance = max(0.0, min(1.0, relevance))
         # Envelopes are model-written: metadata is an object, and the
         # channel list holds only names, wherever a finding is built.
         if not isinstance(self.metadata, dict):

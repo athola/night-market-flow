@@ -48,8 +48,12 @@ from tome.session import SessionManager
 from tome.output.export import export_for_memory_palace
 
 session = SessionManager(Path.cwd()).load_latest()
-markdown = export_for_memory_palace(session)
-Path(f"docs/research/export-{session.id}.md").write_text(markdown)
+if session is None:
+    print("No research session to export. Run /tome:research-session first.")
+else:
+    target = Path(f"docs/research/export-{session.id}.md")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(export_for_memory_palace(session))
 ```
 
 `SessionManager` resolves its store relative to the path it is given, so

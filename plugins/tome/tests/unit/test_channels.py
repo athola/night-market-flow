@@ -14,12 +14,10 @@ import pytest
 
 from tome.channels.academic import (
     build_arxiv_search_url,
-    build_core_search_url,
     build_openalex_search_url,
     build_semantic_scholar_url,
     build_unpaywall_url,
     expand_academic_queries,
-    generate_access_fallback_guidance,
     parse_arxiv_response,
     parse_semantic_scholar_response,
     parse_unpaywall_response,
@@ -75,7 +73,7 @@ class TestParseGitHubResult:
             "url": "https://github.com/owner/repo",
             "snippet": "A short description",
         }
-        f = parse_github_result(result)
+        f = parse_github_result(result, "async python")
         assert f.source == "github"
         assert f.channel == "code"
         assert f.title == "owner/repo: A cool tool"
@@ -90,19 +88,19 @@ class TestParseGitHubResult:
             "url": "https://github.com/o/r",
             "description": "via description",
         }
-        f = parse_github_result(result)
+        f = parse_github_result(result, "async python")
         assert f.summary == "via description"
 
     @pytest.mark.unit
     def test_falls_back_to_repo_name_when_no_snippet(self) -> None:
         result = {"title": "", "url": "https://github.com/foo/bar"}
-        f = parse_github_result(result)
+        f = parse_github_result(result, "async python")
         assert "foo/bar" in f.summary
         assert f.title  # falls back to repo_name or url
 
     @pytest.mark.unit
     def test_skips_result_without_url(self) -> None:
-        assert parse_github_result({"title": "no url"}) is None
+        assert parse_github_result({"title": "no url"}, "t") is None
 
 
 # ============================================================================
@@ -412,11 +410,6 @@ class TestAcademicQueryBuilders:
         assert "alice@example.com" in url
 
     @pytest.mark.unit
-    def test_core_search_url(self) -> None:
-        url = build_core_search_url("topic", limit=8)
-        assert "limit=8" in url
-
-    @pytest.mark.unit
     def test_openalex_search_url(self) -> None:
         url = build_openalex_search_url("topic", per_page=15)
         assert "per_page=15" in url
@@ -607,23 +600,3 @@ class TestParseUnpaywall:
 # ============================================================================
 # academic: misc helpers
 # ============================================================================
-
-
-class TestGenerateAccessFallback:
-    @pytest.mark.unit
-    def test_includes_doi_section_when_doi_provided(self) -> None:
-        out = generate_access_fallback_guidance("Title", doi="10.1/x")
-        assert "DeepDyve" in out
-        # DOI is URL-encoded into the DeepDyve link; "/" becomes "%2F"
-        assert "10.1%2Fx" in out
-
-    @pytest.mark.unit
-    def test_omits_doi_section_when_no_doi(self) -> None:
-        out = generate_access_fallback_guidance("Title")
-        assert "DeepDyve" not in out
-        assert "Public Library Access" in out
-
-    @pytest.mark.unit
-    def test_includes_google_scholar_search_link(self) -> None:
-        out = generate_access_fallback_guidance("transformers")
-        assert "scholar.google.com" in out

@@ -233,8 +233,11 @@ a local working file. Put conclusions that must outlast the
 session in a tracked document, or hand them to memory-palace
 with `/tome:export`.
 
-Save the session state:
+Mark the session finished and save it. `/tome:dig` loads the latest
+session whatever its status, and the start-up notice names only
+unfinished ones:
 ```python
+session.mark_complete()
 mgr.save(session)
 ```
 

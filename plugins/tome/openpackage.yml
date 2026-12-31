@@ -18,6 +18,10 @@ author:
   url: https://github.com/athola
 license: MIT
 repository: https://github.com/athola/night-market-flow
+dependencies:
+  leyline:
+    source: gh@athola/night-market-flow
+    path: plugins/leyline
 skills:
 - skills/code-search
 - skills/dig-playbook

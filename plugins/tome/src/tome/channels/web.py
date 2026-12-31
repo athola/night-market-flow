@@ -63,44 +63,6 @@ def expand_web_queries(topic: str, max_variants: int = 5) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# MCP dispatch
-# ---------------------------------------------------------------------------
-
-# The You.com MCP server's search tool name and endpoint. The free
-# profile needs no API key. The authenticated endpoint accepts a
-# YDC_API_KEY bearer token for higher limits.
-_YOU_MCP_ENDPOINT = "https://api.you.com/mcp"
-# Tool names on the You.com MCP server use hyphens: tools/list on the
-# live endpoint reports "you-search" (and "you-discover"), not
-# "you_search".
-_YOU_MCP_TOOL = "you-search"
-
-
-def describe_you_mcp_setup(authenticated: bool = False) -> str:
-    """Return setup instructions for the You.com MCP server.
-
-    Args:
-        authenticated: If True, describe the authenticated endpoint
-            (requires ``YDC_API_KEY``); if False, the keyless free
-            profile.
-
-    Returns:
-        Human-readable setup instructions, one line of prose.
-    """
-    if authenticated:
-        return (
-            "Add the You.com MCP server to your client config under the name you "
-            f"({_YOU_MCP_ENDPOINT}) with a YDC_API_KEY bearer token "
-            f"for higher rate limits; its search tool is {_YOU_MCP_TOOL}."
-        )
-    return (
-        "Add the You.com MCP server to your client config under the name you "
-        f"({_YOU_MCP_ENDPOINT}?profile=free); the free profile needs "
-        f"no API key, and its search tool is {_YOU_MCP_TOOL}."
-    )
-
-
-# ---------------------------------------------------------------------------
 # Response parsers
 # ---------------------------------------------------------------------------
 

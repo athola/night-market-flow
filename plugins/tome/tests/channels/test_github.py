@@ -165,7 +165,7 @@ class TestParseGithubResult:
             "snippet": "Async utilities for Python",
         }
 
-        finding = parse_github_result(result)
+        finding = parse_github_result(result, "async python")
 
         assert finding.title == "example/async-lib"
         assert finding.url == "https://github.com/example/async-lib"
@@ -185,7 +185,7 @@ class TestParseGithubResult:
             "url": "https://github.com/owner/repo",
         }
 
-        finding = parse_github_result(result)
+        finding = parse_github_result(result, "async python")
 
         assert isinstance(finding, Finding)
         assert finding.summary != ""
@@ -198,11 +198,11 @@ class TestParseGithubResult:
         When parse_github_result is called
         Then None is returned: a result with nothing to cite is skipped
         """
-        assert parse_github_result({}) is None
+        assert parse_github_result({}, "t") is None
 
     @pytest.mark.unit
     def test_skips_result_when_url_is_blank(self) -> None:
-        assert parse_github_result({"title": "t", "url": ""}) is None
+        assert parse_github_result({"title": "t", "url": ""}, "t") is None
 
     @pytest.mark.unit
     def test_relevance_is_in_valid_range(self) -> None:
@@ -218,7 +218,7 @@ class TestParseGithubResult:
             "snippet": "Bloom filter implementation",
         }
 
-        finding = parse_github_result(result)
+        finding = parse_github_result(result, "async python")
 
         assert 0.0 <= finding.relevance <= 1.0
 

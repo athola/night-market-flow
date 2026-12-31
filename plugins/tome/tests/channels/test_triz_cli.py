@@ -51,7 +51,10 @@ def test_a_fallback_candidate_lists_near_resolutions() -> None:
 
 
 def test_a_physical_contradiction_gets_separation_axes() -> None:
-    report = _analyze("--topic", "faster cache with less memory", "--domain", "systems")
+    report = _analyze(
+        "--topic", "consensus across distributed replicas", "--domain", "systems"
+    )
+    assert any(candidate["physical"] for candidate in report["candidates"])
     for candidate in report["candidates"]:
         if candidate["physical"]:
             assert len(candidate["separation"]) == 4

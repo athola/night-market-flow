@@ -32,12 +32,12 @@ findings into domain-appropriate reports.
 WebSearch. Extracts code patterns along with links.
 
 **Community discourse**: Hacker News (Algolia API),
-Lobsters, Reddit (JSON API), and tech blogs from curated
-high-quality domains.
+Lobsters, Reddit (RSS search feeds), and tech blogs from
+curated high-quality domains.
 
 **Academic literature**: arXiv, Semantic Scholar, with an
-open-access discovery chain (Unpaywall, CORE, PubMed
-Central, OpenAlex). Reads the full text of a paper you link
+open-access discovery chain (Unpaywall, PubMed Central,
+OpenAlex). Reads the full text of a paper you link
 or name, with no download or paste, and provides fallback
 guidance for paywalled content (ADR-0043):
 
@@ -78,9 +78,9 @@ depth and channel weights:
 
 | Domain | TRIZ Depth | Example Topic |
 |--------|-----------|---------------|
-| ui-ux | light | "react component patterns" |
+| ui-ux | light | "react component design system" |
 | algorithm | medium | "async python patterns" |
-| architecture | medium | "microservice communication" |
+| architecture | medium | "microservice vs monolith" |
 | data-structure | deep | "cache eviction policy" |
 | scientific | deep | "monte carlo simulation" |
 | financial | medium | "portfolio risk modeling" |

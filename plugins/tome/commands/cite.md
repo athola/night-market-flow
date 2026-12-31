@@ -29,6 +29,6 @@ Generate a bibliography from research findings.
 
 ## Citation Formats
 
-- **Academic**: Author(s), "Title", Venue, Year. DOI/URL
-- **GitHub**: Author, "Repo", GitHub, Stars. URL
-- **Discourse**: User, "Title", Platform, Score. URL
+- **Academic**: Author(s). "Title". Venue, Year. DOI. URL
+- **GitHub**: "Repo". GitHub, N stars. URL
+- **Discourse**: User. "Title". Platform, N points. URL

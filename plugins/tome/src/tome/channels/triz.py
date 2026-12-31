@@ -110,13 +110,24 @@ _DISTANT_DOMAIN_PAIRS: list[tuple[str, str]] = [
 # Each entry: (improving_label, worsening_label, keywords_that_trigger_it)
 # Keywords are matched case-insensitively against the topic string.
 
+#: Catalogue keywords that are the start of a word rather than a whole one.
+_STEMS = frozenset({"maintainab", "hallucinat"})
+
 _CONTRADICTION_CATALOGUE: list[tuple[str, str, list[str]]] = [
     ("speed", "memory usage", ["cache", "performance", "fast", "speed", "latency"]),
     ("throughput", "latency", ["throughput", "bandwidth", "pipeline", "queue"]),
     (
         "security",
         "usability",
-        ["security", "auth", "authentication", "password", "encrypt"],
+        [
+            "security",
+            "auth",
+            "authentication",
+            "authorization",
+            "oauth",
+            "password",
+            "encrypt",
+        ],
     ),
     (
         "consistency",
@@ -194,7 +205,23 @@ _IDEAL_RESULT_TEMPLATES: dict[tuple[str, str], str] = {
 
 def _keyword_hits(topic_lower: str, keywords: tuple[str, ...] | list[str]) -> int:
     """The one exact-match predicate. The near-miss search must agree with it."""
-    return sum(1 for kw in keywords if kw in topic_lower)
+    return sum(1 for kw in keywords if _keyword_pattern(kw).search(topic_lower))
+
+
+def _keyword_pattern(keyword: str) -> re.Pattern[str]:
+    """Match ``keyword`` as a word, with its ordinary endings.
+
+    A keyword in ``_STEMS`` matches any word it starts. The match is
+    anchored at the start, so "fast" is not found in "breakfast".
+    """
+    if keyword in _STEMS:
+        return re.compile(rf"\b{re.escape(keyword)}")
+    endings = r"(?:s|es|d|ed|ing|er|ers|ion)?"
+    body = re.escape(keyword) + endings
+    if keyword.endswith("e"):
+        # "cache" also reads as "caching".
+        body = rf"(?:{body}|{re.escape(keyword[:-1])}ing)"
+    return re.compile(rf"\b{body}\b")
 
 
 def _contradiction(

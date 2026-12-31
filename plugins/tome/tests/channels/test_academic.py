@@ -16,11 +16,9 @@ import pytest
 from tome.channels.academic import (
     _openalex_abstract,
     build_arxiv_search_url,
-    build_core_search_url,
     build_openalex_search_url,
     build_semantic_scholar_url,
     build_unpaywall_url,
-    generate_access_fallback_guidance,
     parse_arxiv_response,
     parse_openalex_response,
     parse_semantic_scholar_response,
@@ -489,8 +487,8 @@ class TestOpenAccess:
     Feature: Open access discovery helpers
 
     As a research agent
-    I want Unpaywall, CORE, OpenAlex, and fallback helpers
-    So that I can find or access paywalled papers
+    I want Unpaywall and OpenAlex helpers
+    So that I can find open copies of paywalled papers
     """
 
     @pytest.mark.unit
@@ -583,19 +581,6 @@ class TestOpenAccess:
         assert result is None
 
     @pytest.mark.unit
-    def test_build_core_search_url_includes_topic(self) -> None:
-        """
-        Scenario: Topic appears in the CORE search URL
-        Given topic "open access"
-        When build_core_search_url is called
-        Then "open" and "access" appear in the URL
-        """
-        url = build_core_search_url("open access")
-
-        assert "open" in url.lower() or "access" in url.lower()
-        assert "core.ac.uk" in url
-
-    @pytest.mark.unit
     def test_build_openalex_search_url_includes_topic(self) -> None:
         """
         Scenario: Topic appears in the OpenAlex search URL
@@ -607,63 +592,6 @@ class TestOpenAccess:
 
         assert "openalex.org" in url
         assert "graph" in url.lower()
-
-    @pytest.mark.unit
-    def test_generate_access_fallback_guidance_includes_library_section(
-        self,
-    ) -> None:
-        """
-        Scenario: Library access section is present in guidance
-        Given a paywalled title
-        When generate_access_fallback_guidance is called
-        Then the result mentions library access
-        """
-        guidance = generate_access_fallback_guidance("Some Paywalled Paper")
-
-        assert "library" in guidance.lower()
-
-    @pytest.mark.unit
-    def test_generate_access_fallback_guidance_includes_author_email_template(
-        self,
-    ) -> None:
-        """
-        Scenario: Author email template is included in guidance
-        Given a paper title
-        When generate_access_fallback_guidance is called
-        Then the result contains a mailto or email template reference
-        """
-        guidance = generate_access_fallback_guidance("Some Paper Title")
-
-        lower = guidance.lower()
-        assert "email" in lower or "author" in lower
-
-    @pytest.mark.unit
-    def test_generate_access_fallback_guidance_includes_deepdyve_link_with_doi(
-        self,
-    ) -> None:
-        """
-        Scenario: DeepDyve rental link appears when DOI is provided
-        Given a DOI "10.1234/test"
-        When generate_access_fallback_guidance is called with that DOI
-        Then the result mentions DeepDyve
-        """
-        guidance = generate_access_fallback_guidance("Some Paper", doi="10.1234/test")
-
-        assert "deepdyve" in guidance.lower()
-
-    @pytest.mark.unit
-    def test_generate_access_fallback_guidance_no_deepdyve_without_doi(
-        self,
-    ) -> None:
-        """
-        Scenario: DeepDyve section is omitted when no DOI is available
-        Given no DOI
-        When generate_access_fallback_guidance is called
-        Then the result does not mention DeepDyve
-        """
-        guidance = generate_access_fallback_guidance("Some Paper", doi=None)
-
-        assert "deepdyve" not in guidance.lower()
 
 
 # ---------------------------------------------------------------------------

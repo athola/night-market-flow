@@ -489,7 +489,7 @@ def _save(folder: Path, ref: Ref, got: _Text | _File) -> dict[str, Any]:
     if isinstance(got, _File):
         path = folder / f"{slug}.pdf"
         path.write_bytes(got.content)
-        return {
+        report: dict[str, Any] = {
             "status": "pdf_saved",
             "title": got.title,
             "url": got.source,
@@ -499,6 +499,8 @@ def _save(folder: Path, ref: Ref, got: _Text | _File) -> dict[str, Any]:
                 "poppler-utils (pdftotext) would give text here."
             ),
         }
+        (folder / f"{slug}.json").write_text(json.dumps(report), encoding="utf-8")
+        return report
     # A line of the paper that copies the marker would end the boundary early.
     body = got.body.replace("EXTERNAL CONTENT", "EXTERNAL-CONTENT")
     text = "\n".join(

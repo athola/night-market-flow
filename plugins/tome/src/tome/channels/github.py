@@ -97,7 +97,7 @@ def _extract_repo_name(url: str) -> str:
     return url
 
 
-def parse_github_result(result: dict[str, Any]) -> Finding | None:
+def parse_github_result(result: dict[str, Any], topic: str) -> Finding | None:
     """Parse a single WebSearch result dict into a GitHub Finding.
 
     The result dict is expected to have the keys that WebSearch returns:
@@ -107,6 +107,7 @@ def parse_github_result(result: dict[str, Any]) -> Finding | None:
     Args:
         result: Dict with ``title``, ``url``, and optionally
             ``snippet``/``description``.
+        topic: The research topic the title and snippet are scored against.
 
     Returns:
         A Finding with ``source="github"`` and ``channel="code"``, or ``None``
@@ -122,10 +123,7 @@ def parse_github_result(result: dict[str, Any]) -> Finding | None:
     snippet: str = result.get("snippet") or result.get("description") or ""
     repo_name = _extract_repo_name(url)
     display_title = title or repo_name or url
-    topic_guess = repo_name.replace("/", " ").replace("-", " ").replace("_", " ")
-    relevance = (
-        estimate_relevance(display_title, topic_guess)[0] if topic_guess else 0.5
-    )
+    relevance, basis = estimate_relevance(f"{display_title} {snippet}", topic)
 
     summary = snippet or f"GitHub repository: {repo_name}"
 
@@ -136,7 +134,10 @@ def parse_github_result(result: dict[str, Any]) -> Finding | None:
         url=url,
         relevance=relevance,
         summary=summary,
-        metadata={"repo_name": repo_name} if repo_name else {},
+        metadata={
+            "relevance_basis": basis,
+            **({"repo_name": repo_name} if repo_name else {}),
+        },
     )
 
 

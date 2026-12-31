@@ -1,6 +1,6 @@
 ---
 name: dig-playbook
-description: Refines an active research session by drilling deeper into a subtopic. Use after tome:research to narrow results to a specific channel or angle.
+description: Refines a research session by drilling deeper into a subtopic. Use after tome:research to narrow results to a specific channel or angle.
 alwaysApply: false
 category: research
 tags:
@@ -21,7 +21,7 @@ estimated_tokens: 200
 - Starting a new research topic (use `/tome:research-session` first)
 - Synthesizing results (use `Skill(tome:synthesize)`)
 
-Refine an active research session interactively.
+Refine a research session interactively.
 
 ## Workflow
 
@@ -34,14 +34,14 @@ Refine an active research session interactively.
 
 ## Error Cases
 
-- No active session: "Start a session first with
+- No session: "Start a session first with
   `/tome:research-session \"topic\"`"
 - Specified channel not in original session: warn and
   suggest available channels
 
 ## Exit Criteria
 
-- [ ] Active session loaded from SessionManager before any search
+- [ ] Latest session loaded from SessionManager before any search
       executes; if absent, error "Start a session first with
       `/tome:research-session \"<topic>\"`" is emitted and skill halts
 - [ ] New findings merged into the existing session without

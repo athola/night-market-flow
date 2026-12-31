@@ -33,7 +33,7 @@ def _steps(agent: str) -> list[str]:
         ("discourse-scanner.md", parse_lobsters_result, ({"title": "no url"},)),
         ("discourse-scanner.md", parse_blog_result, ({"title": "no url"},)),
         ("web-searcher.md", parse_websearch_result, ({"title": "no url"}, "t")),
-        ("code-searcher.md", parse_github_result, ({"title": "no url"},)),
+        ("code-searcher.md", parse_github_result, ({"title": "no url"}, "t")),
     ],
     ids=lambda v: v.__name__ if callable(v) else None,
 )

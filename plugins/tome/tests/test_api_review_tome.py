@@ -143,7 +143,7 @@ _NULL_SNIPPET = {
 class TestNullSnippetFallthrough:
     @pytest.mark.unit
     def test_github_uses_description_when_snippet_is_null(self) -> None:
-        assert github.parse_github_result(_NULL_SNIPPET).summary == "real desc"
+        assert github.parse_github_result(_NULL_SNIPPET, "t").summary == "real desc"
 
     @pytest.mark.unit
     def test_lobsters_uses_description_when_snippet_is_null(self) -> None:
@@ -345,7 +345,7 @@ class TestResultWithoutUrlIsSkipped:
     @pytest.mark.parametrize(
         "parse",
         [
-            github.parse_github_result,
+            lambda result: github.parse_github_result(result, "topic"),
             discourse.parse_lobsters_result,
             discourse.parse_blog_result,
             lambda result: web.parse_websearch_result(result, "topic"),

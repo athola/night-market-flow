@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from tome.models import Finding
+from tome.models import Finding, as_number
 
 # Computed once at import time and stable for the lifetime of the process.
 _CURRENT_YEAR: int = datetime.now(tz=timezone.utc).year
@@ -126,7 +126,7 @@ def _authority_bonus(source: str, meta: dict[str, Any]) -> float:
     if tiers is None:
         return 0.0
     key, thresholds = tiers
-    value = int(meta.get(key, 0) or 0)
+    value = as_number(meta.get(key)) or 0
     for threshold, bonus in thresholds:
         if value > threshold:
             return bonus
@@ -144,8 +144,8 @@ def compute_relevance_score(finding: Finding) -> float:
     meta = finding.metadata
     score = finding.relevance + _authority_bonus(finding.source.lower(), meta)
 
-    year = meta.get("year")
-    if year is not None and (_CURRENT_YEAR - int(year or 0)) <= 2:
+    year = as_number(meta.get("year"))
+    if year is not None and _CURRENT_YEAR - year <= 2:
         score += 0.05
 
     return min(score, 1.0)

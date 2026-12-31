@@ -62,9 +62,8 @@ several at once. Each paper is saved as Markdown. The report gives its
 1. arXiv API (free, unlimited metadata)
 2. Semantic Scholar API (100 req/5min, citation graphs)
 3. Unpaywall (legal free version discovery)
-4. CORE.ac.uk (open-access aggregator)
-5. PubMed Central (biomedical)
-6. Author preprint pages (WebSearch fallback)
+4. PubMed Central (biomedical)
+5. Author preprint pages (WebSearch fallback)
 
 ## PDF Processing
 
@@ -107,7 +106,7 @@ When a paper is paywalled and no open version exists:
 ## Exit Criteria
 
 - [ ] At least one academic source queried in priority order
-      (arXiv first, then Semantic Scholar, then Unpaywall/CORE/PubMed)
+      (arXiv first, then Semantic Scholar, then Unpaywall/PubMed)
 - [ ] Every paper the user named has a saved file, or a status other
       than `network` and `waiting` that says why not
 - [ ] A local PDF is converted via the `leyline:document-conversion`

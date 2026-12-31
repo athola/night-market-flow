@@ -25,7 +25,7 @@ import re
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
-from tome.models import Finding, QueryLog, clean_entities
+from tome.models import Finding, QueryLog, as_number, clean_entities
 from tome.synthesis.merger import finding_channels
 
 if TYPE_CHECKING:
@@ -137,6 +137,32 @@ def _envelope_error_kind(errors: Any) -> str | None:
     return RATE_LIMIT if RATE_LIMIT in kinds else SOURCE_ERROR
 
 
+def _unrowed_errors(channel: str, errors: Any, rows: list[QueryLog]) -> list[QueryLog]:
+    """Log each failed source that has no errored query row of its own.
+
+    An agent that falls back to another tool records the failure in
+    ``errors`` alone, and the channel would otherwise read as ``ok``.
+    """
+    failed = {row.source for row in rows if row.error}
+    extra: list[QueryLog] = []
+    for err in errors or []:
+        named = err.get("source") if isinstance(err, dict) else None
+        if named in failed or (not named and failed):
+            continue
+        source = str(named or channel)
+        failed.add(source)
+        extra.append(
+            QueryLog(
+                channel=channel,
+                query=UNRECORDED_QUERY,
+                source=source,
+                result_count=0,
+                error=_envelope_error_kind([err]),
+            )
+        )
+    return extra
+
+
 def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
     """Turn one channel agent's returned envelope into query logs.
 
@@ -203,7 +229,7 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
                     source=str(entry.get("source", channel)),
                     # An agent that could not read a query's output says
                     # so with null; the query still ran and is logged.
-                    result_count=int(entry.get("result_count") or 0),
+                    result_count=int(as_number(entry.get("result_count")) or 0),
                     error=kind,
                 )
             )
@@ -220,6 +246,7 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
                     result_count=len(findings),
                 )
             )
+        logs.extend(_unrowed_errors(str(channel), envelope.get("errors"), logs))
         return logs
 
     count = metadata.get("results_found")
@@ -233,7 +260,7 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
             channel=str(channel),
             query=UNRECORDED_QUERY,
             source=str(metadata.get("source", channel)),
-            result_count=int(count),
+            result_count=int(as_number(count) or 0),
             error=envelope_error,
         )
     ]
@@ -354,8 +381,10 @@ def identify_gaps(
 
     # Recency gap: are all findings old?
     recency_gap = False
-    years: list[int] = [
-        int(f.metadata["year"]) for f in findings if f.metadata.get("year") is not None
+    years: list[float] = [
+        year
+        for f in findings
+        if (year := as_number(f.metadata.get("year"))) is not None
     ]
     if years and all((_CURRENT_YEAR - y) > _RECENCY_GAP_YEARS for y in years):
         recency_gap = True

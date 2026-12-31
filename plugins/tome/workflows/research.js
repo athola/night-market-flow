@@ -45,11 +45,18 @@ const CHANNELS = [
   { key: 'triz', agentType: 'tome:triz-analyst', brief: 'Find the technical contradiction, then look for how an adjacent field resolved the same shape. State the bridge mapping explicitly.' },
 ]
 
-const wanted = Array.isArray(input.channels) ? input.channels : ['code', 'discourse']
+// A string would pass `.includes` as a substring match, so only a list
+// is a selection.
+if (input.channels != null && !Array.isArray(input.channels)) {
+  return { started: false, reason: 'channels-not-a-list', next: `Pass args.channels as a list of channel names, not ${JSON.stringify(input.channels)}. Omit it to search code and discourse.` }
+}
+const wanted = input.channels || ['code', 'discourse']
+const unknown = wanted.filter((key) => !CHANNELS.some((c) => c.key === key))
+if (unknown.length) log(`unknown channel ${unknown.join(', ')}. Known channels: ${CHANNELS.map((c) => c.key).join(', ')}`)
 const selected = CHANNELS.filter((c) => wanted.includes(c.key))
 
 if (!selected.length) {
-  return { started: false, reason: 'no-channels', next: 'No known channel was requested. Known channels: code, discourse, academic, web, triz.' }
+  return { started: false, reason: 'no-channels', next: 'No known channel was requested. Known channels: code, discourse, academic, web, triz.', unknown }
 }
 
 const skipped = CHANNELS.filter((c) => !selected.includes(c)).map((c) => c.key)
@@ -161,11 +168,13 @@ const empty = answered.filter((r) => r.result.findings.length === 0).map((r) => 
 const byUrl = new Map()
 for (const { channel, result } of answered) {
   for (const f of result.findings) {
-    const seen = byUrl.get(f.url)
+    // A TRIZ finding may carry no URL, so it is identified by its title.
+    const key = f.url || `${channel}\n${f.title}`
+    const seen = byUrl.get(key)
     if (seen) {
       if (!seen.channels.includes(channel)) seen.channels.push(channel)
     } else {
-      byUrl.set(f.url, { ...f, channels: [channel] })
+      byUrl.set(key, { ...f, channels: [channel] })
     }
   }
 }
@@ -194,6 +203,7 @@ return {
     empty,
     failed,
     skipped,
+    unknown,
     unsearched,
   },
   next: 'Rank, cite and store these through Skill(tome:research-playbook). An empty channel is reported above with what it searched for, so a thin topic and a broken channel stay distinguishable.',

@@ -52,10 +52,11 @@ def format_citation(finding: Finding) -> str:
 
 def _format_academic(finding: Finding) -> str:
     meta = finding.metadata
-    authors: list[str] = meta.get("authors", [])
+    authors: list[str] = meta.get("authors") or []
     author_str = ", ".join(authors) if authors else "Unknown Author"
-    year = meta.get("year", "n.d.")
-    venue = meta.get("venue", "arXiv")
+    # The parsers store None for a field the source did not give.
+    year = meta.get("year") or "n.d."
+    venue = meta.get("venue") or "arXiv"
     doi = meta.get("doi")
     doi_part = f" DOI: {doi}." if doi else ""
     return f'{author_str}. "{finding.title}". {venue}, {year}.{doi_part} {finding.url}'

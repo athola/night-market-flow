@@ -334,7 +334,6 @@ def parse_semantic_scholar_response(data: dict[str, Any]) -> list[Finding]:
 # ---------------------------------------------------------------------------
 
 _UNPAYWALL_BASE = "https://api.unpaywall.org/v2"
-_CORE_BASE = "https://api.core.ac.uk/v3/search/works"
 _OPENALEX_BASE = "https://api.openalex.org/works"
 
 
@@ -387,20 +386,6 @@ def parse_unpaywall_response(data: dict[str, Any]) -> str | None:
         return str(pdf)
     url = location.get("url")
     return str(url) if url else None
-
-
-def build_core_search_url(topic: str, limit: int = 5) -> str:
-    """Build CORE.ac.uk API search URL.
-
-    Args:
-        topic: Free-text research topic.
-        limit: Maximum number of results (default 5).
-
-    Returns:
-        URL string for the CORE v3 works search endpoint.
-    """
-    encoded = quote_plus(topic)
-    return f"{_CORE_BASE}?q={encoded}&limit={limit}"
 
 
 def build_openalex_search_url(topic: str, per_page: int = 5) -> str:
@@ -478,67 +463,3 @@ def build_semantic_scholar_doi_url(doi: str) -> str:
         "https://api.semanticscholar.org/graph/v1/paper/"
         f"DOI:{quote(doi, safe='/')}?fields=openAccessPdf,externalIds"
     )
-
-
-def generate_access_fallback_guidance(title: str, doi: str | None = None) -> str:
-    """Generate human-readable guidance for accessing a paywalled paper.
-
-    Args:
-        title: Paper title.
-        doi: Optional DOI for generating service-specific links.
-
-    Returns:
-        Formatted markdown string with access strategies.
-    """
-    lines: list[str] = [
-        f"## Accessing: {title}",
-        "",
-        "### 1. Public Library Access",
-        "",
-        "Many public library systems provide free access to academic",
-        "databases such as JSTOR and ProQuest. Check your library card",
-        "holder benefits at your local or university library.",
-        "",
-        "### 2. Inter-Library Loan (ILL)",
-        "",
-        "Submit an ILL request through your library's online portal.",
-        "Most libraries can obtain articles within a few business days",
-        "at no cost.",
-        "",
-    ]
-
-    if doi:
-        lines += [
-            "### 3. DeepDyve Rental",
-            "",
-            "Rent this article short-term via DeepDyve:",
-            f"https://www.deepdyve.com/lp/doi/{quote(doi, safe='')}",
-            "",
-        ]
-
-    lines += [
-        "### 4. Author Copy Request",
-        "",
-        "Email the corresponding author directly to request a preprint",
-        "or accepted manuscript. A polite template:",
-        "",
-        "```",
-        f'Subject: Request for copy of "{title}"',
-        "",
-        "Dear [Author],",
-        "",
-        "I came across your paper and would be grateful if you could",
-        "share a copy for research purposes.",
-        "",
-        "Thank you,",
-        "[Your name]",
-        "```",
-        "",
-        "### 5. Google Scholar",
-        "",
-        f'Search Google Scholar for "{title}" — author-uploaded PDFs',
-        "often appear in search results:",
-        f"https://scholar.google.com/scholar?q={quote_plus(title)}",
-    ]
-
-    return "\n".join(lines)

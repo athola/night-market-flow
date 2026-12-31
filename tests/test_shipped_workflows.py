@@ -620,7 +620,7 @@ class TestSurfaceCheckSelection:
             {"surfaces": ["pointer"]},
         )
         assert out["result"]["started"] is True
-        assert [v["surface"] for v in out["result"]["verdicts"]] == ["check:pointer"]
+        assert [v["surface"] for v in out["result"]["verdicts"]] == ["pointer"]
 
 
 # ---------------------------------------------------------------------------

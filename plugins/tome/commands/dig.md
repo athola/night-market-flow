@@ -3,14 +3,14 @@ name: dig
 description: >-
   Interactively refine research results by searching
   deeper into a specific subtopic or channel. Requires
-  an active research session from /tome:research-session.
+  a research session from /tome:research-session.
 usage: >-
   /tome:dig "<subtopic>" [--channel code|discourse|academic|web|triz]
 ---
 
 # Dig Command
 
-Refine an active research session by searching deeper.
+Refine a research session by searching deeper.
 
 ## Usage
 
@@ -27,7 +27,7 @@ Refine an active research session by searching deeper.
 
 ## What Happens
 
-1. Loads the most recent active research session
+1. Loads the most recent research session
 2. Runs targeted searches on the subtopic using selected
    channels (or all channels from the original session)
 3. Merges new findings into the existing session
@@ -43,7 +43,7 @@ Skill(tome:dig-playbook)
 
 ## Error Cases
 
-- No active session: directs user to start one with
+- No session: directs user to start one with
   `/tome:research-session`
 - Channel not in original session: warns and suggests
   available channels
