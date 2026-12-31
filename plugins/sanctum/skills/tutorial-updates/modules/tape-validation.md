@@ -224,11 +224,35 @@ verify_expected_output() {
 }
 ```
 
+### 6. Tape Length Check
+
+Add up the `Sleep` lines before recording.
+A long tape renders slowly and makes a large GIF.
+The check warns and does not fail, because some demos need the time.
+
+```bash
+check_tape_length() {
+  local tape_file="$1" limit="${2:-60}"
+  awk -v limit="$limit" '
+    /^Sleep[ \t]/ {
+      value = $2 + 0
+      if ($2 ~ /ms$/) value /= 1000
+      else if ($2 ~ /m$/) value *= 60
+      total += value
+    }
+    END {
+      if (total > limit)
+        printf "WARNING: %.1fs of Sleep, above %ds. Split the tape.\n", total, limit
+    }' "$tape_file"
+}
+```
+
 ## Complete Validation Script
 
 ```bash
 #!/bin/bash
 # validate_tape.sh - Pre-flight validation for VHS tape files
+# Paste check_tape_length from step 6 above this function.
 
 validate_tape() {
   local tape_file="$1"
@@ -292,6 +316,10 @@ validate_tape() {
       fi
     fi
   fi
+
+  # Phase 6: Length (a warning, so it does not count as an error)
+  echo "Phase 6: Tape length..."
+  check_tape_length "$tape_file"
 
   # Summary
   echo "=== Validation Complete ==="
@@ -402,3 +430,4 @@ done
 - [ ] All CLI flags in commands are valid (verified against --help)
 - [ ] Demo data directories exist and are populated
 - [ ] Commands execute successfully with expected output
+- [ ] Tapes with more than 60 seconds of `Sleep` are reported
