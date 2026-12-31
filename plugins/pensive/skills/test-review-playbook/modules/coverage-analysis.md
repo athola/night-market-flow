@@ -72,10 +72,10 @@ go test -covermode=count -coverprofile=coverage.out ./...
 ### Find impacted test files
 ```bash
 # Tests affected by changes
-git diff --name-only main...HEAD | rg 'tests|spec|feature'
+git -c core.quotepath=off diff --name-only main...HEAD | rg 'tests|spec|feature'
 
 # Find related tests
-git diff --name-only main...HEAD | while read file; do
+git -c core.quotepath=off diff --name-only main...HEAD | while read file; do
   basename "$file" .py | xargs -I {} find . \
     -not -path "*/.venv/*" -not -path "*/__pycache__/*" \
     -not -path "*/node_modules/*" -not -path "*/.git/*" \

@@ -33,7 +33,8 @@ pipe to kuva:
 
 ```bash
 # Collect before/after means for all criterion benchmarks
-python3 - <<'EOF'
+python3 - <<'EOF' | kuva bar /dev/stdin --x benchmark --y ns --color-by stage \
+      --title "Before vs After" --terminal
 import json, pathlib, sys
 
 rows = ["benchmark\tstage\tns"]
@@ -45,8 +46,7 @@ for est in pathlib.Path("target/criterion").rglob("estimates.json"):
     rows.append(f"{bench}\tafter\t{mean_ns:.1f}")
 
 print("\n".join(rows))
-EOF | kuva bar /dev/stdin --x benchmark --y ns --color-by stage \
-      --title "Before vs After" --terminal
+EOF
 ```
 
 For a paired comparison where you have both runs saved:

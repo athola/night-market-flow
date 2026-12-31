@@ -66,8 +66,12 @@ library or call. The substitution table:
 Rows PY01, PY02, PY03, PY04, PY08, PY10, PY11, PY18 and PY20 run as
 AST detectors that need no install. Run them first:
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by Read, and
+the Bash tool does not set it. Set it first to the pensive plugin
+directory, which holds `skills/` and `scripts/`.
+
 ```bash
-PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m pensive.harden \
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT:?set it to the pensive plugin directory}/src" python3 -m pensive.harden \
   --path . --json > /tmp/harden-builtin.json
 ```
 

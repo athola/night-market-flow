@@ -8,7 +8,7 @@ decides which are real.
 
 Usage:
     python3 scripts/review_prepass.py rust src/lib.rs src/main.rs
-    python3 scripts/review_prepass.py performance $(git diff --name-only)
+    python3 scripts/review_prepass.py performance $(git -c core.quotepath=off diff --name-only)
 
 Paths resolve against ``--root`` (default: the current directory), which
 is also where the Rust crate audits look for ``Cargo.toml`` and

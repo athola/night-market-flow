@@ -91,6 +91,8 @@ Log deviations, recommend: Approve / Approve with actions / Block. **Load**: `mo
 Write issues to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Progressive Loading
 

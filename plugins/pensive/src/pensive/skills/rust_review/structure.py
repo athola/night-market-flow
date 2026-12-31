@@ -100,12 +100,16 @@ class StructureMixin(LineCacheMixin):
         lines = self._get_lines(content)
         current_trait = None
         trait_methods: list[str] = []
+        depth = 0
+        opened = False
 
         for i, line in enumerate(lines):
             trait_match = TRAIT_DEF_RE.search(line) if "impl" not in line else None
             if trait_match:
                 current_trait = trait_match.group(1)
                 trait_methods = []
+                depth = 0
+                opened = False
                 trait_definitions.append({"line": i + 1, "name": current_trait})
 
             if current_trait:
@@ -116,8 +120,11 @@ class StructureMixin(LineCacheMixin):
                         _object_safety_issues(line, i + 1, current_trait)
                     )
 
-            if current_trait and line.strip() == "}":
-                current_trait = None
+            if current_trait:
+                depth += line.count("{") - line.count("}")
+                opened = opened or "{" in line
+                if opened and depth <= 0:
+                    current_trait = None
 
         implementations = _trait_impls(lines)
         return {
@@ -186,9 +193,17 @@ def _has_doc_comment_before(lines: list[str], index: int) -> bool:
 def _hidden_return_issue(lines: list[str], index: int) -> dict[str, Any] | None:
     """Return a finding for the first uncommented ``return`` in a macro.
 
-    Scans the 20 lines starting at the ``macro_rules!`` line at ``index``.
+    Scans from the ``macro_rules!`` line at ``index`` to the delimiter that
+    closes the definition, at most 20 lines.
     """
+    depth = 0
+    opened = False
     for j in range(index, min(len(lines), index + 20)):
+        if opened and depth <= 0:
+            break
+        depth += sum(lines[j].count(c) for c in "{([")
+        opened = opened or depth > 0 or "{" in lines[j]
+        depth -= sum(lines[j].count(c) for c in "})]")
         if "return" in lines[j] and not lines[j].strip().startswith("//"):
             return {
                 "line": j + 1,

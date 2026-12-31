@@ -23,7 +23,10 @@ from scripts import review_prepass
 
 _PLUGIN = Path(__file__).resolve().parents[2]
 _SCRIPT = _PLUGIN / "scripts" / "review_prepass.py"
-_HARDEN_CMD = 'PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m pensive.harden'
+# The root may carry a ``:?message`` guard so an unset variable stops the shell.
+_HARDEN_CMD = re.compile(
+    r'PYTHONPATH="\$\{CLAUDE_PLUGIN_ROOT(:\?[^}]*)?\}/src" python3 -m pensive\.harden'
+)
 
 _RUST_SRC = """\
 use std::mem;
@@ -243,4 +246,4 @@ class TestDocumentedInvocations:
     @pytest.mark.unit
     @pytest.mark.parametrize("doc", _HARDEN_DOCS)
     def test_harden_docs_run_the_builtin_detector(self, doc: str) -> None:
-        assert _HARDEN_CMD in (_PLUGIN / doc).read_text(encoding="utf-8")
+        assert _HARDEN_CMD.search((_PLUGIN / doc).read_text(encoding="utf-8"))

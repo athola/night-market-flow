@@ -97,7 +97,10 @@ a Mermaid diagram from directory-level relationships.
 
 Uses the Leiden algorithm (when igraph is available)
 with edge-type-specific weights. Falls back to
-file-based grouping otherwise.
+file-based grouping otherwise. igraph comes with gauntlet's
+`graph` extra, which `/gauntlet-graph build` requests. The
+query result's `algorithm` says which one ran. Draw the
+diagram from each community's `members` and from `coupling`.
 
 | Edge Type | Weight |
 |-----------|--------|

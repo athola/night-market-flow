@@ -139,8 +139,8 @@ find . -path ./node_modules -prune -o -type f \
   \( -name 'hooks.json' -o -name 'Dockerfile*' \) -print
 ```
 
-Dispatch `/discovery-prefilter` if the repo has > 5000 source files
-to bound the scan.
+If the repo has more than 5000 source files, pass one top-level
+directory at a time to the `find` above to bound the scan.
 
 ### Phase 2: Citation-backed scan
 
@@ -207,14 +207,25 @@ Write `reviews/harden-<date>.md` with:
 
 - Executive summary (SSDF practice coverage, CWE distribution)
 - Findings table grouped by severity
-- Per-finding detail: detection signal, citation, proposal, status
+- Blocking findings, one heading for each CRITICAL or HIGH: detection
+  signal, citation, proposal, status
+- Non-blocking findings, one table row for each of the rest
 - Disposition table (applied / filed / deferred / rejected)
 - Re-run instructions
 
-If running inside a PR context, post the executive summary as a
-comment via `plugins/abstract/scripts/post_review_insights.py`. It posts
-only with `ABSTRACT_GITHUB_POSTING=1` set and prints the findings
-otherwise.
+Keep the two findings headings and the `B` and `NB` ids of the output
+format below. They are what the next command reads.
+
+In a PR context, pass the report to the abstract plugin:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  abstract scripts/post_review_insights.py reviews/harden-<date>.md --pr <NNN>
+```
+
+It posts to GitHub Discussions only with `ABSTRACT_GITHUB_POSTING=1` set
+and prints the findings otherwise. Exit status 3 means that abstract is
+not installed. Skip the post and say so.
 
 ## Severity Classification
 
@@ -229,7 +240,7 @@ otherwise.
 ## Output Format
 
 ```markdown
-# Hardening Report — <date>
+# Hardening Report: <date>
 
 ## Executive Summary
 
@@ -243,12 +254,13 @@ otherwise.
 
 | ID | Severity | Citation | File:Line | Disposition |
 |----|----------|----------|-----------|-------------|
-| H1 | CRITICAL | CWE-502, NIST SSDF PW.7 | `src/x.py:45` | applied (commit abc123) |
-| H2 | HIGH | CWE-89, NIST SSDF PW.4 | `src/y.py:120` | filed (#456) |
+| B1 | CRITICAL | CWE-502, NIST SSDF PW.7 | `src/x.py:45` | applied (commit abc123) |
+| B2 | HIGH | CWE-89, NIST SSDF PW.4 | `src/y.py:120` | filed (#456) |
+| NB1 | MEDIUM | CWE-20, NIST SSDF PW.5 | `src/z.py:8` | deferred |
 
-## Per-finding detail
+## Blocking findings
 
-### H1 — Unsafe deserialization
+### B1 - Unsafe deserialization
 
 **Citation:** CWE-502 (Deserialization of Untrusted Data),
 NIST SSDF PW.7 (Review and analyze human-readable code).
@@ -264,6 +276,12 @@ NIST SSDF PW.7 (Review and analyze human-readable code).
 **Blast radius:** ...
 
 **Reversal plan:** ...
+
+## Non-blocking findings
+
+| ID | Source | Where | Concern |
+|----|--------|-------|---------|
+| NB1 | CWE-20 | `src/z.py:8` | Query string used without a length limit |
 ```
 
 ## Safety Rails
@@ -300,6 +318,8 @@ The skill composes (rather than re-implements):
 Write findings to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Exit Criteria
 

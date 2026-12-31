@@ -137,7 +137,7 @@ get this wrong more often than any other call.
 
 ```bash
 # Detect boundary crossings in changed files
-git diff --name-only | while read f; do
+git -c core.quotepath=off diff --name-only | while read f; do
   head -20 "$f" 2>/dev/null | rg "^(import|from|use |require)" || true
 done
 ```
@@ -250,6 +250,8 @@ Provide recommendation:
 Write findings to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Exit Criteria
 

@@ -79,7 +79,10 @@ Skip graph-specific steps.
      process_data --> cache.store
    ```
 
-5. **Show criticality breakdown**:
+   Each flow's `edges` lists its caller-to-callee pairs.
+
+5. **Show criticality breakdown** from the flow's
+   `criticality_factors`:
    - File spread: how many files the flow touches
    - Security sensitivity: auth/crypto code in the path
    - Test coverage gaps: untested nodes in the flow

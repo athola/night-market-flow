@@ -188,6 +188,8 @@ to the next tier or reporting results.
 Write findings to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Exit Criteria
 

@@ -41,9 +41,20 @@ _BASE_CANDIDATES = ("origin/main", "origin/master", "main", "master")
 _NUMSTAT_FIELDS = 3
 
 
+# The output is parsed, so user config must not reshape it: paths unquoted
+# and relative to the top level, no color, no signature lines.
+_STABLE_OUTPUT = (
+    "core.quotepath=off",
+    "color.ui=false",
+    "diff.relative=false",
+    "log.showSignature=false",
+)
+
+
 def _git(args: list[str], cwd: Path | None) -> str:
+    options = [word for setting in _STABLE_OUTPUT for word in ("-c", setting)]
     completed = subprocess.run(
-        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+        ["git", *options, *args], cwd=cwd, capture_output=True, text=True, check=True
     )
     return completed.stdout
 

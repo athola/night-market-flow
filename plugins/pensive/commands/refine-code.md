@@ -186,6 +186,6 @@ When `--apply` is used:
 
 - `code-refinement` skill: Analysis dimensions and detection patterns
 - `code-refiner` agent: Orchestration implementation
-- `/cleanup` command: Unified cleanup orchestrator (conserve, if available)
+- `/unbloat --cleanup`: Unified cleanup orchestrator (conserve, if available)
 - `conserve:code-quality-principles`: KISS/YAGNI/SOLID reference (if available)
 - `archetypes:architecture-paradigms`: Paradigm detection (if available)

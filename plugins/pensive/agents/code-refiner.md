@@ -206,4 +206,4 @@ Escalate when:
 - `pensive:code-reviewer` agent: Bug-focused review (complementary)
 - `conserve:unbloat-remediator` agent: Dead code removal (complementary)
 - `/refine-code` command: User-facing interface
-- `/cleanup` command: Unified orchestrator (if conserve installed)
+- `/unbloat --cleanup`: Unified orchestrator (if conserve installed)

@@ -23,9 +23,13 @@ AI-assisted coding produces qualitatively different duplication:
 
 ### 1. Exact Block Duplication
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by Read, and
+the Bash tool does not set it. Set it first to the pensive plugin
+directory, which holds `skills/` and `scripts/`.
+
 ```bash
 # conserve's exact-block scan
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the pensive plugin directory}/scripts/_vendored_leyline_sibling_plugins.py" \
   conserve scripts/detect_duplicates.py . --min-lines 5
 ```
 
@@ -42,7 +46,7 @@ done | sort | uniq -d -w 100
 
 ```bash
 # Python: one name, different bodies, several files (conserve census)
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the pensive plugin directory}/scripts/_vendored_leyline_sibling_plugins.py" \
   conserve scripts/detect_duplicates.py . --format json | \
   python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['competing_implementations'], indent=1))"
 

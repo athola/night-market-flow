@@ -131,10 +131,14 @@ Build the graph once per tree, and name tree-sitter when doing so. A
 system `python3` may lack it, and the build then exits with "no nodes
 created":
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by Read, and
+the Bash tool does not set it. Set it first to the pensive plugin
+directory, which holds `skills/` and `scripts/`.
+
 ```bash
 uv tool run --with "tree-sitter>=0.23,<1" \
-  --with "tree-sitter-language-pack>=0.3,<3" python \
-  "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+  --with "tree-sitter-language-pack>=0.3,<3" --with "igraph>=1.0.0,<2" python \
+  "${CLAUDE_PLUGIN_ROOT:?set it to the pensive plugin directory}/scripts/_vendored_leyline_sibling_plugins.py" \
   gauntlet scripts/graph_build.py <root>
 ```
 

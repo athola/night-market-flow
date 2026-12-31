@@ -14,6 +14,7 @@ HEAD would be empty.
 from __future__ import annotations
 
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -75,9 +76,31 @@ def _git(*args: str) -> str:
     return result.stdout.strip()
 
 
+# A heredoc body is data: quotes in it need not balance.
+_HEREDOC_BODY = re.compile(
+    r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n.*?^[ \t]*\2[ \t]*$",
+    re.DOTALL | re.MULTILINE,
+)
+_COMMAND_END = re.compile(r"[;&|\n)]+")
+
+
 def _explicit_base(command: str) -> str | None:
-    """Return the branch named by ``--base``/``-B`` in the gh command."""
-    tokens = shlex.split(command)
+    """Return the branch named by ``--base``/``-B`` of ``gh pr create``.
+
+    Only that command's own words count: ``git checkout -B name`` before or
+    after it names no PR base.
+    """
+    code = _HEREDOC_BODY.sub("", command.replace("\\\n", " "))
+    lexer = shlex.shlex(
+        code[code.index("gh pr create") :], posix=True, punctuation_chars=";&|()<>\n"
+    )
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    tokens: list[str] = []
+    for token in lexer:
+        if _COMMAND_END.fullmatch(token):
+            break
+        tokens.append(token)
     for i, token in enumerate(tokens):
         if token.startswith("--base="):
             return token.split("=", 1)[1]

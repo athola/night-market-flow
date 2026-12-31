@@ -12,7 +12,6 @@ Static-analysis hot-spot review for time and space complexity.
 ```bash
 /performance-review                  # scan changed files
 /performance-review path/to/file.py  # scan one file
-/performance-review --tier 1         # force Tier 1 only (skip gauntlet)
 ```
 
 ## What It Does
@@ -102,7 +101,7 @@ may lack it and then builds nothing:
 
 ```bash
 uv tool run --with "tree-sitter>=0.23,<1" \
-  --with "tree-sitter-language-pack>=0.3,<3" python \
+  --with "tree-sitter-language-pack>=0.3,<3" --with "igraph>=1.0.0,<2" python \
   "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
   gauntlet scripts/graph_build.py <root>
 ```

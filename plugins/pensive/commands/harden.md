@@ -69,9 +69,10 @@ practices for Python and Rust.
 6. **Validation.** After applying, re-runs gates (tests, lint,
    type-check) to confirm no behavior change.
 7. **Report.** Markdown report saved to
-   `reviews/harden-<date>.md`. A summary is posted to GitHub
-   Discussions via `plugins/abstract/scripts/post_review_insights.py` when run on a
-   PR with `ABSTRACT_GITHUB_POSTING=1` set. Otherwise it prints the findings.
+   `reviews/harden-<date>.md`. On a PR, the abstract plugin's
+   `scripts/post_review_insights.py` posts a summary to GitHub
+   Discussions when `ABSTRACT_GITHUB_POSTING=1` is set, and prints the
+   findings otherwise.
 
 ## Scope
 

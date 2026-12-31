@@ -44,8 +44,8 @@ Pass a directory path to limit analysis
 
 Cartograph has no Python `src/` module. All analysis logic is in
 the `codebase-explorer` agent and the `cartograph:*` skills. The
-hooks directory provides a single PostToolUse hook that triggers
-diagram generation. No Python package is installed.
+hooks directory provides a single PostToolUse hook that refreshes
+community detection after a graph build. No Python package is installed.
 
 ## Requirements
 

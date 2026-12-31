@@ -7,7 +7,6 @@ from typing import Any
 
 from ..rust_review_data import (
     ARC_MUTEX_RE,
-    ASYNC_CALL_RE,
     ASYNC_FN_RE,
     MIXED_BORROWS_MUT_RE,
     MUTEX_NEW_RE,
@@ -18,8 +17,13 @@ from .line_cache import LineCacheMixin, described_finding
 
 __all__ = ["OwnershipMixin"]
 
-_MOVE_RE = re.compile(r"\blet\s+(\w+)\s*=\s*(\w+)\s*;")
-_AMP_W_RE = re.compile(r"&\w+")
+# The source must be a name: binding a literal moves nothing.
+_MOVE_RE = re.compile(r"\blet\s+(\w+)\s*=\s*(?!(?:true|false)\b)([A-Za-z_]\w*)\s*;")
+_AMP_W_RE = re.compile(r"&(?!mut\b)\w+")
+_ASYNC_FN_NAME_RE = re.compile(r"\basync\s+(?:unsafe\s+)?fn\s+(\w+)")
+# These take futures and drive them, so no `.await` follows the call.
+_FUTURE_CONSUMER_RE = re.compile(r"\b(?:join|try_join|select)!|\b(?:spawn|block_on)\(")
+_LET_RE = re.compile(r"\blet\s+(?:mut\s+)?(\w+)")
 _FN_SIG_RE = re.compile(r"^\s*(pub\s+)?(async\s+)?fn\s+")
 _TRAIT_DEF_LINE_RE = re.compile(r"^\s*(pub\s+)?trait\s+")
 
@@ -138,6 +142,7 @@ class OwnershipMixin(LineCacheMixin):
         send_sync_issues = []
 
         lines = self._get_lines(content)
+        call_re = _async_call_re(content)
         for i, (line, in_async_fn) in enumerate(zip(lines, _async_body_flags(lines))):
             if not in_async_fn:
                 continue
@@ -149,7 +154,7 @@ class OwnershipMixin(LineCacheMixin):
                         "std::thread::sleep in async - use tokio::time",
                     )
                 )
-            if _missing_await(lines, i):
+            if call_re is not None and _missing_await(lines, i, call_re):
                 missing_awaits.append(
                     described_finding(
                         i + 1, "missing_await", "Async function call without .await"
@@ -266,16 +271,32 @@ def _safe_sync_patterns(line_num: int, line: str) -> list[dict[str, Any]]:
     return found
 
 
-def _missing_await(lines: list[str], index: int) -> bool:
-    """Return True for a ``fetch_data()`` async call with no ``.await`` nearby.
+def _async_call_re(content: str) -> re.Pattern[str] | None:
+    """Match a call to an ``async fn`` this file defines, None if it has none."""
+    names = sorted(set(_ASYNC_FN_NAME_RE.findall(content)))
+    if not names:
+        return None
+    return re.compile(
+        rf"(?<![\w.:])(?<!fn )(?:self\.|Self::)?(?:{'|'.join(names)})\s*\("
+    )
 
-    The call must match ``ASYNC_CALL_RE`` and no ``.await`` may appear on
-    its line or the two after it.
+
+def _missing_await(lines: list[str], index: int, call_re: re.Pattern[str]) -> bool:
+    """Return True for an async call that nothing is seen to await.
+
+    No ``.await`` may appear on its line or the two after it. A future bound
+    by ``let`` and awaited or joined further down counts as awaited.
     """
     line = lines[index]
-    if not ASYNC_CALL_RE.search(line):
+    if not call_re.search(line) or _FUTURE_CONSUMER_RE.search(line):
         return False
-    has_await = any(
-        ".await" in lines[j] for j in range(index, min(len(lines), index + 3))
+    if any(".await" in after for after in lines[index : index + 3]):
+        return False
+    bound = _LET_RE.search(line)
+    if bound is None:
+        return True
+    name = bound.group(1)
+    driven = re.compile(
+        rf"\b{name}\b\s*\.await|(?:join|try_join|select)!\s*\([^)]*\b{name}\b"
     )
-    return not has_await and "fetch_data()" in line
+    return not any(driven.search(after) for after in lines[index + 1 :])

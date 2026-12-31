@@ -84,7 +84,10 @@ const drawn = await parallel(
 // A lens whose mapper returned nothing drew no diagram. Reconciling
 // fewer lenses than were asked for is a partial atlas, and it says so.
 const missing = lenses.filter((lens, index) => !drawn[index]).map((lens) => lens.key)
-const produced = drawn.filter(Boolean)
+// The roster names each lens. An agent's own label for it may differ.
+const produced = drawn
+  .map((diagram, index) => diagram && { ...diagram, lens: lenses[index].key })
+  .filter(Boolean)
 
 if (missing.length) log(`no diagram from ${missing.join(', ')}`)
 

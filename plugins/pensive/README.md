@@ -132,8 +132,8 @@ and evidence logging.
 ## Session Forking (Claude Code 2.0.73+)
 
 Fork sessions for parallel specialized reviews.
-For example, use `claude --fork-session --session-id "security-audit"` to
-isolate a security audit while maintaining the main review context.
+For example, use `claude --continue --fork-session` to isolate a security
+audit while maintaining the main review context.
 Extract findings before closing the fork
 and synthesize them into the final report.
 

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 # Keywords indicating a commit is fixing a previous commit
 FIX_KEYWORDS = re.compile(
-    r"\b(fix|revert|patch|hotfix)\b",
+    r"\b(?:fix|hotfix|patch)(?:es|ed|ing)?\b|\brevert(?:s|ed|ing)?\b",
     re.IGNORECASE,
 )
 

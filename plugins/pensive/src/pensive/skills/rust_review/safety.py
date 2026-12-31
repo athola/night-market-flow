@@ -110,7 +110,7 @@ class SafetyMixin(LineCacheMixin):
                     use_after_free.append(freed)
             if "Box::from_raw" in line:
                 unsafe_operations.append(described_finding(n, *_BOX_FROM_RAW))
-            if LIFETIME_ANNOTATION_RE.search(line) or "lifetime" in line.lower():
+            if LIFETIME_ANNOTATION_RE.search(line):
                 lifetime_issues.append(described_finding(n, *_LIFETIME))
 
         return {

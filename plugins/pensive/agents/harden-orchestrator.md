@@ -101,9 +101,9 @@ skills rather than re-implementing them.
 8. **Apply and validate**: discrete commit per approved finding,
    re-run gates, revert on gate failure.
 9. **Report**: write `reviews/harden-<date>.md`, and optionally
-   post to Discussions via
-   `plugins/abstract/scripts/post_review_insights.py`, which posts only with
-   `ABSTRACT_GITHUB_POSTING=1` set.
+   post to Discussions with the abstract plugin's
+   `scripts/post_review_insights.py`, which posts only with
+   `ABSTRACT_GITHUB_POSTING=1` set. The harden playbook has the call.
 
 Every finding must cite a real `file:line` and a verbatim
 `Anchor` copied from that line. Before reporting, write

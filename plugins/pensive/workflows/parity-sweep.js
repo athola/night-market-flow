@@ -16,7 +16,7 @@
 //
 // It reports. It changes no code and does not decide which platform is
 // right. At most four platforms and five verified mismatches keep a run
-// under ten agents.
+// within ten agents.
 
 export const meta = {
   name: 'parity-sweep',
@@ -119,7 +119,10 @@ const inventories = await parallel(
   ),
 )
 
-const found = inventories.filter(Boolean)
+// The roster names each platform. An agent's own label for it may differ.
+const found = inventories
+  .map((inventory, index) => inventory && { ...inventory, platform: swept[index].name })
+  .filter(Boolean)
 const missing = swept.filter((_, index) => !inventories[index]).map((p) => p.name)
 // A platform with no inventory would look like it lacks every feature.
 if (found.length < 2) {
@@ -138,14 +141,18 @@ const alignment = await agent(
   { label: 'align', phase: 'Align', schema: ALIGNMENT },
 )
 
-const proposed = alignment ? alignment.mismatches : []
+// A dead align agent compared nothing, which must not read as parity.
+if (!alignment) {
+  log('no result from the align stage. No platform was compared')
+  return { started: true, failed: 'align', next: 'Run the sweep again.', missing, dropped }
+}
+const proposed = alignment.mismatches
 const toVerify = proposed.slice(0, MAX_VERIFIED)
 const unverified = proposed.slice(MAX_VERIFIED).map((m) => m.feature)
 if (unverified.length) log(`${unverified.length} proposed mismatches left unverified`)
 
-const roots = found
-  .map((inv) => swept.find((p) => p.name === inv.platform))
-  .filter(Boolean)
+const roots = swept
+  .filter((_, index) => inventories[index])
   .map((p) => `${p.name} at ${p.root}`)
   .join(', ')
 

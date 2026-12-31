@@ -16,6 +16,7 @@ _GAUNTLET_SRC = Path(__file__).resolve().parents[3] / "gauntlet" / "src"
 sys.path.insert(0, str(_HOOKS_DIR))
 sys.path.insert(0, str(_GAUNTLET_SRC))
 
+import graph_community_refresh  # noqa: E402 - sys.path modified above
 from graph_community_refresh import main  # noqa: E402 - sys.path modified above
 
 from gauntlet.graph import GraphStore  # noqa: E402 - sys.path modified above
@@ -535,3 +536,59 @@ class TestTheHookRunsOnlyInstalledGauntletCode:
         ) as detect:
             assert main(payload) is not None
         detect.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        'uv tool run --with-editable "/p[graph]" python \\\n  "/p/scripts/graph_build.py" .',
+        "cd /tmp/x\npython3 scripts/graph_build.py .",
+    ],
+)
+def test_a_multi_line_build_command_is_recognized(command: str) -> None:
+    assert graph_community_refresh._ran_graph_build(command) is not None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat <<'EOF' > notes\npython3 /repo/graph_build.py .\nEOF",
+        'git commit -m "docs\npython3 /repo/graph_build.py"',
+    ],
+)
+def test_text_that_only_quotes_a_build_is_ignored(command: str) -> None:
+    assert graph_community_refresh._ran_graph_build(command) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python3 /x/graph_build.py {root}",
+        "python3 /x/graph_build.py --base-ref HEAD '{root}' && echo done",
+    ],
+)
+def test_the_graph_that_was_built_is_the_one_refreshed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    here, built = tmp_path / "here", tmp_path / "built"
+    for root in (here, built):
+        (root / ".gauntlet").mkdir(parents=True)
+        GraphStore(str(root / ".gauntlet" / "graph.db")).close()
+    monkeypatch.chdir(here)
+    opened: list[str] = []
+
+    def record(graph: GraphStore) -> list[dict]:
+        opened.extend(
+            row[2] for row in graph._conn.execute("PRAGMA database_list") if row[2]
+        )
+        return []
+
+    with patch("gauntlet.communities.detect_communities", side_effect=record):
+        main(
+            {
+                "tool_name": "Bash",
+                "tool_input": {"command": command.format(root=built)},
+            }
+        )
+
+    assert opened == [str((built / ".gauntlet" / "graph.db").resolve())]

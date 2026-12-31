@@ -15,7 +15,13 @@ from .line_cache import LineCacheMixin, described_finding
 
 __all__ = ["CargoBuildMixin"]
 
-_CARGO_DEP_LINE_RE = re.compile(r'(\w+)\s*=\s*"([^"]+)"')
+_CARGO_DEP_LINE_RE = re.compile(r'([\w-]+)\s*=\s*(?:"([^"]*)"|\{(.*)\})')
+_CARGO_VERSION_KEY_RE = re.compile(r'\bversion\s*=\s*"([^"]*)"')
+# [dependencies], its dev, build, workspace and target variants, and the
+# one-crate table form [dependencies.name].
+_DEPENDENCY_HEADER_RE = re.compile(
+    r"\[(?:target\..+\.|workspace\.)?(?:dev-|build-)?dependencies(?:\.([\w-]+))?\]"
+)
 _FEATURE_LINE_RE = re.compile(r"(\w+)\s*=\s*\[(.*)\]")
 _OPENSSL_OLD_RE = re.compile(r'openssl.*"0\.')
 
@@ -25,23 +31,41 @@ def _iter_toml_sections(
 ) -> list[tuple[str, str]]:
     """Yield (line, section_name) pairs from TOML content.
 
-    Tracks which [section] each line belongs to, skipping
-    section headers themselves.
+    Tracks which [section] each line belongs to, skipping section headers.
+    A [dependencies.name] table comes back as the one inline-table line
+    that means the same.
     """
     results: list[tuple[str, str]] = []
     current_section = ""
+    table_name = ""
+    table_body: list[str] = []
+
+    def close_table() -> None:
+        if table_name:
+            inline = f"{table_name} = {{ {', '.join(table_body)} }}"
+            results.append((inline, "dependencies"))
+
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
-            if "[dependencies]" in line:
-                current_section = "dependencies"
-            elif "[features]" in line:
+            close_table()
+            table_name, table_body = "", []
+            header = _DEPENDENCY_HEADER_RE.fullmatch(stripped)
+            if header:
+                table_name = header.group(1) or ""
+                current_section = "" if table_name else "dependencies"
+            elif stripped == "[features]":
                 current_section = "features"
             else:
                 current_section = ""
             continue
-        if current_section and "=" in line and not stripped.startswith("#"):
+        if "=" not in line or stripped.startswith("#"):
+            continue
+        if table_name:
+            table_body.append(stripped)
+        elif current_section:
             results.append((line, current_section))
+    close_table()
     return results
 
 
@@ -104,10 +128,15 @@ class CargoBuildMixin(LineCacheMixin):
         version_issues: list[dict[str, str]],
         security_concerns: list[dict[str, str]],
     ) -> None:
-        """Process a single dependency line from [dependencies]."""
+        """Process a single line from a dependencies section."""
         deps = _CARGO_DEP_LINE_RE.match(line.strip())
+        name = ""
         if deps:
-            name, version = deps.groups()
+            name, version, table = deps.groups()
+            if version is None:
+                # A path or git dependency has no version key.
+                found = _CARGO_VERSION_KEY_RE.search(table)
+                version = found.group(1) if found else ""
             dependencies.append({"name": name, "version": version})
             # Cargo reads a bare "1.0" as ^1.0. Only "=" pins one version.
             if version.lstrip().startswith("="):
@@ -117,7 +146,7 @@ class CargoBuildMixin(LineCacheMixin):
                         "issue": "Exact version - consider version ranges",
                     }
                 )
-        if "tokio" in line and 'features = ["full"]' in line:
+        if name == "tokio" and 'features = ["full"]' in line:
             version_issues.append(
                 {
                     "dependency": "tokio",

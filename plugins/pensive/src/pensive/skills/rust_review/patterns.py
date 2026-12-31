@@ -33,13 +33,16 @@ _COLLECTION_TYPE_RE = tuple(
         r"\.iter\(\)\.position\(",
     )
 )
+# A format placeholder such as `{}`, `{id}` or `{:?}`. A doubled brace
+# is a literal one.
+_PLACEHOLDER = r"(?<!\{)(?:\{\{)*\{(?!\{)[^{}\"]*\}"
+_SQL_WORDS = r"\b(?:SELECT|INSERT|UPDATE|DELETE|DROP|WHERE)\b"
 _SQL_INJECTION_RE = tuple(
-    re.compile(p)
-    for p in (
-        r'format!\s*\(\s*"[^"]*\b(?:SELECT|INSERT|UPDATE|DELETE|DROP|WHERE)\b[^"]*\{\}',
-        r'format!\s*\(\s*"[^"]*\{\}[^"]*\b(?:SELECT|INSERT|UPDATE|DELETE|DROP|WHERE)\b',
-        r'format!\s*\(\s*"[^"]*\b(?:select|insert|update|delete|drop|where)\b[^"]*\{\}',
-        r'format!\s*\(\s*"[^"]*\{\}[^"]*\b(?:select|insert|update|delete|drop|where)\b',
+    re.compile(pattern)
+    for words in (_SQL_WORDS, r"\b(?:select|insert|update|delete|drop|where)\b")
+    for pattern in (
+        rf'format!\s*\(\s*"[^"]*{words}[^"]*{_PLACEHOLDER}',
+        rf'format!\s*\(\s*"[^"]*{_PLACEHOLDER}[^"]*{words}',
     )
 )
 _CFG_TEST_MISUSE_RE = tuple(
@@ -165,8 +168,8 @@ class PatternsMixin(LineCacheMixin):
                             "line": i + 1,
                             "type": "sql_format_interpolation",
                             "description": (
-                                "format! with SQL keywords and {} "
-                                "interpolation; use parameterized queries"
+                                "format! interpolates into SQL; "
+                                "use parameterized queries"
                             ),
                         }
                     )

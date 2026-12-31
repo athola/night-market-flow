@@ -47,7 +47,6 @@ no-op and Tier 1 still produces findings on Python source.
 ```bash
 /performance-review                  # scan changed files
 /performance-review path/to/file.py  # scan one file
-/performance-review --tier 1         # force Tier 1 only
 ```
 
 The scan itself, outside the command:
@@ -115,7 +114,7 @@ Run the scan over the target files:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" performance \
-  $(git diff --name-only)
+  $(git -c core.quotepath=off diff --name-only)
 ```
 
 It prints JSON with one entry per file: `findings` holds the
@@ -286,6 +285,8 @@ exactly the place where TDD pays off most.
 Write findings to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Exit Criteria
 

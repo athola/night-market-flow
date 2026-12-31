@@ -54,7 +54,6 @@ INDEX_ACCESS_PATTERN = r"\w+\[\d+\]"
 
 # Async patterns
 ASYNC_FN_PATTERN = r"async\s+fn\s+\w+"
-ASYNC_CALL_PATTERN = r"let\s+\w+\s*=\s*\w+\(\)"
 
 # Macros
 DERIVE_MACRO_PATTERN = r"#\[derive\("
@@ -74,20 +73,6 @@ CONST_MAX_PATTERN = r"const\s+MAX:\s*usize"
 
 # Build / Cargo
 TARGET_SECTION_PATTERN = r"\[target\.([^\]]+)\]"
-
-# ── Severity classification map ──────────────────────────────
-
-SEVERITY_MAP: dict[str, str] = {
-    # Critical: memory corruption or concurrency bugs
-    "buffer_overflow": "critical",
-    "data_race": "critical",
-    # High: security or dependency risks
-    "deprecated_dependency": "high",
-    # Medium: likely-incorrect usage
-    "unwrap_usage": "medium",
-    "missing_docs": "medium",
-}
-
 
 # ── Builtin preference patterns (#prefer-builtins) ─────────
 
@@ -551,7 +536,6 @@ PANIC_CALL_RE = re.compile(PANIC_CALL_PATTERN)
 UNWRAP_CALL_RE = re.compile(UNWRAP_CALL_PATTERN)
 INDEX_ACCESS_RE = re.compile(INDEX_ACCESS_PATTERN)
 ASYNC_FN_RE = re.compile(ASYNC_FN_PATTERN)
-ASYNC_CALL_RE = re.compile(ASYNC_CALL_PATTERN)
 DERIVE_MACRO_RE = re.compile(DERIVE_MACRO_PATTERN)
 MACRO_RULES_RE = re.compile(MACRO_RULES_PATTERN)
 DOC_COMMENT_RE = re.compile(DOC_COMMENT_PATTERN)

@@ -159,7 +159,7 @@ Load modules as needed based on review scope:
 
    ```bash
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" rust \
-     $(git diff --name-only -- '*.rs')
+     $(git -c core.quotepath=off diff --name-only -- '*.rs')
    ```
 
    The JSON lists, per file, every audit that matched (`mem_forget`,
@@ -299,6 +299,8 @@ Approve / Approve with actions / Block
 Write findings to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Exit Criteria
 

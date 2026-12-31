@@ -23,7 +23,7 @@ files. Its JSON findings are candidates to confirm against the code:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" rust \
-  $(git diff --name-only -- '*.rs')
+  $(git -c core.quotepath=off diff --name-only -- '*.rs')
 ```
 
 1. **Borrowing & Lifetimes**: Check ownership patterns

@@ -67,13 +67,13 @@ Tell the user: "Run `/gauntlet-graph build` first."
    ```bash
    # Prefer rg for speed; fall back to grep
    if command -v rg &>/dev/null; then
-     git diff --name-only HEAD | while read f; do
+     git -c core.quotepath=off diff --name-only HEAD | while read f; do
        stem="${f%.*}"; stem="${stem##*/}"
        [ -z "$stem" ] && continue  # skip dotfiles (.gitignore etc.)
        rg -l "$stem" . 2>/dev/null
      done | sort -u
    else
-     git diff --name-only HEAD | while read f; do
+     git -c core.quotepath=off diff --name-only HEAD | while read f; do
        stem="${f%.*}"; stem="${stem##*/}"
        [ -z "$stem" ] && continue  # skip dotfiles (.gitignore etc.)
        grep -rl "$stem" . 2>/dev/null
@@ -99,7 +99,7 @@ Tell the user: "Run `/gauntlet-graph build` first."
    It lets a reviewer confirm the finding without re-running the tool.
 
 4. **Highlight untested functions**: List any affected
-   functions that lack test coverage (no TESTED_BY edge).
+   functions that lack test coverage (no test calls them).
 
 5. **Show overall risk**: Display the overall risk level
    (low/medium/high) based on the maximum risk score.
@@ -117,6 +117,8 @@ Tell the user: "Run `/gauntlet-graph build` first."
 Write findings to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Exit Criteria
 

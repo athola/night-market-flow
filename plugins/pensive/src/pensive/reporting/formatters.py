@@ -121,7 +121,9 @@ class SarifFormatter:
                         {
                             "physicalLocation": {
                                 "artifactLocation": {"uri": file_path},
-                                "region": {"startLine": line_num},
+                                # SARIF counts lines from 1. A file that could
+                                # not be read is reported at line 0.
+                                "region": {"startLine": max(line_num, 1)},
                             }
                         }
                     ],

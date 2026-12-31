@@ -101,7 +101,7 @@ Changes to one concept require touching many files:
 ```bash
 # Heuristic: functions/classes with same name prefix across many files
 grep -rn "^def " --include="*.py" . | sed 's/def //;s/(.*//' | \
-  awk -F: '{print $2}' | sed 's/_.*//' | sort | uniq -c | sort -rn | \
+  awk -F: '{print $3}' | sed 's/_.*//' | sort | uniq -c | sort -rn | \
   awk '$1>4{print "SCATTERED_CONCEPT ("$1" files):", $2}'
 ```
 

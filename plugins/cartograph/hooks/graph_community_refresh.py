@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 from typing import Any
@@ -32,13 +33,59 @@ def _find_graph_db() -> Path | None:
 # `NAME=value` assignments, `time`, and `uv run` or
 # `uv tool run` with its options.
 _RUNS_GRAPH_BUILD = re.compile(
-    r"(?:^|[;&|(])\s*"
+    r"(?:^|[;&|(\n])\s*"
     r"(?:(?:[A-Za-z_]\w*=\S*|time|uv\s+(?:tool\s+)?run"
     r"(?:\s+-\S+(?:\s+(?:\"[^\"]*\"|[^-\s\"]\S*))?)*)\s+)*"
     r"(?:\S*python[\d.]*\s+(?:-\S+\s+)*)?"
     r"(?P<script>\"[^\"]*graph_build\.py\"|'[^']*graph_build\.py'"
     r"|\S*graph_build\.py\b)"
 )
+
+
+# Text a shell passes on as data: a heredoc body and a quoted string that
+# spans lines. Neither runs a command, whatever its lines look like.
+_HEREDOC_BODY = re.compile(
+    r"<<-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n.*?^[ \t]*\2[ \t]*$",
+    re.DOTALL | re.MULTILINE,
+)
+_QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
+
+
+def _ran_graph_build(command: str) -> re.Match[str] | None:
+    """Match a run of graph_build.py, None when *command* only mentions it.
+
+    The match's ``string`` is the command with heredoc bodies and multi-line
+    quotes removed, so what follows ``end()`` is the run's arguments.
+    """
+    code = _HEREDOC_BODY.sub("", command.replace("\\\n", " "))
+    code = _QUOTED.sub(lambda m: '""' if "\n" in m.group() else m.group(), code)
+    return _RUNS_GRAPH_BUILD.search(code)
+
+
+def _built_graph_db(arguments: str) -> Path | None:
+    """Find the database under the root that graph_build.py was given.
+
+    None when the arguments name no root that holds one, which covers an
+    unexpanded variable and a path relative to a directory the command
+    changed into.
+    """
+    lexer = shlex.shlex(arguments, posix=True, punctuation_chars=";&|()<>\n")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        return None
+    words = iter(tokens)
+    for word in words:
+        if word[0] in lexer.punctuation_chars:
+            break
+        if word == "--base-ref":
+            next(words, None)
+        elif not word.startswith("-"):
+            candidate = Path(word).expanduser() / ".gauntlet" / "graph.db"
+            return candidate.resolve() if candidate.is_file() else None
+    return None
 
 
 def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
@@ -52,7 +99,7 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
         return None
 
     command = tool_input.get("command", "")
-    ran = _RUNS_GRAPH_BUILD.search(command)
+    ran = _ran_graph_build(command)
     if ran is None:
         return None
 
@@ -62,7 +109,7 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     # 1 and this hook returned None on every invocation since it was written.
     # The Bash tool_response has no exit code to consult in any case.
 
-    db_path = _find_graph_db()
+    db_path = _built_graph_db(ran.string[ran.end() :]) or _find_graph_db()
     if db_path is None:
         return None
 

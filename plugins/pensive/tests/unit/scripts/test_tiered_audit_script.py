@@ -26,6 +26,12 @@ def _git(repo: Path, *args: str) -> str:
 
 
 def _commit(repo: Path, message: str) -> str:
+    """Commit every change.
+
+    Give a file a new length each time it is rewritten. Git compares size and
+    timestamp first, so when the clock steps back a same-length edit made
+    right after a commit goes unseen and there is nothing to commit.
+    """
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", message)
     return _git(repo, "rev-parse", "HEAD")
@@ -52,7 +58,7 @@ def noisy_repo(tmp_path: Path) -> tuple[Path, str]:
     _commit(repo, "feat: add pkg")
 
     for round_number in range(3):
-        (module / "f0.py").write_text(f"VALUE = {round_number + 10}\n")
+        (module / "f0.py").write_text(f"VALUE = {10 ** (round_number + 1)}\n")
         (module / f"f{round_number + 1}.py").write_text("VALUE = 99\n")
         _commit(repo, f"fix: patch f0 again ({round_number})")
 
@@ -73,7 +79,7 @@ def quiet_repo(tmp_path: Path) -> tuple[Path, str]:
     _git(repo, "config", "user.name", "Audit")
     (repo / "a.py").write_text("x = 1\n")
     base = _commit(repo, "chore: seed")
-    (repo / "a.py").write_text("x = 2\n")
+    (repo / "a.py").write_text("x = 20\n")
     _commit(repo, "feat: bump")
     return repo, base
 
@@ -101,7 +107,7 @@ class TestCollect:
         _git(repo, "config", "user.name", "Audit")
         (repo / "a.py").write_text("x = 1\n")
         base = _commit(repo, "chore: seed")
-        (repo / "a.py").write_text("x = 2\n")
+        (repo / "a.py").write_text("x = 20\n")
         _commit(repo, "feat: bump")
         results, _ = collect(base, repo)
         assert results.all_flags() == []
@@ -124,9 +130,9 @@ class TestFixOnFixUsesFileSets:
         (repo / "x").write_text("0\n")
         (repo / "y").write_text("0\n")
         base = _commit(repo, "chore: seed")
-        (repo / "x").write_text("1\n")
+        (repo / "x").write_text("10\n")
         _commit(repo, "fix: x")
-        (repo / second_file).write_text("2\n")
+        (repo / second_file).write_text("200\n")
         _commit(repo, f"fix: {second_file}")
         return repo, base
 
@@ -147,7 +153,7 @@ class TestFixOnFixUsesFileSets:
         repo, base = self._two_fixes(tmp_path, "y")
         _git(repo, "mv", "x", "z")
         _commit(repo, "fix: move x to z")
-        (repo / "z").write_text("3\n")
+        (repo / "z").write_text("3000\n")
         _commit(repo, "fix: z")
         results, _ = collect(base, repo)
         details = [f.detail for f in results.all_flags() if f.reason == "fix-on-fix"]

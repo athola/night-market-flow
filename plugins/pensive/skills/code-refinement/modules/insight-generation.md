@@ -26,8 +26,12 @@ Improvement.
 
 3. Post via the insight engine:
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by Read, and
+the Bash tool does not set it. Set it first to the pensive plugin
+directory, which holds `skills/` and `scripts/`.
+
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/_vendored_leyline_sibling_plugins.py" \
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the pensive plugin directory}/scripts/_vendored_leyline_sibling_plugins.py" \
   abstract scripts/post_insights_to_discussions.py <<'JSON'
 [
   {

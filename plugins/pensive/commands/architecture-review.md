@@ -28,7 +28,8 @@ assessment workflow, the ADR checks and the output format.
 - Multiple module boundary violations (>2), OR
 - Conflicting design principles detected
 
-**Checkpoint invocation** (automatic, after Risk Assessment):
+**Checkpoint invocation** (automatic, after Risk Assessment). Without the
+attune plugin, put the blocking items to the user and wait for a decision:
 
 ```markdown
 Skill(attune:war-room-checkpoint) with context:

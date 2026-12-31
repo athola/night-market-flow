@@ -154,7 +154,8 @@ find . -not -path "*/.venv/*" -not -path "*/__pycache__/*" \
 Load relevant modules and execute analysis per tier level.
 For dimension 7 (Additive Bias), run `Skill(imbue:justify-playbook)`
 to compute the bias score, check Iron Law compliance,
-and flag unnecessary additions or workarounds.
+and flag unnecessary additions or workarounds. Without the imbue plugin,
+list the additions you would not make and give no score.
 
 ### Step 3: Prioritize (`refine:prioritized`)
 
@@ -249,6 +250,8 @@ arrangement measured to drift (arXiv 2607.17641).
 Write findings to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Exit Criteria
 

@@ -95,7 +95,7 @@ Run coverage tools and identify gaps.
 
 Quick check:
 ```bash
-git diff --name-only | rg 'tests|spec|feature'
+git -c core.quotepath=off diff --name-only | rg 'tests|spec|feature'
 ```
 **Verification:** Run `pytest -v` to verify tests pass.
 
@@ -227,6 +227,8 @@ Approve / Approve with actions / Block
 Write findings to `.review/findings.json`, run the citation verifier
 (`Skill(imbue:review-core)` Step 5), and drop or label `UNVERIFIED` any
 the verifier rejects.
+Without the imbue plugin, check each anchor with `rg -n` and say that the
+verifier did not run.
 
 ## Exit Criteria
 

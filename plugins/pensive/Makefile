@@ -6,7 +6,7 @@
 .PHONY: all ci clean coverage coverage-check debug-variables demo-bug-review demo-makefile-review \
 	demo-pensive-commands demo-refine-code demo-rust-review demo-skill-history demo-skill-review \
 	demo-skills deps-outdated deps-update dev dev-install help install mutation-test plugin-check \
-	quality-check status test test-architecture-review test-bug-review test-edge-case test-file \
+	quality-check status test test-architecture-review test-bug-review test-file \
 	test-full-review test-integration test-makefile-review test-parallel test-pattern \
 	test-refine-code test-rust-review test-skill-history test-skill-review test-structure \
 	test-test-review demo-performance-review test-performance-review
@@ -41,9 +41,6 @@ test: ## Run all tests
 
 test-integration: ## Run only integration tests
 	@$(call pytest_selection,-v -m integration)
-
-test-edge-case: ## Run edge case tests
-	@$(call pytest_selection,-v -m edge_case)
 
 coverage: ## Run tests with coverage report
 	$(PYTEST) --cov=pensive --cov-report=html --cov-report=term-missing
