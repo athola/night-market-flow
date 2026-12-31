@@ -264,19 +264,41 @@ class UsageLogger:
 
         self._update_session_activity()
 
-    def get_recent_operations(self, hours: int = 24) -> list[dict[str, Any]]:
-        """Get operations from the last N hours."""
+    def _read_entries(self) -> list[dict[str, Any]]:
+        """Return every readable entry, oldest first.
+
+        A crash or a full disk can cut a line short. Such lines are skipped,
+        and a warning gives their number, so a short result is not taken for
+        a complete one.
+        """
         if not self.log_file.exists():
             return []
 
-        cutoff = _utc_now_naive() - timedelta(hours=hours)
-        operations = []
-
-        for line in self.log_file.read_text().splitlines():
+        entries: list[dict[str, Any]] = []
+        damaged = 0
+        text = self.log_file.read_text(encoding="utf-8", errors="replace")
+        for line in text.splitlines():
             if not line.strip():
                 continue
             try:
                 entry = json.loads(line)
+            except json.JSONDecodeError:
+                entry = None
+            if isinstance(entry, dict):
+                entries.append(entry)
+            else:
+                damaged += 1
+        if damaged:
+            _log.warning("Skipped %d damaged line(s) in %s", damaged, self.log_file)
+        return entries
+
+    def get_recent_operations(self, hours: int = 24) -> list[dict[str, Any]]:
+        """Get operations from the last N hours."""
+        cutoff = _utc_now_naive() - timedelta(hours=hours)
+        operations = []
+
+        for entry in self._read_entries():
+            try:
                 entry_time = datetime.fromisoformat(entry["timestamp"].rstrip("Z"))
                 if entry_time >= cutoff:
                     operations.append(entry)
@@ -316,23 +338,8 @@ class UsageLogger:
         An entry counts as an error only when its ``success`` field is
         ``False``. An entry with no ``success`` field is not one.
         """
-        if not self.log_file.exists():
-            return []
-
-        errors = []
-        for line in reversed(self.log_file.read_text().splitlines()):
-            if not line.strip():
-                continue
-            try:
-                entry = json.loads(line)
-                if not entry.get("success", True):
-                    errors.append(entry)
-                    if len(errors) >= count:
-                        break
-            except json.JSONDecodeError:
-                continue
-
-        return errors
+        errors = [e for e in self._read_entries() if not e.get("success", True)]
+        return errors[::-1][:count]
 
     def get_session_operations(
         self, session_id: str | None = None
@@ -343,21 +350,9 @@ class UsageLogger:
         """
         target_session = session_id or self.session_id
 
-        if not self.log_file.exists():
-            return []
-
-        operations = []
-        for line in self.log_file.read_text().splitlines():
-            if not line.strip():
-                continue
-            try:
-                entry = json.loads(line)
-                if entry.get("session_id") == target_session:
-                    operations.append(entry)
-            except json.JSONDecodeError:
-                continue
-
-        return operations
+        return [
+            e for e in self._read_entries() if e.get("session_id") == target_session
+        ]
 
 
 def main() -> None:
