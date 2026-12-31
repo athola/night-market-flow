@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     )
 
 from architecture_researcher import (
+    PARADIGMS,
     ArchitectureResearcher,
     load_decision_matrix,
     parse_project_context,
@@ -28,7 +30,11 @@ from attune_init import (
 )
 from project_detector import ProjectDetector
 from template_customizer import TemplateCustomizer
-from template_engine import DEFAULT_PYTHON_VERSION, python_module_name
+from template_engine import (
+    DEFAULT_PYTHON_VERSION,
+    python_module_name,
+    validate_project_name,
+)
 
 PROJECT_TYPES = [
     "web-api",
@@ -439,7 +445,12 @@ def _build_arch_parser() -> argparse.ArgumentParser:
         description="Initialize a project with architecture awareness"
     )
     parser.add_argument("--name", help="Project name")
-    parser.add_argument("--arch", "--architecture", help="Force specific architecture")
+    parser.add_argument(
+        "--arch",
+        "--architecture",
+        choices=PARADIGMS,
+        help="Force specific architecture",
+    )
     parser.add_argument(
         "--project-type", help=f"Kind of project, e.g. {', '.join(PROJECT_TYPES[:3])}"
     )
@@ -529,19 +540,31 @@ def _write_architecture_docs(
     project_path: Path,
     customizer: TemplateCustomizer,
     researcher: ArchitectureResearcher,
-) -> None:
-    """Write ARCHITECTURE.md, the ADR, and the research session JSON."""
+) -> Path:
+    """Write ARCHITECTURE.md, the ADR, and the research session JSON.
+
+    Earlier documents are kept: an existing ARCHITECTURE.md is left alone and
+    the ADR takes the next free number. Returns the ADR's path.
+    """
     print("\n" + "=" * 60)
     print("📚 Generating Documentation")
     print("=" * 60)
 
     arch_readme = project_path / "ARCHITECTURE.md"
-    arch_readme.write_text(customizer.generate_architecture_readme())
-    print(f"✓ Created: {arch_readme}")
+    if arch_readme.exists():
+        print(f"⊘ Skipped (exists): {arch_readme}")
+    else:
+        arch_readme.write_text(customizer.generate_architecture_readme())
+        print(f"✓ Created: {arch_readme}")
 
     adr_dir = project_path / "docs" / "adr"
     adr_dir.mkdir(parents=True, exist_ok=True)
-    adr_file = adr_dir / "001-architecture-paradigm.md"
+    numbers = [
+        int(match.group())
+        for path in adr_dir.glob("*.md")
+        if (match := re.match(r"\d+", path.name))
+    ]
+    adr_file = adr_dir / f"{max(numbers, default=0) + 1:03d}-architecture-paradigm.md"
     adr_file.write_text(customizer.generate_architecture_adr())
     print(f"✓ Created: {adr_file}")
 
@@ -549,14 +572,16 @@ def _write_architecture_docs(
     session_file.parent.mkdir(parents=True, exist_ok=True)
     researcher.save_research_session(session_file)
     print(f"✓ Created: {session_file}")
+    return adr_file
 
 
-def _print_arch_summary(
+def _print_arch_summary(  # noqa: PLR0913, PLR0917 - reports each thing the run produced
     project_path: Path,
     project_name: str,
     recommendation: Any,
     created_files: list,
     arch_dirs: list,
+    adr_file: Path,
 ) -> None:
     """Print the final post-init summary."""
     print("\n" + "=" * 60)
@@ -570,7 +595,7 @@ def _print_arch_summary(
     print(f"📁 Created {len(arch_dirs)} architecture-specific directories")
     print("\n📚 Documentation:")
     print("  - ARCHITECTURE.md - Architecture overview")
-    print("  - docs/adr/001-architecture-paradigm.md - Decision record")
+    print(f"  - {adr_file.relative_to(project_path)} - Decision record")
     print("\n🔗 Next Steps:")
     print(f"  1. cd {project_path}")
     print("  2. make dev-setup")
@@ -586,6 +611,10 @@ def main() -> None:
     args = parser.parse_args()
     project_path = args.path.resolve()
     project_name = args.name or project_path.name
+    try:
+        validate_project_name(project_name)
+    except ValueError as err:
+        sys.exit(f"error: {err}; pass --name")
 
     context_data = context_from_flags(parser, args) or interactive_context_gathering()
     context_data["project_name"] = project_name
@@ -633,9 +662,14 @@ def main() -> None:
         recommendation=recommendation,
     )
 
-    _write_architecture_docs(project_path, customizer, researcher)
+    adr_file = _write_architecture_docs(project_path, customizer, researcher)
     _print_arch_summary(
-        project_path, project_name, recommendation, created_files, arch_dirs
+        project_path,
+        project_name,
+        recommendation,
+        created_files,
+        arch_dirs,
+        adr_file,
     )
 
 

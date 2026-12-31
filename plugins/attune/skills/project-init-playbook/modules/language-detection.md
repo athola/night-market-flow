@@ -50,8 +50,11 @@ Choice [1-3]:
 
 ## Implementation
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+`Read`. Set it to the attune plugin directory before running this.
+
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/project_detector.py" .
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the attune plugin root}/scripts/project_detector.py" .
 ```
 
 The first line names the language, as in `Project: my-app (python)`. The

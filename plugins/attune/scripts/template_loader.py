@@ -20,6 +20,24 @@ class TemplateLoader:
         self.language = language
         self.search_paths = self._get_search_paths()
 
+    @property
+    def override_paths(self) -> list[Path]:
+        """Return the user's template directories, highest priority first.
+
+        Templates render into Makefiles and CI workflows, so a directory is
+        read only when the user chose it: their home folder, or the
+        environment variable. Nothing in the working directory counts.
+        """
+        candidates = [Path.home() / ".claude" / "attune" / "templates"]
+        custom_path = os.environ.get("ATTUNE_TEMPLATES_PATH")
+        if custom_path:
+            candidates.append(Path(custom_path))
+        return [
+            path / self.language
+            for path in candidates
+            if (path / self.language).exists()
+        ]
+
     def _get_search_paths(self) -> list[Path]:
         """Get template search paths in priority order.
 
@@ -27,27 +45,9 @@ class TemplateLoader:
             List of paths to search for templates
 
         """
-        paths = []
+        paths = self.override_paths
 
-        # 1. User custom templates (highest priority)
-        home = Path.home()
-        user_templates = home / ".claude" / "attune" / "templates" / self.language
-        if user_templates.exists():
-            paths.append(user_templates)
-
-        # 2. Project-local templates
-        project_templates = Path.cwd() / ".attune" / "templates" / self.language
-        if project_templates.exists():
-            paths.append(project_templates)
-
-        # 3. Environment variable override
-        custom_path = os.environ.get("ATTUNE_TEMPLATES_PATH")
-        if custom_path:
-            custom = Path(custom_path) / self.language
-            if custom.exists():
-                paths.append(custom)
-
-        # 4. Default plugin templates (lowest priority)
+        # Default plugin templates (lowest priority)
         script_dir = Path(__file__).parent
         default_templates = script_dir.parent / "templates" / self.language
         if default_templates.exists():
@@ -100,7 +100,8 @@ class TemplateLoader:
                     rel_path = template.relative_to(search_path)
                     source = (
                         "custom"
-                        if "claude" in str(search_path) or ".attune" in str(search_path)
+                        if search_path in self.override_paths
+                        or "claude" in str(search_path)
                         else "default"
                     )
                     print(f"  {rel_path} ({source}: {search_path.name})")
@@ -138,7 +139,10 @@ def create_custom_template_dir(
     print("\nTo customize templates:")
     print("  1. Copy templates from plugin to this directory")
     print("  2. Edit templates as needed")
-    print("  3. Templates here will override plugin defaults")
+    if location == "user":
+        print("  3. Templates here will override plugin defaults")
+    else:
+        print(f"  3. Set ATTUNE_TEMPLATES_PATH={base_path} to use them")
 
     return template_dir
 

@@ -2,20 +2,38 @@
 """Initialize Claude Code plugin projects with attune + abstract integration."""
 
 import argparse
+import json
+import sys
 from pathlib import Path
 
 from attune_init import copy_templates, initialize_git
-from template_engine import get_default_variables
+from template_engine import get_default_variables, validate_project_name
 
 
-def create_plugin_structure(project_path: Path, plugin_name: str) -> None:
+def _write_new(path: Path, content: str, force: bool) -> None:
+    """Write *content* unless the file is already there."""
+    if path.exists() and not force:
+        print(f"⊘ Skipped (exists): {path}")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+    print(f"✓ Created: {path}")
+
+
+def create_plugin_structure(
+    project_path: Path, plugin_name: str, force: bool = False
+) -> None:
     """Create Claude Code plugin directory structure.
 
     Args:
         project_path: Path to plugin root
         plugin_name: Name of the plugin
+        force: Overwrite files that already exist
 
     """
+    validate_project_name(plugin_name)
+    description = f"Description of {plugin_name} plugin"
+
     # Create plugin directories
     dirs = [
         ".claude-plugin",
@@ -33,43 +51,37 @@ def create_plugin_structure(project_path: Path, plugin_name: str) -> None:
         dir_path.mkdir(parents=True, exist_ok=True)
         print(f"✓ Created: {dir_path}")
 
-    # Create plugin.json
-    plugin_json = project_path / ".claude-plugin" / "plugin.json"
-    plugin_json.write_text(f"""{{
-  "name": "{plugin_name}",
-  "version": "0.1.0",
-  "description": "Description of {plugin_name} plugin",
-  "commands": [],
-  "skills": [],
-  "agents": [],
-  "keywords": [],
-  "author": {{
-    "name": "Your Name",
-    "url": "https://github.com/yourusername"
-  }},
-  "license": "MIT"
-}}
-""")
-    print(f"✓ Created: {plugin_json}")
-
-    # Create metadata.json
-    metadata_json = project_path / ".claude-plugin" / "metadata.json"
-    metadata_json.write_text(f"""{{
-  "name": "{plugin_name}",
-  "version": "0.1.0",
-  "description": "Description of {plugin_name} plugin",
-  "category": "development-tools",
-  "tags": [],
-  "compatibility": {{
-    "claude_code_min_version": "2.0.0"
-  }}
-}}
-""")
-    print(f"✓ Created: {metadata_json}")
+    manifest = {
+        "name": plugin_name,
+        "version": "0.1.0",
+        "description": description,
+        "commands": [],
+        "skills": [],
+        "agents": [],
+        "keywords": [],
+        "author": {"name": "Your Name", "url": "https://github.com/yourusername"},
+        "license": "MIT",
+    }
+    metadata = {
+        "name": plugin_name,
+        "version": "0.1.0",
+        "description": description,
+        "category": "development-tools",
+        "tags": [],
+        "compatibility": {"claude_code_min_version": "2.0.0"},
+    }
+    for filename, data in (("plugin.json", manifest), ("metadata.json", metadata)):
+        _write_new(
+            project_path / ".claude-plugin" / filename,
+            json.dumps(data, indent=2) + "\n",
+            force,
+        )
 
     # Create README.md
     readme = project_path / "README.md"
-    readme.write_text(f"""# {plugin_name.title()}
+    _write_new(
+        readme,
+        f"""# {plugin_name.title()}
 
 Claude Code plugin for...
 
@@ -107,16 +119,17 @@ make format
 ## License
 
 MIT
-""")
-    print(f"✓ Created: {readme}")
+""",
+        force,
+    )
 
 
-def _create_example_skill(project_path: Path, plugin_name: str) -> None:
+def _create_example_skill(project_path: Path, plugin_name: str, force: bool) -> None:
     example_skill_dir = project_path / "skills" / "example-skill"
-    example_skill_dir.mkdir(parents=True, exist_ok=True)
-
     skill_md = example_skill_dir / "SKILL.md"
-    skill_md.write_text(f"""---
+    _write_new(
+        skill_md,
+        f"""---
 name: example-skill
 description: Example skill for {plugin_name} plugin
 tools: [Read, Write, Bash]
@@ -149,13 +162,16 @@ Assistant: [executes skill]
 ## Related Skills
 
 - `{plugin_name}:other-skill` - Related functionality
-""")
-    print(f"✓ Created: {skill_md}")
+""",
+        force,
+    )
 
 
-def _create_example_command(project_path: Path, plugin_name: str) -> None:
+def _create_example_command(project_path: Path, plugin_name: str, force: bool) -> None:
     example_command = project_path / "commands" / "example.md"
-    example_command.write_text(f"""---
+    _write_new(
+        example_command,
+        f"""---
 name: example
 description: Example command for {plugin_name} plugin
 ---
@@ -187,8 +203,9 @@ Example command demonstrating {plugin_name} plugin functionality.
 ## Related Commands
 
 - `/{plugin_name}:other` - Related command
-""")
-    print(f"✓ Created: {example_command}")
+""",
+        force,
+    )
 
 
 def _copy_hook_templates(project_path: Path, force: bool) -> None:
@@ -206,9 +223,13 @@ def _copy_hook_templates(project_path: Path, force: bool) -> None:
     print("  TDD hook templates installed to hooks/")
 
 
-def _create_plugin_structure_test(project_path: Path, plugin_name: str) -> None:
+def _create_plugin_structure_test(
+    project_path: Path, plugin_name: str, force: bool
+) -> None:
     test_file = project_path / "tests" / "test_plugin_structure.py"
-    test_file.write_text(f'''"""Test {plugin_name} plugin structure."""
+    _write_new(
+        test_file,
+        f'''"""Test {plugin_name} plugin structure."""
 
 import json
 from pathlib import Path
@@ -246,8 +267,9 @@ def test_readme_exists():
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
-''')
-    print(f"✓ Created: {test_file}")
+''',
+        force,
+    )
 
 
 def initialize_plugin_project(
@@ -275,7 +297,7 @@ def initialize_plugin_project(
     print(f"{'=' * 60}\n")
 
     initialize_git(project_path, force=force)
-    create_plugin_structure(project_path, plugin_name)
+    create_plugin_structure(project_path, plugin_name, force)
 
     variables = get_default_variables(
         project_name=plugin_name,
@@ -296,18 +318,13 @@ def initialize_plugin_project(
         force=force,
     )
 
-    scripts_dir = project_path / "scripts"
-    scripts_dir.mkdir(exist_ok=True)
-    (scripts_dir / "__init__.py").write_text("")
+    for package in ("scripts", "tests"):
+        _write_new(project_path / package / "__init__.py", "", force)
 
-    tests_dir = project_path / "tests"
-    tests_dir.mkdir(exist_ok=True)
-    (tests_dir / "__init__.py").write_text("")
-
-    _create_example_skill(project_path, plugin_name)
-    _create_example_command(project_path, plugin_name)
+    _create_example_skill(project_path, plugin_name, force)
+    _create_example_command(project_path, plugin_name, force)
     _copy_hook_templates(project_path, force)
-    _create_plugin_structure_test(project_path, plugin_name)
+    _create_plugin_structure_test(project_path, plugin_name, force)
 
     print(f"\n{'=' * 60}")
     print("✓ Plugin project initialized successfully!")
@@ -359,6 +376,11 @@ def main() -> None:
         project_path = args.path.resolve()
     else:
         project_path = Path.cwd() / "plugins" / args.plugin_name
+
+    try:
+        validate_project_name(args.plugin_name)
+    except ValueError as err:
+        sys.exit(f"error: {err}")
 
     # Create directory if it doesn't exist
     project_path.mkdir(parents=True, exist_ok=True)

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import importlib
-import re
 import shutil
 import subprocess
 import sys
@@ -18,7 +17,9 @@ from template_engine import (
     DEFAULT_PYTHON_VERSION,
     TemplateEngine,
     get_default_variables,
+    validate_project_name,
 )
+from template_loader import TemplateLoader
 
 _TEMPLATES_DIR = Path(__file__).parent.parent / "templates"
 SUPPORTED_LANGUAGES = frozenset({"python", "rust", "typescript"})
@@ -42,6 +43,7 @@ def initialize_git(project_path: Path, force: bool = False) -> bool:
         return True
 
     try:
+        project_path.mkdir(parents=True, exist_ok=True)
         subprocess.run(
             ["git", "init"],
             cwd=project_path,
@@ -56,6 +58,31 @@ def initialize_git(project_path: Path, force: bool = False) -> bool:
         # report and not a reason to abort the whole init.
         print(f"✗ Failed to initialize git: {e}", file=sys.stderr)
         return False
+
+
+def confirm(prompt: str) -> bool:
+    """Ask a yes or no question. No input to read means no."""
+    try:
+        return input(prompt).lower() == "y"
+    except EOFError:
+        print()
+        return False
+
+
+def _template_files(template_dir: Path, language: str) -> dict[Path, Path]:
+    """Map each template's relative path to the file to render.
+
+    The user's own templates replace the bundled ones, file by file.
+    """
+    templates = {
+        path.relative_to(template_dir): path
+        for path in template_dir.rglob("*.template")
+    }
+    for override_dir in reversed(TemplateLoader(language).override_paths):
+        for path in override_dir.rglob("*.template"):
+            templates[path.relative_to(override_dir)] = path
+            print(f"Using custom template: {path}")
+    return templates
 
 
 def copy_templates(  # noqa: PLR0913 - template copying needs language, path, variables, root, and behavioral flags
@@ -104,12 +131,7 @@ def copy_templates(  # noqa: PLR0913 - template copying needs language, path, va
         print(f"📦 Backup directory: {backup_dir}")
 
     # Find all template files
-    template_files = list(template_dir.rglob("*.template"))
-
-    for template_path in template_files:
-        # Calculate relative path from template_dir
-        rel_path = template_path.relative_to(template_dir)
-
+    for rel_path, template_path in _template_files(template_dir, language).items():
         # Remove .template extension for output
         output_rel_str = str(rel_path).replace(".template", "")
 
@@ -141,8 +163,7 @@ def copy_templates(  # noqa: PLR0913 - template copying needs language, path, va
                 print(f"📦 Backed up: {output_path} -> {backup_file}")
 
             if not force:
-                response = input(f"File exists: {output_path}. Overwrite? [y/N]: ")
-                if response.lower() != "y":
+                if not confirm(f"File exists: {output_path}. Overwrite? [y/N]: "):
                     print(f"⊘ Skipped: {output_path}")
                     continue
 
@@ -294,6 +315,14 @@ def create_project_structure(
                 ),
                 (tests_dir / "__init__.py", ""),
                 (
+                    tests_dir / "test_smoke.py",
+                    _load_seed("python", "test_smoke.py.seed", module_name=module_name),
+                ),
+                (
+                    src_dir / "cli.py",
+                    _load_seed("python", "cli.py", project_name=project_name),
+                ),
+                (
                     project_path / "README.md",
                     f"# {project_name}\n\nA new Python project.\n\n"
                     "## Installation\n\n```bash\nuv sync\n```\n\n"
@@ -323,9 +352,14 @@ def create_project_structure(
         )
     elif language == "typescript":
         src_dir = project_path / "src"
+        tests_dir = project_path / "tests"
         _create_structure(
-            [src_dir],
+            [src_dir, tests_dir],
             [
+                (
+                    tests_dir / "hello.test.ts",
+                    _load_seed("typescript", "hello.test.ts"),
+                ),
                 (src_dir / "index.ts", _load_seed("typescript", "index.ts")),
                 (
                     src_dir / "App.tsx",
@@ -476,13 +510,11 @@ def main() -> None:
     detector = ProjectDetector(project_path)
     language = _resolve_language(args.lang, detector)
     project_name = args.name or project_path.name
-    # Templates write the name verbatim into Makefile recipes and TOML.
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", project_name):
+    try:
+        validate_project_name(project_name)
+    except ValueError as err:
         source = "--name" if args.name else "directory name; pass --name"
-        sys.exit(
-            f"error: project name {project_name!r} ({source}) must match "
-            "[A-Za-z0-9][A-Za-z0-9._-]*"
-        )
+        sys.exit(f"error: {err} ({source})")
 
     _print_init_banner(project_name, language, project_path)
 

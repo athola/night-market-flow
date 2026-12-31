@@ -87,7 +87,7 @@ class TestATT003TemplateFiles:
         """typescript/App.tsx template matches expected content."""
         pn = "my-project"
         expected = (
-            'import React from "react";\n\nfunction App() {\n  return (\n'
+            "function App() {\n  return (\n"
             '    <div className="App">\n      <h1>Welcome to '
             + pn
             + "</h1>\n    </div>\n  );\n}\n\nexport default App;\n"

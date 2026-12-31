@@ -46,76 +46,28 @@ Avoid this command if:
 
 ## Validation Checks
 
-### Git Configuration
-- ✅ Git repository initialized
-- ✅ .gitignore present and complete
-- ✅ No large files tracked
-- ✅ No secrets in repository
+The validator checks that files exist. It does not judge their contents,
+beyond counting Makefile targets, pre-commit hooks and `.gitignore` lines.
 
-### Build Configuration
-- ✅ Makefile with standard targets (test, lint, format)
-- ✅ Dependency file present (pyproject.toml, Cargo.toml, package.json)
-- ✅ Version pinning for dependencies
-
-### Code Quality
-- ✅ Pre-commit hooks configured
-- ✅ Linter configuration present
-- ✅ Formatter configuration present
-- ✅ Type checker configured
-
-### CI/CD
-- ✅ Test workflow configured
-- ✅ Lint workflow configured
-- ✅ Type check workflow configured
-- ✅ Workflows use latest action versions
-
-### Project Structure
-- ✅ Source directory present (src/)
-- ✅ Test directory present (tests/)
-- ✅ README.md present
-- ✅ License file present
+| Category | Checks |
+|----------|--------|
+| Git | repository initialized, `.gitignore` present |
+| Build | `pyproject.toml`, `Cargo.toml`, or `package.json` and `tsconfig.json`, and a `Makefile` |
+| Code quality | `.pre-commit-config.yaml`, and `[tool.mypy]` for Python |
+| CI/CD | the language's workflow files under `.github/workflows/` |
+| Structure | `src/`, a test directory (Rust may test inline), `README.md` |
 
 ## Output Format
 
 ```
 Project Validation Report
-========================
+============================================================
 Project: my-awesome-project
-Language: Python
+Language: python
 Path: /home/user/my-awesome-project
-
-Git Configuration
-  ✅ Git repository initialized
-  ✅ .gitignore present (50 patterns)
-
-Build Configuration
-  ✅ pyproject.toml present
-  ✅ Makefile with 15 targets
-  ⚠️  uv.lock is outdated (run: uv sync)
-
-Code Quality
-  ✅ Pre-commit hooks configured (7 hooks)
-  ✅ Ruff configuration present
-  ✅ MyPy strict mode enabled
-
-CI/CD
-  ✅ Test workflow (.github/workflows/test.yml)
-  ✅ Lint workflow (.github/workflows/lint.yml)
-  ❌ Missing: Type check workflow
-
-Project Structure
-  ✅ Source directory: src/my_awesome_project/
-  ✅ Test directory: tests/
-  ✅ README.md present
-  ❌ Missing: LICENSE file
-
-Score: 17/20 (85%)
-
-Recommendations:
-  1. Add .github/workflows/typecheck.yml (run: /attune:upgrade-project --component workflows)
-  2. Add LICENSE file (pick one at https://choosealicense.com)
-  3. Update uv.lock (run: make install)
 ```
+
+The report then lists each check under its category, followed by a score.
 
 ## Exit Codes
 
@@ -135,6 +87,9 @@ Recommendations:
 
 ### Example 2: CI Integration
 
+A CI runner has no plugins installed, so the job runs the script from a
+night-market checkout.
+
 ```yaml
 # .github/workflows/validate.yml
 name: Project Structure Validation
@@ -146,9 +101,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: athola/night-market-flow
+          path: .night-market
       - name: Validate project structure
         run: |
-          python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_project.py" --strict
+          python3 .night-market/plugins/attune/scripts/validate_project.py --strict
 ```
 
 ## Related Commands

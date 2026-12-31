@@ -167,10 +167,10 @@ the Discussion is an additional cross-session discovery channel.
 
 ## Examples
 
-### Initialize Python CLI Project
+### Initialize Python Project
 
 ```bash
-/attune:project-init --lang python --type cli
+/attune:project-init --lang python
 ```
 
 Creates:
@@ -194,10 +194,15 @@ Creates:
 
 ### Custom Templates
 
-Place custom templates in:
-- `~/.claude/attune/templates/` (user-level)
-- `.attune/templates/` (project-level)
+Place custom templates in one of these folders, under a directory named for
+the language:
+
+- `~/.claude/attune/templates/` (user-level, wins over the variable)
 - `$ATTUNE_TEMPLATES_PATH` (environment variable)
+
+Each file replaces the bundled template of the same name. Templates inside
+the project are not read, because they render into Makefiles and CI
+workflows.
 
 ### Reference Projects
 

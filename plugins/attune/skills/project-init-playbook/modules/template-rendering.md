@@ -39,8 +39,11 @@ authors = [
 
 ### 1. Preview
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+`Read`. Set it to the attune plugin directory before running this.
+
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_init.py" \
+python3 "${CLAUDE_PLUGIN_ROOT:?set it to the attune plugin root}/scripts/attune_init.py" \
   --lang python --name my-project --dry-run
 ```
 

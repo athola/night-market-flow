@@ -220,7 +220,10 @@ customization:
 
 ### Override Templates
 
-Place custom templates in `~/.claude/attune/templates/`:
+Place custom templates in `~/.claude/attune/templates/`, or in the folder
+that `ATTUNE_TEMPLATES_PATH` names. Each file replaces the bundled template
+of the same name. Templates inside the project are not read, because they
+render into Makefiles and CI workflows.
 
 ```
 ~/.claude/attune/templates/

@@ -78,11 +78,12 @@ Output:
 
 **Claude Code Tasks Integration** (2.1.16+):
 ```python
-from tasks_manager import TasksManager
+from tasks_manager import ATTUNE_CONFIG, TasksManager
 
 manager = TasksManager(
     project_path=Path("."),
     fallback_state_file=Path(".attune/execution-state.json"),
+    config=ATTUNE_CONFIG,
 )
 
 # Check for resume

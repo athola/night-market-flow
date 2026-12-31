@@ -142,6 +142,7 @@ module = [
     "project_detector",
     "template_customizer",
     "template_engine",
+    "template_loader",
     "version_fetcher",
 ]
 ignore_missing_imports = true

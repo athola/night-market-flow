@@ -34,6 +34,25 @@ def load_decision_matrix() -> dict[str, Any]:
         return result
 
 
+# One per archetypes:architecture-paradigm-<name> skill.
+PARADIGMS = (
+    "client-server",
+    "cqrs-es",
+    "domain-driven",
+    "event-driven",
+    "functional-core",
+    "hexagonal",
+    "layered",
+    "microkernel",
+    "microservices",
+    "modular-monolith",
+    "pipeline",
+    "serverless",
+    "service-based",
+    "space-based",
+)
+
+
 @dataclass
 class ProjectContext:
     """Context about the project being initialized."""
@@ -123,7 +142,7 @@ class ArchitectureResearcher:
     # or "require isolation". These tuples name the paradigms each means.
     SIMPLE_PARADIGMS = ("layered", "functional-core")
     DISTRIBUTED_PARADIGMS = ("microservices", "event-driven", "cqrs-es")
-    ISOLATING_PARADIGMS = ("hexagonal", "clean-architecture", "functional-core")
+    ISOLATING_PARADIGMS = ("hexagonal", "functional-core")
 
     _MATRIX_PRIMARY = 4.0
     _MATRIX_SECONDARY = 2.0

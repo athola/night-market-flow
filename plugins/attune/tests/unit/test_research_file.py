@@ -57,12 +57,11 @@ def test_every_paradigm_the_matrix_names_is_accepted(tmp_path: Path) -> None:
         "layered",
         "functional-core",
         "hexagonal",
-        "clean-architecture",
         "modular-monolith",
         "microservices",
         "event-driven",
         "cqrs-es",
-        "pipes-filters",
+        "pipeline",
     ]
     path = tmp_path / "research.json"
     path.write_text(json.dumps({"preferred": names}))

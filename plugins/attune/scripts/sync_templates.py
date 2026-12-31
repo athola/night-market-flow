@@ -6,6 +6,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from attune_init import confirm
+
 
 class TemplateSynchronizer:
     """Synchronize templates from reference projects."""
@@ -158,10 +160,9 @@ class TemplateSynchronizer:
 
             # Check if template already exists
             if template_path.exists() and not force:
-                response = input(
+                if not confirm(
                     f"  Template exists: {template_file}. Overwrite? [y/N]: "
-                )
-                if response.lower() != "y":
+                ):
                     print(f"  ⊘ Skipped: {template_file}")
                     continue
 

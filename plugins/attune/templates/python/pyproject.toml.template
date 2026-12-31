@@ -12,7 +12,6 @@ keywords = []
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: {{PYTHON_VERSION}}",
 ]
 
@@ -29,6 +28,13 @@ dev = [
 
 [project.scripts]
 {{PROJECT_MODULE}} = "{{PROJECT_MODULE}}.cli:main"
+
+# `make publish-test` uploads here. explicit keeps installs on PyPI.
+[[tool.uv.index]]
+name = "testpypi"
+url = "https://test.pypi.org/simple/"
+publish-url = "https://test.pypi.org/legacy/"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

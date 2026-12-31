@@ -249,7 +249,13 @@ class ProjectValidator:
         tests_dir = self.project_path / "tests"
         test_dir = self.project_path / "test"
 
-        if tests_dir.exists() or test_dir.exists():
+        # Rust unit tests sit beside the code they test.
+        inline = language == "rust" and any(
+            "#[cfg(test)]" in path.read_text(errors="replace")
+            for path in src_dir.rglob("*.rs")
+        )
+
+        if tests_dir.exists() or test_dir.exists() or inline:
             self.results.append(
                 ValidationResult(
                     "test-dir", True, "Test directory present", "structure"

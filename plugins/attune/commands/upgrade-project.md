@@ -39,79 +39,52 @@ Avoid this command if:
 ## What This Command Does
 
 1. **Detects project language** and existing configurations
-2. **Identifies missing configurations**
-3. **Offers to add/update** specific components
-4. **Preserves custom modifications** (merge mode)
+2. **Lists missing and outdated configurations**
+3. **Adds the missing files** of the chosen component
+4. **Replaces outdated files** only with `--update`, keeping each old file
+   as `<name>.bak`
 
 ## Workflow
 
 ```bash
-# 1. Detect project and show status
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/project_detector.py" .
+# Show what is missing or outdated, write nothing
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_upgrade.py" --path . --status
 
-# 2. Show missing configurations
-# Example output:
-# Project: my-project (Python)
-# ✅ .gitignore present
-# ✅ pyproject.toml present
-# ⚠️  Makefile outdated (from 2023, current: 2026)
-# ❌ .pre-commit-config.yaml missing
-# ❌ .github/workflows/typecheck.yml missing
-
-# 3. Ask which to add/update
-# Which configurations to upgrade?
-#   [x] Add .pre-commit-config.yaml
-#   [x] Add .github/workflows/typecheck.yml
-#   [ ] Update Makefile (will preserve custom targets)
-
-# 4. Apply selected upgrades
+# Add the missing files of one component
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/attune_upgrade.py" --path . \
+  --component workflows
 ```
+
+`--update` replaces outdated files, `--dry-run` previews, and `--force`
+skips the prompts. A replaced file is rendered from the template, so copy
+any custom Makefile targets back from the `.bak` file.
 
 ## Components
 
-Available components to upgrade:
+- `makefile`: the Makefile
+- `workflows`: GitHub Actions workflows
+- `pre-commit`: `.pre-commit-config.yaml`
+- `gitignore`: `.gitignore`
+- `build`: `pyproject.toml`, `Cargo.toml`, or `package.json` and
+  `tsconfig.json`
+- `all`: every component (default)
 
-- `makefile` - Update Makefile with new targets
-- `workflows` - Add/update GitHub Actions workflows
-- `pre-commit` - Update pre-commit hook configurations
-- `gitignore` - Update .gitignore with new patterns
-- `dependencies` - Update dependency specifications
-
-## Safety Features
-
-- **Merge mode**: Preserves custom modifications when updating
-- **Backup creation**: Creates `.bak` files before overwriting
-- **Diff preview**: Shows changes before applying
-- **Selective upgrade**: Choose which components to update
+An outdated file is a Makefile without the generated help target, or a
+workflow that pins an older major version of an action.
 
 ## Examples
 
-### Example 1: Add Missing GitHub Workflows
+### Add Missing Workflows
 
 ```bash
 /attune:upgrade-project --component workflows
 ```
 
-Output:
-```
-Detecting project type... Python
-Checking existing workflows...
-  ✅ .github/workflows/test.yml exists
-  ❌ .github/workflows/lint.yml missing
-  ❌ .github/workflows/typecheck.yml missing
-
-Add missing workflows? [Y/n]: y
-✓ Created: .github/workflows/lint.yml
-✓ Created: .github/workflows/typecheck.yml
-```
-
-### Example 2: Update Outdated Makefile
+### Update an Outdated Makefile
 
 ```bash
-/attune:upgrade-project --component makefile
+/attune:upgrade-project --component makefile --update
 ```
-
-Shows diff and asks for confirmation before updating.
 
 ## Validation After Upgrade
 

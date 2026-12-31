@@ -265,11 +265,12 @@ When running in Claude Code 2.1.16+, execution uses the native Tasks system:
 
 ```python
 # TasksManager handles state with dual-mode support
-from tasks_manager import TasksManager
+from tasks_manager import ATTUNE_CONFIG, TasksManager
 
 manager = TasksManager(
     project_path=project_path,
     fallback_state_file=Path(".attune/execution-state.json"),
+    config=ATTUNE_CONFIG,
 )
 
 # Check for resume state

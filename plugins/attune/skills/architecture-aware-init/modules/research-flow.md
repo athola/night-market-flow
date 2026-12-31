@@ -88,8 +88,11 @@ and hand the file to the script:
 {"preferred": ["hexagonal", "functional-core"], "avoid": ["layered"]}
 ```
 
+`${CLAUDE_PLUGIN_ROOT}` is not substituted in a file loaded by
+`Read`. Set it to the attune plugin directory before running this.
+
 ```bash
-uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT}/scripts/attune_arch_init.py" \
+uv tool run --with pyyaml python "${CLAUDE_PLUGIN_ROOT:?set it to the attune plugin root}/scripts/attune_arch_init.py" \
   --research-file research.json
 ```
 

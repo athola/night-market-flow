@@ -112,7 +112,7 @@ architecture-selection phase before scaffolding:
 # Architecture-aware initialization
 /attune:brainstorm                  # Explore project needs
 Skill(architecture-aware-init)      # Select architecture
-/attune:project-init --arch <paradigm> --name my-project
+/attune:arch-init --arch <paradigm> --name my-project
 ```
 
 ## Example Session

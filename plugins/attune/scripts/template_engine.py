@@ -98,6 +98,20 @@ def python_module_name(project_name: str) -> str:
 DEFAULT_PYTHON_VERSION = "3.9"
 
 
+_PROJECT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+
+def validate_project_name(name: str) -> None:
+    """Reject a name that is unsafe to write into Makefiles and TOML.
+
+    Raises:
+        ValueError: The name holds a character outside the allowed set.
+
+    """
+    if not _PROJECT_NAME.fullmatch(name):
+        raise ValueError(f"project name {name!r} must match {_PROJECT_NAME.pattern}")
+
+
 def get_default_variables(  # noqa: PLR0913 - template variables need all defaults
     project_name: str,
     *,

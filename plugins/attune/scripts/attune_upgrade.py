@@ -8,9 +8,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from attune_init import copy_templates
+from attune_init import confirm, copy_templates
 from project_detector import ProjectDetector
-from template_engine import DEFAULT_PYTHON_VERSION, get_default_variables
+from template_engine import (
+    DEFAULT_PYTHON_VERSION,
+    get_default_variables,
+    validate_project_name,
+)
 from version_fetcher import get_default_action_versions
 
 _MAJOR_PIN = re.compile(r"uses:\s*([\w.-]+/[\w.-]+)@v(\d+)")
@@ -43,19 +47,8 @@ class ProjectUpgrader:
         self.language = language
         self.detector = ProjectDetector(project_path)
 
-    def get_missing_files(self, component: str = "all") -> list[str]:
-        """Get list of missing configuration files.
-
-        Args:
-            component: Component to check (all, workflows, makefile, pre-commit, gitignore)
-
-        Returns:
-            List of missing file paths
-
-        """
-        missing = []
-
-        # Define component file mappings
+    def _component_files(self) -> dict[str, list[str]]:
+        """Map each component to the files it owns in this language."""
         components = {
             "gitignore": [".gitignore"],
             "makefile": ["Makefile"],
@@ -77,6 +70,20 @@ class ProjectUpgrader:
             components["workflows"] = [".github/workflows/ci.yml"]
         elif self.language == "typescript":
             components["build"] = ["package.json", "tsconfig.json"]
+        return components
+
+    def get_missing_files(self, component: str = "all") -> list[str]:
+        """Get list of missing configuration files.
+
+        Args:
+            component: Component to check (all, workflows, makefile, pre-commit, gitignore)
+
+        Returns:
+            List of missing file paths
+
+        """
+        missing = []
+        components = self._component_files()
 
         # Filter by component
         if component == "all":
@@ -96,7 +103,7 @@ class ProjectUpgrader:
 
         return missing
 
-    def get_outdated_files(self) -> dict[str, str]:
+    def get_outdated_files(self, component: str = "all") -> dict[str, str]:
         """Check for outdated configuration files.
 
         Returns:
@@ -125,12 +132,22 @@ class ProjectUpgrader:
                     and int(major) < int(current[action][1:])
                 ]
                 if old:
-                    outdated[str(workflow_file.relative_to(self.project_path))] = (
-                        "Using outdated GitHub Actions: "
-                        + ", ".join(dict.fromkeys(old))
+                    outdated[
+                        workflow_file.relative_to(self.project_path).as_posix()
+                    ] = "Using outdated GitHub Actions: " + ", ".join(
+                        dict.fromkeys(old)
                     )
 
-        return outdated
+        if component == "all":
+            return outdated
+        # Every workflow belongs to "workflows", including the user's own.
+        files = self._component_files().get(component, [])
+        return {
+            path: reason
+            for path, reason in outdated.items()
+            if path in files
+            or (component == "workflows" and path.startswith(".github/workflows/"))
+        }
 
     def show_status(self) -> None:  # noqa: PLR0912 - status display checks many config components
         """Show upgrade status for the project."""
@@ -237,7 +254,7 @@ class ProjectUpgrader:
                 print(f"  + {file_path}")
 
             if update_outdated:
-                outdated = self.get_outdated_files()
+                outdated = self.get_outdated_files(component)
                 print(f"\nWould update {len(outdated)} outdated files:")
                 for file_path in outdated:
                     print(f"  ↻ {file_path}")
@@ -270,14 +287,13 @@ class ProjectUpgrader:
 
         # Update outdated files if requested
         if update_outdated:
-            outdated = self.get_outdated_files()
+            outdated = self.get_outdated_files(component)
             if outdated:
                 print(f"\nUpdating {len(outdated)} outdated files...")
                 for file_path in outdated:
-                    response = "y" if force else input(f"Update {file_path}? [y/N]: ")
-                    if response.lower() == "y" and self._replace_outdated(
-                        file_path, variables, templates_root
-                    ):
+                    if (
+                        force or confirm(f"Update {file_path}? [y/N]: ")
+                    ) and self._replace_outdated(file_path, variables, templates_root):
                         affected_files.append(file_path)
 
         return affected_files
@@ -316,6 +332,14 @@ class ProjectUpgrader:
             return False
         return True
 
+    def _directory_name(self) -> str:
+        """Return the directory name, made safe to write into a Makefile."""
+        name = self.project_path.name
+        safe = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-._") or "project"
+        if safe != name:
+            print(f"Using project name {safe!r} for directory {name!r}")
+        return safe
+
     def _infer_variables(self) -> dict[str, str]:
         """Infer template variables from existing project files.
 
@@ -332,7 +356,7 @@ class ProjectUpgrader:
                 # Extract name
                 name_match = re.search(r'name\s*=\s*"([^"]+)"', content)
                 project_name = (
-                    name_match.group(1) if name_match else self.project_path.name
+                    name_match.group(1) if name_match else self._directory_name()
                 )
 
                 # Extract version
@@ -351,6 +375,7 @@ class ProjectUpgrader:
                 )
                 author = author_match.group(1) if author_match else "Your Name"
 
+                validate_project_name(project_name)
                 result: dict[str, str] = get_default_variables(
                     project_name=project_name,
                     language=self.language,
@@ -361,7 +386,7 @@ class ProjectUpgrader:
 
         # Default fallback
         fallback: dict[str, str] = get_default_variables(
-            project_name=self.project_path.name,
+            project_name=self._directory_name(),
             language=self.language,
         )
         return fallback
@@ -446,12 +471,16 @@ def main() -> None:
             print("Upgrade cancelled.")
             sys.exit(0)
 
-    affected_files = upgrader.upgrade(
-        component=args.component,
-        force=args.force,
-        update_outdated=args.update,
-        dry_run=args.dry_run,
-    )
+    try:
+        affected_files = upgrader.upgrade(
+            component=args.component,
+            force=args.force,
+            update_outdated=args.update,
+            dry_run=args.dry_run,
+        )
+    except ValueError as err:
+        # A name from pyproject.toml that cannot be written into a Makefile.
+        sys.exit(f"error: {err}")
 
     if not args.dry_run and affected_files:
         print(f"\n{'=' * 60}")
