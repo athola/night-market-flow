@@ -7,6 +7,7 @@ all Claude plugins to clear cache corruption or version mismatches.
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Protocol
 from unittest.mock import MagicMock, mock_open, patch
@@ -36,6 +37,16 @@ class CaptureFixture(Protocol):
     def readouterr(self) -> CaptureResult:
         """Return captured stdout/stderr."""
         ...
+
+
+@pytest.fixture(autouse=True)
+def _own_temp_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Keep generated scripts out of the machine's own temp directory.
+
+    The tests that mock the write still created the file, and each run of
+    this suite left three empty scripts behind.
+    """
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
 
 
 EXPECTED_REINSTALLABLE_COUNT = 2

@@ -10,6 +10,7 @@ Feature: Additive Bias Defense Skill Validation
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -394,18 +395,19 @@ class TestAdditiveBiasDefenseConsumingSkills:
     """
 
     @pytest.mark.bdd
-    def test_all_consuming_skills_referenced(self) -> None:
-        """Scenario: Expected consuming skills are listed
-        Given the additive-bias-defense SKILL.md
-        When scanning the Integration Contract section
-        Then attune:war-room, sanctum:pr-review, pensive:code-refinement,
-        and conserve:unbloat should all be referenced.
+    def test_consumer_table_matches_the_expected_list(self) -> None:
+        """Scenario: The documented consumers and the tested ones agree
+        Given the Consuming Skills table in SKILL.md
+        When its plugin:skill names are read
+        Then they are exactly the names this module expects.
+
+        Checking one direction only let a consumer be added to the table
+        with nothing here noticing.
         """
-        content = SKILL_FILE.read_text()
-        for skill_ref in EXPECTED_CONSUMING_SKILLS:
-            assert skill_ref in content, (
-                f"Consuming skill '{skill_ref}' not referenced in SKILL.md"
-            )
+        section = SKILL_FILE.read_text().split("### Consuming Skills", 1)[1]
+        table = section.split("\n## ", 1)[0]
+        documented = re.findall(r"^\| `([a-z-]+:[a-z-]+)` \|", table, re.MULTILINE)
+        assert sorted(documented) == sorted(EXPECTED_CONSUMING_SKILLS)
 
 
 class TestAdditiveBiasDefensePluginRegistration:
