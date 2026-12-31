@@ -1,0 +1,37 @@
+name: Issue Labels
+
+# The task form asks for a type, a plugin, a priority and an effort. GitHub
+# keeps those answers in the issue body and cannot label from them.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  label:
+    name: Label from the form answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # adds the labels
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Add the labels the answers name
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Anyone can write the body, so it is passed as data.
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python3 scripts/issue_form_labels.py > labels.json
+          if [ -s labels.json ]; then
+            gh api --method POST --silent --input labels.json \
+              "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/labels"
+          fi

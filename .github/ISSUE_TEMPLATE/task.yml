@@ -1,5 +1,6 @@
 # An issue form, so GitHub reads it only as .yml. GitHub cannot turn an
-# answer into a label: whoever triages the issue adds the matching one.
+# answer into a label, so .github/workflows/issue-labels.yml does. It reads
+# the field labels and options below through scripts/issue_form_labels.py.
 name: Task
 description: A bug, a feature or other work on Night Market Flow
 body:
